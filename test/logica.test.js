@@ -203,10 +203,24 @@ test('scatola e scatto convivono, in qualsiasi ordine; usare lo scatto rompe la 
   }
 });
 
-test('la scatola passa di livello e non cade se la si ha già', () => {
-  const caso = seme(5), st = inGioco(2, caso); L.raccogli(st, 'scatola');
-  L.caricaLivello(st, 3); assert.equal(st.scatola, true);
-  for (let i = 0; i < 300; i++) { L.caricaLivello(st, 3); svuota(st); assert.ok(!st.oggetti.some((o) => o.tipo === 'scatola')); }
+test('la scatola non cade se la si ha già', () => {
+  const st = inGioco(2, seme(5));
+  for (let i = 0; i < 300; i++) { L.caricaLivello(st, 3); L.raccogli(st, 'scatola'); svuota(st); assert.ok(!st.oggetti.some((o) => o.tipo === 'scatola')); }
+});
+
+test('di livello in livello passa solo la Difesa; i miglioramenti restano', () => {
+  for (const difesa of ['scatto', 'pancia', 'soffio']) for (const graffio of ['doppio', 'artiglio', 'tiragraffi']) {
+    const st = inGioco(0); st.gradi.graffio = 2;
+    for (const o of [difesa, graffio, 'scatola', 'erba']) L.raccogli(st, o);
+    st.gatto.ricarica = 5; st.gatto.soffi = 3;
+    st.gomitoli = []; avanza(st, 2);
+    assert.equal(st.fase, 'scelta');
+    assert.equal(st.caselle.graffio, graffio); // si perdono entrando nel livello nuovo, non prima
+    L.scegli(st, 'gatto'); assert.equal(st.livello, 1);
+    assert.deepEqual(st.caselle, { graffio: null, difesa, tempo: null });
+    assert.equal(st.scatola, false); assert.equal(st.gatto.ricarica, 0); assert.equal(st.gatto.soffi, 0);
+    assert.equal(st.gradi.graffio, 2); assert.equal(st.gradi.gatto, 1);
+  }
 });
 
 test('scatto felino: invulnerabile mentre scatta, poi ricarica', () => {

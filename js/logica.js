@@ -121,7 +121,8 @@
     st.graffi = [];
     st.segni = [];                 // graffi finiti: restano sul muro, solo per bellezza
     st.oggetti = [];
-    st.caselle.tempo = null;       // gli effetti a tempo non passano di livello
+    // Di livello in livello passa solo la Difesa, la mossa speciale: il resto si ritrova giocando.
+    st.caselle.graffio = null; st.caselle.tempo = null; st.scatola = false;
     st.tempoResto = 0; st.tempoPieno = 1;
     st.gatto = { x: CAMPO.w / 2, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
     st.attesaSparo = 0;

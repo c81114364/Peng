@@ -10,10 +10,15 @@ Non serve installare nulla: basta aprire `index.html`.
 |---|---|---|
 | Muoversi | `←` `→` oppure `A` `D` | Tieni premuto: il gatto corre verso il dito |
 | Graffiare | `Spazio`, `↑` o `W` | Rilascia (un tocco breve graffia da fermo) |
-| Scatto felino | `↓`, `X` o `S` | Scorri rapidamente verso l'alto |
+| Usare la Difesa | `↓`, `X` o `S` | Scorri rapidamente verso l'alto |
 | Pausa / menu di prova | `P` / `T` | Pulsanti |
 
 Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova.
+
+## Oggetti e miglioramenti
+
+Gli oggetti cadono a caso dai gomitoli colpiti. A fine livello si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella.
+I miglioramenti scelti a fine livello restano fino a fine partita.
 
 ## Livelli
 
