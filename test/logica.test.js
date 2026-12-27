@@ -223,10 +223,14 @@ test('pancia all’aria: divide come un graffio, una taglia per volta, senza fer
   L.passo(b, DIFESA, L.PASSO); avanza(b, 1); assert.deepEqual(b.gomitoli.map((g) => g.t), ['M']);
 });
 
-test('pancia all’aria: lascia intera la scatola, finisce il livello e protegge mentre ci si rialza', () => {
+test('pancia all’aria: rompe la scatola, finisce il livello e protegge mentre ci si rialza', () => {
   let st = inGioco(); L.raccogli(st, 'scatola'); L.raccogli(st, 'pancia');
   st.gomitoli = [L.gomitolo('XS', st.gatto.x, 370, 1)]; L.passo(st, DIFESA, L.PASSO);
-  assert.equal(st.scatola, true); assert.equal(st.fase, 'ripulito'); assert.equal(st.gatto.pancia, 0);
+  assert.equal(st.scatola, false); assert.equal(st.fase, 'ripulito'); assert.equal(st.gatto.pancia, 0);
+  // in ricarica il tasto non fa nulla e una scatola nuova resta intera
+  st = inGioco(); L.raccogli(st, 'pancia'); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0;
+  L.passo(st, DIFESA, L.PASSO); avanza(st, 2.5); L.raccogli(st, 'scatola'); L.passo(st, DIFESA, L.PASSO);
+  assert.equal(st.scatola, true); assert.equal(st.gatto.pancia, 0);
   // un gomitolo ancora addosso alla fine non uccide finché non si sposta
   st = inGioco(); L.raccogli(st, 'pancia'); const g = L.gomitolo('L', st.gatto.x, 370, 1); st.gomitoli = [g];
   L.passo(st, DIFESA, L.PASSO); const [f] = st.gomitoli; st.gomitoli = [f];

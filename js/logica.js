@@ -34,7 +34,7 @@
     doppio: { nome: 'Doppio graffio', casella: 'graffio', peso: 14, testo: 'Due graffi insieme sul muro' },
     artiglio: { nome: 'Artiglio appeso', casella: 'graffio', peso: 14, testo: 'Lo strappo resta aperto per 3 secondi; insisti a graffiare per chiuderlo prima' },
     tiragraffi: { nome: 'Tiragraffi', casella: 'graffio', peso: 4, testo: 'Il gomitolo colpito salta una taglia' },
-    scatola: { nome: 'Scatola di cartone', casella: null, peso: 14, testo: 'Assorbe un colpo, poi si rompe; si rompe anche con lo scatto' },
+    scatola: { nome: 'Scatola di cartone', casella: null, peso: 14, testo: 'Assorbe un colpo, poi si rompe; si rompe anche usando la Difesa' },
     scatto: { nome: 'Scatto felino', casella: 'difesa', peso: 12, testo: 'Scatto invulnerabile, con ricarica' },
     pancia: { nome: 'Pancia all’aria', casella: 'difesa', peso: 12, testo: 'Per 2 secondi graffia con tutte le zampe chi si avvicina. Ricarica lenta' },
     focus: { nome: 'Focus', casella: 'tempo', peso: 10, durata: 4, testo: 'Blocca i gomitoli e li rende innocui' },
@@ -255,6 +255,7 @@
       k.pancia = PANCIA.durata;
       k.ricarica = PANCIA.ricarica;
       evento(st, 'pancia', { x: k.x });
+      if (st.scatola) rompiScatola(st);
     }
     if (k.pancia > 0) { sdraiato(st, dt); return; }
     if (comandi.dir) k.dir = comandi.dir;
@@ -262,7 +263,7 @@
       k.scatto = SCATTO.durata;
       k.ricarica = SCATTO.ricarica;
       evento(st, 'scatto', { x: k.x });
-      if (st.scatola) rompiScatola(st); // il gatto schizza fuori: niente protezione in più
+      if (st.scatola) rompiScatola(st); // usare la Difesa la rompe sempre, senza protezione in più
     }
     if (k.scatto > 0) {
       k.scatto = Math.max(0, k.scatto - dt);

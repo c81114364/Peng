@@ -97,7 +97,7 @@
   const CREMA = '#f3e4c8', CREMA_OMBRA = '#d8bf9b', SEAL = '#46302b', SEAL_LUCE = '#5f443c', IRIDE = '#58b7ea';
   function gatto(c, o) {
     const { dir = 1, passo = 0, moto = 0, sparo = 0, t = 0, erba = false, ko = false, scatola = false, felice = false, furia = false } = o;
-    if (scatola && !ko) { scatolaViva(c, { passo, moto, sparo, t, felice, furia }); return; }
+    if (scatola && !ko) { scatolaViva(c, { passo, moto, sparo, t, felice }); return; }
     if (furia && !ko) { sdraiato(c, { dir, t }); return; }
     c.save(); c.scale(dir, 1);
     const salto = moto ? Math.abs(Math.sin(passo)) * 2.2 : Math.sin(t * 2.4) * 0.5;
@@ -205,10 +205,10 @@
     c.save(); c.scale(dir, 1); sventagliate(c, t); c.restore();
   }
   // Con la scatola il gatto non si vede: solo cartone, e la zampa che spunta per graffiare.
-  function scatolaViva(c, { passo, moto, sparo, t, felice, furia }) {
+  function scatolaViva(c, { passo, moto, sparo, t, felice }) {
     c.save();
     c.translate(0, moto ? -Math.abs(Math.sin(passo)) * 3.4 : 0);
-    c.rotate(furia ? Math.sin(t * 43) * 0.045 : moto ? Math.sin(passo) * 0.07 : Math.max(0, Math.sin(t * 1.7) - 0.93) * Math.sin(t * 40) * 0.5); // ogni tanto si agita
+    c.rotate(moto ? Math.sin(passo) * 0.07 : Math.max(0, Math.sin(t * 1.7) - 0.93) * Math.sin(t * 40) * 0.5); // ogni tanto si agita
     // falda dietro e interno
     poli(c, [[-20, -36], [20, -36], [16, -45], [-16, -45]], NERO); poli(c, [[-18, -36], [18, -36], [14.6, -43.4], [-14.6, -43.4]], '#b98449');
     poli(c, [[-20, -37], [20, -37], [17, -40.5], [-17, -40.5]], '#4a2f22');
@@ -221,8 +221,7 @@
         tratto(c, NERO, 3.6, u); tratto(c, '#fffaf0', 1.8, u);
       }
     };
-    if (furia) for (const i of [0, 3, 1, 2]) zampa(-13.5 + i * 9, (i - 1.5) * 5 + Math.sin(t * 27 + i * 1.9) * 9, 0.62 + Math.cos(t * 25 + i * 2.3) * 0.34);
-    else if (felice) { zampa(-9, -4, 0.62 + Math.sin(t * 14) * 0.16); zampa(9, 4, 0.62 - Math.sin(t * 14) * 0.16); }
+    if (felice) { zampa(-9, -4, 0.62 + Math.sin(t * 14) * 0.16); zampa(9, 4, 0.62 - Math.sin(t * 14) * 0.16); }
     else if (sparo > 0) zampa(0, 7, Math.min(1, 1.9 * Math.sin(Math.PI * Math.min(1, sparo / ZAMPATA))));
     // fronte
     rett(c, -22.5, -38, 45, 39.5, 2.5, NERO); rett(c, -21, -36.5, 42, 36.5, 1.5, '#d8a86c');
@@ -234,7 +233,6 @@
       poli(c, [[d * 21, -38.5], [d * 32, -33], [d * 30, -27.5], [d * 21, -32]], NERO);
       poli(c, [[d * 21.5, -36.6], [d * 29.8, -32.4], [d * 28.8, -29.8], [d * 21.5, -33.6]], '#eccb95');
     }
-    if (furia) sventagliate(c, t);
     c.restore();
   }
 
