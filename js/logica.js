@@ -27,7 +27,8 @@
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
   // Pancia all'aria: zona graffiata attorno al gatto e ritmo delle zampate. scampo = tempo in cui
   // un gomitolo appena diviso non può essere colpito di nuovo: nasce ancora sopra il gatto.
-  const PANCIA = { durata: 2, ricarica: 15, mezzo: 34, alto: 74, ritmo: 0.13, scampo: 0.35, rialzo: 0.3 };
+  // Con il focus non può allontanarsi: lo scampo dura di più, altrimenti la pancia svuoterebbe la stanza.
+  const PANCIA = { durata: 2, ricarica: 15, mezzo: 34, alto: 74, ritmo: 0.13, scampo: 0.35, scampoFermo: 0.7, rialzo: 0.3 };
   // Soffio: area rotonda attorno al gatto. Ogni uso nello stesso livello allunga la ricarica di aggravio.
   const SOFFIO = { durata: 1, raggio: 58, centro: 24, spinta: 420, paura: 0.9, ricarica: 10, aggravio: 5, ricaricaMax: 30 };
 
@@ -196,15 +197,8 @@
     if (st.gomitoli.length) forseOggetto(st, g.x, g.y);
   }
 
-  function muoviGomitolo(st, g, dt) {
+  function urtaPiattaforme(st, g) {
     const r = g.r, vr = GOMITOLI[g.t].vr;
-    g.x += g.vx * dt;
-    g.y += g.vy * dt + 0.5 * GRAVITA * dt * dt;
-    g.vy += GRAVITA * dt;
-    g.rot += (g.vx / r) * dt;
-    g.scampo = Math.max(0, g.scampo - dt);
-    g.paura = Math.max(0, g.paura - dt);
-
     for (const p of st.piattaforme) {
       const cx = limita(g.x, p.x, p.x + p.w), cy = limita(g.y, p.y, p.y + p.h);
       const dx = g.x - cx, dy = g.y - cy, d2 = dx * dx + dy * dy;
@@ -221,7 +215,16 @@
         else if (ny > 0 && g.vy < 0) g.vy = -g.vy;
       } else if (nx * g.vx < 0) g.vx = -g.vx;
     }
+  }
 
+  function muoviGomitolo(st, g, dt) {
+    const r = g.r, vr = GOMITOLI[g.t].vr;
+    g.x += g.vx * dt;
+    g.y += g.vy * dt + 0.5 * GRAVITA * dt * dt;
+    g.vy += GRAVITA * dt;
+    g.rot += (g.vx / r) * dt;
+
+    urtaPiattaforme(st, g);
     if (g.x < r) { g.x = r; g.vx = Math.abs(g.vx); }
     if (g.x > CAMPO.w - r) { g.x = CAMPO.w - r; g.vx = -Math.abs(g.vx); }
     if (g.y < r) { g.y = r; g.vy = Math.abs(g.vy); }
@@ -310,17 +313,20 @@
 
   // I gomitoli che entrano nell'area cambiano verso; quelli già dentro vengono spinti fuori.
   // La velocità orizzontale resta sempre VX, come per ogni altro rimbalzo.
+  // La spinta è del gatto: ha la stessa forza anche con i gomitoli rallentati o fermi.
   function respingi(st, dt) {
     const k = st.gatto, cy = CAMPO.pavimento - SOFFIO.centro;
     for (const g of st.gomitoli) {
-      const dx = g.x - k.x, dy = g.y - cy, d = Math.hypot(dx, dy) || 1, limite = SOFFIO.raggio + g.r;
+      const dx = g.x - k.x, dy = g.y - cy, d = Math.hypot(dx, dy), limite = SOFFIO.raggio + g.r;
       if (d >= limite) continue;
-      const verso = Math.sign(dx) || k.dir, inverte = g.vx * verso < 0, salta = -dy / d > 0.5 && g.vy > 0;
+      const verso = Math.sign(dx) || k.dir, inverte = g.vx * verso < 0, basso = dy >= 0; // verso il pavimento non c'è spazio: solo di lato
+      const nx = basso ? verso : dx / d, ny = basso ? 0 : dy / d, salta = -ny > 0.5 && g.vy > 0;
       if (inverte) g.vx = -g.vx;
       if (salta) g.vy = -Math.max(g.vy, SPINTA);
       const s = Math.min(limite - d, SOFFIO.spinta * dt);
-      g.x = limita(g.x + dx / d * s, g.r, CAMPO.w - g.r);
-      g.y = Math.min(g.y + dy / d * s, CAMPO.pavimento - g.r);
+      g.x = limita(g.x + nx * s, g.r, CAMPO.w - g.r);
+      g.y = Math.min(g.y + ny * s, CAMPO.pavimento - g.r);
+      urtaPiattaforme(st, g);
       if (!g.paura) evento(st, 'spavento', { x: g.x, y: g.y, t: g.t });
       g.paura = SOFFIO.paura;
     }
@@ -390,6 +396,8 @@
         o.y += CADUTA.v * dt;
         if (o.y >= CAMPO.pavimento - 15) { o.y = CAMPO.pavimento - 15; o.terra = true; }
       } else if ((o.resta -= dt) <= 0) return false;
+      // Durante pancia o soffio la scatola aspetta: ci entra quando si rialza.
+      if (o.tipo === 'scatola' && bloccato(st.gatto)) return true;
       if (Math.abs(o.x - st.gatto.x) < 27 && o.y > CAMPO.pavimento - 64) { raccogli(st, o.tipo); return false; }
       return true;
     });
@@ -452,7 +460,11 @@
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     const dtg = dt * ritmo(st);
     if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
-    if (dtg > 0 && st.gatto.soffio > 0) respingi(st, dtg);
+    for (const g of st.gomitoli) {
+      g.paura = Math.max(0, g.paura - dt);
+      g.scampo = Math.max(0, g.scampo - (dtg > 0 ? dtg : dt * PANCIA.scampo / PANCIA.scampoFermo));
+    }
+    if (st.gatto.soffio > 0) respingi(st, dt);
 
     filtraGraffi(st, (a) => {
       const g = st.gomitoli.find((x) => toccaFilo(x, a));

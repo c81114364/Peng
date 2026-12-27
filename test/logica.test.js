@@ -281,9 +281,6 @@ test('pancia all’aria: rompe la scatola, finisce il livello e protegge mentre 
   L.passo(st, DIFESA, L.PASSO); const [f] = st.gomitoli; st.gomitoli = [f];
   for (let i = 0; i < 3 / L.PASSO; i++) { f.x = st.gatto.x; f.y = 370; f.vy = 0; f.scampo = 1; L.passo(st, FERMO, L.PASSO); }
   assert.equal(st.gatto.pancia, 0); assert.equal(st.fase, 'gioco'); assert.equal(st.vite, 3);
-  // con il focus i gomitoli nuovi restano fermi: nessuna strage a catena
-  st = inGioco(); L.raccogli(st, 'pancia'); L.raccogli(st, 'focus'); st.gomitoli = [L.gomitolo('XL', st.gatto.x, 330, 1)];
-  L.passo(st, DIFESA, L.PASSO); avanza(st, 1.9); assert.deepEqual(st.gomitoli.map((x) => x.t), ['L', 'L']);
 });
 
 test('soffio: per un secondo i gomitoli rimbalzano via, di lato e dall’alto, senza dividersi', () => {
@@ -319,6 +316,38 @@ test('soffio: fermo e senza graffi, rompe la scatola, ricarica più lenta a ogni
   // cambiare oggetto e tornare al soffio non azzera il conto; il livello nuovo sì
   L.raccogli(st, 'scatto'); L.raccogli(st, 'soffio'); L.passo(st, DIFESA, L.PASSO); assert.equal(st.gatto.ricaricaPiena, 30);
   L.caricaLivello(st, 1); avanza(st, 2); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; L.passo(st, DIFESA, L.PASSO); assert.equal(st.gatto.ricaricaPiena, 10);
+});
+
+test('soffio: allontana i gomitoli anche fermi o rallentati, senza infilarli nelle piattaforme', () => {
+  for (const tempo of [null, 'erba', 'focus']) for (const [t, x, y] of [['M', 440, 370], ['L', 380, 330], ['XL', 400, 330], ['S', 400, 397], ['M', 400, 388]]) {
+    const st = inGioco(); L.raccogli(st, 'soffio'); if (tempo) L.raccogli(st, tempo);
+    st.piattaforme = [{ x: 330, y: 220, w: 140, h: 36, rompibile: false, aspetto: 'fioriera' }];
+    st.gomitoli = [L.gomitolo(t, x, y, x > 400 ? -1 : 1, 50)]; const g = st.gomitoli[0], caso = `${tempo} ${t}`;
+    L.passo(st, { dir: 0, difesa: true }, L.PASSO); avanza(st, 0.9);
+    const dx = Math.max(0, Math.abs(g.x - 400) - 12), dy = Math.max(0, 367 - g.y); // distanza dalla sagoma del gatto
+    assert.ok(Math.hypot(dx, dy) > g.r, `${caso}: ancora addosso`); assert.ok(g.paura > 0, caso);
+    const sopra = g.x > 330 && g.x < 470; assert.ok(!sopra || g.y - g.r > 256 - 4 || g.y + g.r < 224, `${caso}: dentro la piattaforma`);
+    if (tempo === 'focus') { const da = g.x; avanza(st, 1); assert.equal(g.x, da); assert.equal(g.paura, 0); }
+    assert.equal(st.morti, 0);
+  }
+});
+
+test('focus e pancia all’aria: continua a graffiare chi le sta sopra, ma senza strage a catena', () => {
+  for (const t of ['M', 'L', 'XL']) {
+    const st = inGioco(); L.raccogli(st, 'pancia'); L.raccogli(st, 'focus');
+    st.gomitoli = [L.gomitolo(t, 400, 412 - L.GOMITOLI[t].r - 40, 1), L.gomitolo('XS', 700, 200, 1)];
+    L.passo(st, { dir: 0, difesa: true }, L.PASSO); avanza(st, 2.1);
+    assert.equal(st.colpi, 7, t); // 1 + 2 + 4
+  }
+});
+
+test('una scatola che cade durante pancia o soffio aspetta che il gatto si rialzi', () => {
+  for (const [difesa, dura] of [['pancia', L.PANCIA.durata], ['soffio', L.SOFFIO.durata]]) {
+    const st = inGioco(); st.gomitoli = [L.gomitolo('XS', 700, 200, 1)]; st.gomitoli[0].vx = 0; L.raccogli(st, difesa);
+    L.passo(st, { dir: 0, difesa: true }, L.PASSO); L.lasciaOggetto(st, 'scatola', 400, 390);
+    avanza(st, dura - 0.1); assert.equal(st.scatola, false); assert.equal(st.oggetti.length, 1);
+    avanza(st, 0.2); assert.equal(st.scatola, true); assert.equal(st.oggetti.length, 0);
+  }
 });
 
 test('caduta: garantito dopo 7 colpi a vuoto, medie vicine a quelle previste', () => {
