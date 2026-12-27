@@ -275,6 +275,7 @@
     }
     if (k.pancia > 0) { sdraiato(st, dt); return; }
     if (k.soffio > 0) { soffia(st, dt); return; }
+    const da = k.x;
     if (k.scatto > 0) {
       k.scatto = Math.max(0, k.scatto - dt);
       k.x += k.dir * SCATTO.v * dt;
@@ -286,6 +287,7 @@
       k.passo = k.moto ? k.passo + velocitaGatto(st) * dt * 0.075 : 0;
     }
     k.x = limita(k.x, GATTO.mezzo + 6, CAMPO.w - GATTO.mezzo - 6);
+    if (k.x === da) { k.moto = 0; k.passo = 0; } // contro la parete è fermo
   }
 
   function sdraiato(st, dt) {

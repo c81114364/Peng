@@ -103,12 +103,12 @@
   const ZAMPATA = globale.Logica.ZAMPATA;
   const CREMA = '#f3e4c8', CREMA_OMBRA = '#d8bf9b', SEAL = '#46302b', SEAL_LUCE = '#5f443c', IRIDE = '#58b7ea';
   function gatto(c, o) {
-    const { dir = 1, passo = 0, moto = 0, sparo = 0, t = 0, erba = false, ko = false, scatola = false, felice = false, furia = false, soffio = false, inGioco = false, slancio = false } = o;
+    const { dir = 1, passo = 0, moto = 0, sparo = 0, t = 0, erba = false, ko = false, scatola = false, felice = false, furia = false, soffio = false, inGioco = false, slancio = false, muro = false } = o;
     if (scatola && !ko) { scatolaViva(c, { passo, moto, sparo, t, felice }); return; }
     if (furia && !ko) { sdraiato(c, { dir, t }); return; }
     if (soffio && !ko) { soffiante(c, { dir, t }); return; }
-    // In gioco: di lato quando si muove, di spalle da fermo e mentre graffia.
-    if (inGioco && !ko && !felice) { if (moto && sparo <= 0) diLato(c, { dir, passo, t, erba, slancio }); else diSpalle(c, { dir, passo, moto, sparo, t }); return; }
+    // In gioco: di lato quando si muove, di spalle da fermo, mentre graffia e quando il muso toccherebbe la parete.
+    if (inGioco && !ko && !felice) { if (moto && sparo <= 0 && !muro) diLato(c, { dir, passo, t, erba, slancio }); else diSpalle(c, { dir, passo, moto, sparo, t }); return; }
     c.save(); c.scale(dir, 1);
     const salto = moto ? Math.abs(Math.sin(passo)) * 2.2 : Math.sin(t * 2.4) * 0.5;
     const oscilla = Math.sin(t * (moto ? 9 : 2.6)) * 4;
@@ -721,7 +721,7 @@
       disco(c, x, PAV + 5, furia || soffio ? 32 : 17, 4, 'rgba(30,12,24,.3)');
       if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t, inGioco: true, slancio: true }); c.restore(); } c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.rotate(rot);
-      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && st.fase === 'gioco', sparo: gk.sparo, t, ko, scatola: st.scatola, felice: st.fase === 'ripulito' || st.fase === 'vittoria', furia, soffio, inGioco: true, slancio: gk.scatto > 0, erba: tempo === 'erba' });
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && st.fase === 'gioco', sparo: gk.sparo, t, ko, scatola: st.scatola, felice: st.fase === 'ripulito' || st.fase === 'vittoria', furia, soffio, inGioco: true, slancio: gk.scatto > 0, muro: gk.dir > 0 ? gk.x > W - 32 : gk.x < 32, erba: tempo === 'erba' });
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }

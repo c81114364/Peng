@@ -93,6 +93,14 @@ test('artiglio appeso: insistendo si accorcia e riparte subito un graffio nuovo'
   assert.equal(st.graffi[0].resta, 3);
 });
 
+test('contro la parete il gatto risulta fermo anche se si continua a spingere', () => {
+  const st = inGioco(); st.gomitoli = [L.gomitolo('XS', 700, 100, 1)]; st.invulnerabile = true; st.gatto.x = 60;
+  L.passo(st, { dir: -1 }, L.PASSO); assert.equal(st.gatto.moto, 1);
+  for (let i = 0; i < 1 / L.PASSO; i++) L.passo(st, { dir: -1 }, L.PASSO);
+  assert.equal(st.gatto.moto, 0);
+  L.passo(st, { dir: 1 }, L.PASSO); assert.equal(st.gatto.moto, 1);
+});
+
 test('il gesto della zampa parte solo quando parte davvero un graffio', () => {
   for (const [tipo, possibili] of [[null, 1], ['doppio', 2], ['artiglio', 1], ['tiragraffi', 1]]) {
     const st = inGioco(); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0; st.invulnerabile = true;
