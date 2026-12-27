@@ -241,6 +241,41 @@ test('pancia all’aria: rompe la scatola, finisce il livello e protegge mentre 
   L.passo(st, DIFESA, L.PASSO); avanza(st, 1.9); assert.deepEqual(st.gomitoli.map((x) => x.t), ['L', 'L']);
 });
 
+test('soffio: per un secondo i gomitoli rimbalzano via, di lato e dall’alto, senza dividersi', () => {
+  for (const [t, dx, y, vx] of [['XL', -60, 240, 1], ['L', 98, 370, -1], ['M', 20, 250, 1], ['S', -4, 260, 1], ['XS', 60, 390, -1]]) {
+    const st = inGioco(); L.raccogli(st, 'soffio'); st.gatto.x = 400;
+    const g = L.gomitolo(t, 400 + dx, y, vx, 100); st.gomitoli = [g];
+    L.passo(st, DIFESA, L.PASSO); let minimo = 1e9;
+    for (let i = 0; i < 0.95 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); minimo = Math.min(minimo, Math.hypot(g.x - 400, g.y - 388) - g.r); }
+    assert.ok(minimo > 40, `${t}: arrivato a ${minimo.toFixed(0)}`); assert.equal(st.vite, 3); assert.equal(st.fase, 'gioco');
+    assert.equal(st.gomitoli.length, 1); assert.equal(g.t, t); assert.equal(Math.abs(g.vx), 105);
+    assert.ok(g.paura > 0 || Math.abs(g.x - 400) > 90, t); // è stato respinto
+    assert.equal(Math.sign(g.vx), Math.sign(g.x - 400)); // se ne va
+  }
+});
+
+test('soffio: salva anche con il gomitolo già addosso o con il gatto contro il muro', () => {
+  for (const x of [18, 400, 782]) for (const t of ['XL', 'M', 'XS']) {
+    const st = inGioco(); L.raccogli(st, 'soffio'); st.gatto.x = x; st.gatto.protetto = 0.01;
+    st.gomitoli = [L.gomitolo(t, x + 6, 412 - L.GOMITOLI[t].r - 5, 1)];
+    L.passo(st, DIFESA, L.PASSO); avanza(st, 1.05); assert.equal(st.fase, 'gioco'); assert.equal(st.vite, 3);
+  }
+});
+
+test('soffio: fermo e senza graffi, rompe la scatola, ricarica più lenta a ogni uso', () => {
+  const st = inGioco(); L.raccogli(st, 'soffio'); L.raccogli(st, 'scatola'); st.gatto.x = 300;
+  st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0;
+  L.passo(st, DIFESA, L.PASSO); assert.equal(st.scatola, false); assert.equal(st.caselle.difesa, 'soffio');
+  avanza(st, 0.9, { dir: 1, fuoco: true }); assert.equal(st.gatto.x, 300); assert.equal(st.graffi.length, 0);
+  avanza(st, 0.3, { dir: 1 }); assert.ok(st.gatto.x > 300);
+  const ricariche = [st.gatto.ricaricaPiena];
+  for (let i = 0; i < 5; i++) { avanza(st, st.gatto.ricarica + 0.05); L.passo(st, DIFESA, L.PASSO); ricariche.push(st.gatto.ricaricaPiena); avanza(st, 1.1); }
+  assert.deepEqual(ricariche, [10, 15, 20, 25, 30, 30]);
+  // cambiare oggetto e tornare al soffio non azzera il conto; il livello nuovo sì
+  L.raccogli(st, 'scatto'); L.raccogli(st, 'soffio'); L.passo(st, DIFESA, L.PASSO); assert.equal(st.gatto.ricaricaPiena, 30);
+  L.caricaLivello(st, 1); avanza(st, 2); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; L.passo(st, DIFESA, L.PASSO); assert.equal(st.gatto.ricaricaPiena, 10);
+});
+
 test('caduta: garantito dopo 7 colpi a vuoto, medie vicine a quelle previste', () => {
   const st = inGioco(2, () => 0.99); let n = 0;
   while (!st.oggetti.length) { L.scoppia(st, st.gomitoli[0]); n++; }

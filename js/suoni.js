@@ -37,6 +37,8 @@
     scatolaRotta: () => { fruscio(0.3, 600, 0.7); nota(240, 90, 0.22, 'triangle', 0.2); },
     scatto: () => fruscio(0.18, 1800, 0.35),
     pancia: () => { nota(420, 900, 0.14, 'sawtooth', 0.06); nota(900, 380, 0.22, 'sawtooth', 0.05, 0.13); }, // un miagolio di guerra
+    soffio: () => { fruscio(0.95, 5600, 0.7, 3600); fruscio(0.8, 3000, 0.35, 2200, 0.05); fruscio(0.5, 7500, 0.4, 5200, 0.1); },
+    spavento: (e) => { const f = ALTEZZA[e.t]; nota(f * 1.4, f * 2.8, 0.13, 'sine', 0.16); },
     pronta: () => { nota(700, 700, 0.08, 'triangle', 0.12); nota(1050, 1050, 0.12, 'triangle', 0.12, 0.08); },
     zampate: () => fruscio(0.09, 1300 + Math.random() * 900, 0.32, 3400),
     colpito: () => { nota(760, 300, 0.18, 'sawtooth', 0.09); nota(520, 110, 0.5, 'triangle', 0.24, 0.12); },

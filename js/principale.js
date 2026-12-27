@@ -57,7 +57,7 @@
       if (DIFESA.includes(e.code)) comandi.difesa = true;
       if (e.code === 'KeyP' || e.code === 'Escape') apri('pausa');
       if (e.code === 'KeyT') apri('prova');
-      const prova = /^Digit[1-9]$/.test(e.code) && Object.keys(L.OGGETTI)[e.code[5] - 1];
+      const prova = /^Digit\d$/.test(e.code) && Object.keys(L.OGGETTI)[(+e.code[5] + 9) % 10]; // lo 0 è il decimo
       if (prova) cadeDaProva(prova);
       return;
     }
@@ -175,10 +175,9 @@
         const t = el.querySelector('canvas'); icona(t, o);
         if (!o) { const g = t.getContext('2d'); g.strokeStyle = 'rgba(255,244,220,.5)'; g.lineWidth = 4; g.setLineDash([9, 8]); g.beginPath(); g.roundRect(-0 + 6, 6, 84, 84, 22); g.stroke(); g.setLineDash([]); }
       });
-      const pieno = o === 'scatto' ? L.SCATTO.ricarica : o === 'pancia' ? L.PANCIA.ricarica : 0;
-      if (k === 'difesa') seCambia('scarica', o === 'pancia' && st.gatto.ricarica > 0, (v) => el.classList.toggle('scarica', v));
+      if (k === 'difesa') seCambia('scarica', !!o && o !== 'scatto' && st.gatto.ricarica > 0, (v) => el.classList.toggle('scarica', v));
       const barra = el.querySelector('i');
-      if (barra) barra.style.transform = `scaleX(${k === 'tempo' ? (o ? st.tempoResto / st.tempoPieno : 0) : pieno ? 1 - st.gatto.ricarica / pieno : 0})`;
+      if (barra) barra.style.transform = `scaleX(${k === 'tempo' ? (o ? st.tempoResto / st.tempoPieno : 0) : k === 'difesa' && o ? 1 - st.gatto.ricarica / st.gatto.ricaricaPiena : 0})`;
     }
   }
 
