@@ -26,12 +26,12 @@
   const ZAMPATA = 0.22;    // durata del gesto, solo per il disegno
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
 
-  // Una casella tiene un solo oggetto: chi arriva sovrascrive.
+  // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   const OGGETTI = {
     doppio: { nome: 'Doppio graffio', casella: 'graffio', peso: 14, testo: 'Due graffi insieme sul muro' },
     artiglio: { nome: 'Artiglio appeso', casella: 'graffio', peso: 14, testo: 'Lo strappo resta aperto per 3 secondi; insisti a graffiare per chiuderlo prima' },
     tiragraffi: { nome: 'Tiragraffi', casella: 'graffio', peso: 4, testo: 'Il gomitolo colpito salta una taglia' },
-    scatola: { nome: 'Scatola di cartone', casella: 'difesa', peso: 14, testo: 'Assorbe un colpo, poi si rompe' },
+    scatola: { nome: 'Scatola di cartone', casella: null, peso: 14, testo: 'Assorbe un colpo, poi si rompe; si rompe anche con lo scatto' },
     scatto: { nome: 'Scatto felino', casella: 'difesa', peso: 12, testo: 'Scatto invulnerabile, con ricarica' },
     focus: { nome: 'Focus', casella: 'tempo', peso: 10, durata: 4, testo: 'Blocca i gomitoli e li rende innocui' },
     erba: { nome: 'Erba gatta', casella: 'tempo', peso: 16, durata: 8, testo: 'Il tempo rallenta: gomitoli molto più lenti' },
@@ -96,6 +96,7 @@
       livello: 0, vite: VITE_INIZIALI,
       gradi: { gatto: 0, graffio: 0, durata: 0 },
       caselle: { graffio: null, difesa: null, tempo: null },
+      scatola: false,              // addosso o no: si vede dal gatto, non dalle caselle
       vuoti: 0, vitaCaduta: false, invulnerabile: false,
       tempoTotale: 0, lanci: 0, colpi: 0, morti: 0,
       eventi: [],
@@ -133,6 +134,7 @@
     const ammessi = Object.keys(OGGETTI).filter((k) => {
       const o = OGGETTI[k];
       if (k === 'vita') return !st.vitaCaduta;
+      if (k === 'scatola') return !st.scatola;
       return o.casella === 'tempo' || st.caselle[o.casella] !== k;
     });
     let n = st.caso() * ammessi.reduce((s, k) => s + OGGETTI[k].peso, 0);
@@ -155,6 +157,7 @@
   function raccogli(st, tipo) {
     const o = OGGETTI[tipo];
     if (tipo === 'vita') st.vite++;
+    else if (tipo === 'scatola') st.scatola = true;
     else {
       st.caselle[o.casella] = tipo;
       if (o.casella === 'tempo') {
@@ -238,6 +241,7 @@
       k.scatto = SCATTO.durata;
       k.ricarica = SCATTO.ricarica;
       evento(st, 'scatto', { x: k.x });
+      if (st.scatola) rompiScatola(st); // il gatto schizza fuori: niente protezione in più
     }
     if (k.scatto > 0) {
       k.scatto = Math.max(0, k.scatto - dt);
@@ -316,13 +320,17 @@
     });
   }
 
+  function rompiScatola(st) {
+    st.scatola = false;
+    evento(st, 'scatolaRotta', { x: st.gatto.x });
+  }
+
   function colpisciGatto(st) {
     const k = st.gatto;
-    if (st.caselle.difesa === 'scatola') {
-      st.caselle.difesa = null;
+    if (st.scatola) {
+      rompiScatola(st);
       k.protetto = 1.5;
       k.riparo = true;
-      evento(st, 'scatolaRotta', { x: k.x });
       return;
     }
     st.vite--;

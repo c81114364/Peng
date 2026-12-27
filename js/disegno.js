@@ -29,7 +29,7 @@
     [{ cielo: ['#8fd0ec', '#e6f5da'] }, { cielo: ['#f4a65c', '#fbdf9c'], velo: 'rgba(255,130,40,.15)' }],
     [{ cielo: ['#9fd4ea', '#f1ecd2'] }, { cielo: ['#1c2351', '#5d4c84'], velo: 'rgba(16,12,54,.27)', sera: true }],
   ];
-  const CASELLA = { graffio: '#c8453b', difesa: '#3c74b8', tempo: '#c98a14', vita: '#b8407a' };
+  const CASELLA = { graffio: '#c8453b', difesa: '#3c74b8', tempo: '#c98a14', vita: '#b8407a', scatola: '#2c7f74' };
 
   /* ---------- attrezzi ---------- */
   function tela(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
@@ -219,7 +219,7 @@
     }
   }
   function gettone(c, tipo, lato) {
-    const o = OGGETTI[tipo], col = CASELLA[(o && o.casella) || (tipo === 'vita' ? 'vita' : { gatto: 'difesa', graffio: 'graffio', durata: 'tempo' }[tipo])], k = lato / 32;
+    const o = OGGETTI[tipo], col = CASELLA[(o && o.casella) || (CASELLA[tipo] ? tipo : { gatto: 'difesa', graffio: 'graffio', durata: 'tempo' }[tipo])], k = lato / 32;
     c.save(); c.scale(k, k);
     rett(c, -16, -16, 32, 32, 8, NERO); rett(c, -14.4, -14.4, 28.8, 28.8, 6.6, col);
     c.save(); rett(c, -14.4, -14.4, 28.8, 28.8, 6.6); c.clip(); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(-15, -15, 30, 4); c.fillStyle = 'rgba(30,5,20,.22)'; c.fillRect(-15, 10.6, 30, 5); c.restore();
@@ -516,7 +516,7 @@
       disco(c, x, PAV + 5, 17, 4, 'rgba(30,12,24,.3)');
       if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t }); c.restore(); } c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.rotate(rot);
-      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && st.fase === 'gioco', sparo: gk.sparo, t, erba: tempo === 'erba', ko, scatola: st.caselle.difesa === 'scatola', felice: st.fase === 'ripulito' || st.fase === 'vittoria' });
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && st.fase === 'gioco', sparo: gk.sparo, t, erba: tempo === 'erba', ko, scatola: st.scatola, felice: st.fase === 'ripulito' || st.fase === 'vittoria' });
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }

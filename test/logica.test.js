@@ -141,14 +141,14 @@ test('morte: si perdono gli oggetti, non le statistiche; dopo tre è finita', ()
 test('la scatola assorbe un colpo solo', () => {
   const st = inGioco(); L.raccogli(st, 'scatola');
   st.gomitoli = [L.gomitolo('L', st.gatto.x, 370, 1)]; L.passo(st, FERMO, L.PASSO);
-  assert.equal(st.vite, 3); assert.equal(st.caselle.difesa, null); assert.equal(st.fase, 'gioco');
+  assert.equal(st.vite, 3); assert.equal(st.scatola, false); assert.equal(st.fase, 'gioco');
 });
 
 test('persa la scatola, si è al sicuro finché il gomitolo non si sposta', () => {
   const st = inGioco(); L.raccogli(st, 'scatola');
   const g = L.gomitolo('L', st.gatto.x, 370, 1); st.gomitoli = [g];
   for (let i = 0; i < 3 / L.PASSO; i++) { g.x = st.gatto.x; g.y = 370; g.vy = 0; L.passo(st, FERMO, L.PASSO); } // tenuto addosso
-  assert.equal(st.caselle.difesa, null); assert.equal(st.fase, 'gioco'); assert.equal(st.vite, 3);
+  assert.equal(st.scatola, false); assert.equal(st.fase, 'gioco'); assert.equal(st.vite, 3);
   g.x = 60; L.passo(st, FERMO, L.PASSO); assert.equal(st.gatto.riparo, false);
   g.x = st.gatto.x; g.y = 370; L.passo(st, FERMO, L.PASSO); assert.equal(st.vite, 2); // un nuovo urto vale
 });
@@ -157,11 +157,34 @@ test('focus: i gomitoli fermi si attraversano, anche se il tempo riparte a conta
   const st = inGioco(); L.raccogli(st, 'scatola'); L.raccogli(st, 'focus');
   const g = L.gomitolo('L', st.gatto.x + 90, 372, 1); st.gomitoli = [g];
   avanza(st, 1, { dir: 1 }); assert.ok(st.gatto.x > g.x + 90); // passato dall'altra parte
-  assert.equal(st.vite, 3); assert.equal(st.caselle.difesa, 'scatola'); // e la scatola è intatta
-  st.caselle.difesa = null; st.gatto.x = g.x; avanza(st, 2.99); g.vx = 0; g.vy = 0;
+  assert.equal(st.vite, 3); assert.equal(st.scatola, true); // e la scatola è intatta
+  st.scatola = false; st.gatto.x = g.x; avanza(st, 2.99); g.vx = 0; g.vy = 0;
   avanza(st, 0.05); assert.equal(st.caselle.tempo, null); assert.equal(st.fase, 'gioco');
   g.x = 60; L.passo(st, FERMO, L.PASSO); g.x = st.gatto.x; g.y = 372; L.passo(st, FERMO, L.PASSO);
   assert.equal(st.vite, 2);
+});
+
+test('scatola e scatto convivono, in qualsiasi ordine; usare lo scatto rompe la scatola', () => {
+  for (const ordine of [['scatola', 'scatto'], ['scatto', 'scatola']]) {
+    const st = inGioco(); for (const o of ordine) L.raccogli(st, o);
+    assert.equal(st.scatola, true); assert.equal(st.caselle.difesa, 'scatto');
+    st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 300;
+    st.eventi.length = 0; L.passo(st, { dir: 1, scatto: true }, L.PASSO);
+    assert.equal(st.scatola, false); assert.equal(st.caselle.difesa, 'scatto'); // lo scatto resta
+    assert.deepEqual(st.eventi.map((e) => e.tipo), ['scatto', 'scatolaRotta']);
+    avanza(st, 0.5); assert.ok(st.gatto.protetto <= 0); // nessuna protezione regalata
+    // in ricarica lo scatto non parte e una scatola nuova resta intera
+    L.raccogli(st, 'scatola'); L.passo(st, { dir: 1, scatto: true }, L.PASSO); assert.equal(st.scatola, true);
+    // un urto rompe la scatola ma non toglie lo scatto; morendo si perde anche quello
+    st.gomitoli = [L.gomitolo('L', st.gatto.x, 370, 1)]; L.passo(st, FERMO, L.PASSO);
+    assert.equal(st.scatola, false); assert.equal(st.caselle.difesa, 'scatto'); assert.equal(st.vite, 3);
+  }
+});
+
+test('la scatola passa di livello e non cade se la si ha già', () => {
+  const caso = seme(5), st = inGioco(2, caso); L.raccogli(st, 'scatola');
+  L.caricaLivello(st, 3); assert.equal(st.scatola, true);
+  for (let i = 0; i < 300; i++) { L.caricaLivello(st, 3); svuota(st); assert.ok(!st.oggetti.some((o) => o.tipo === 'scatola')); }
 });
 
 test('scatto felino: invulnerabile mentre scatta, poi ricarica', () => {

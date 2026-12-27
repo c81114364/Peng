@@ -125,6 +125,8 @@
 
   /* ---------- effetti visivi ---------- */
   let fili = [], scritte = [];
+  // Una scritta nuova prende il posto di quelle vicine, così non si accavallano.
+  function scrivi(x, testo) { scritte = scritte.filter((s) => Math.abs(s.x - x) > 200); scritte.push({ x, y: 330, testo, vita: 1.3 }); }
   function reagisci(e) {
     S.suona(e);
     if (e.tipo === 'scoppio') for (let i = 0, n = calmo ? 3 : 9; i < n; i++) {
@@ -135,8 +137,8 @@
       const x = e.tipo === 'rottura' ? e.x + e.w * i / n : e.x - 18 + 36 * i / n, y = e.tipo === 'rottura' ? e.y + 8 : L.CAMPO.pavimento - 18;
       fili.push({ x, y, vx: (Math.random() - 0.5) * 200, vy: -60 - Math.random() * 130, r: Math.random() * 6, vr: 8 - Math.random() * 16, l: 7 + Math.random() * 6, vita: 0.9, col: '#dfb47a', carta: true });
     }
-    if (e.tipo === 'raccolto') scritte.push({ x: e.x, y: 330, testo: L.OGGETTI[e.oggetto].nome, vita: 1.3 });
-    if (e.tipo === 'scatolaRotta') scritte.push({ x: e.x, y: 330, testo: 'La scatola è andata!', vita: 1.3 });
+    if (e.tipo === 'raccolto') scrivi(e.x, L.OGGETTI[e.oggetto].nome);
+    if (e.tipo === 'scatolaRotta') scrivi(e.x, 'La scatola è andata!');
   }
   function muoviEffetti(dt) {
     for (const f of fili) { f.vita -= dt; f.vy += 420 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; }
@@ -263,6 +265,9 @@
       const riprendi = (dove, da) => { for (const k in dove) if (da && da[k] !== undefined) dove[k] = da[k]; };
       riprendi(st.gradi, salvato.gradi); st.vite = salvato.vite; L.caricaLivello(st, salvato.livello);
       riprendi(st.caselle, salvato.caselle); st.caselle.tempo = null;
+      // Fino alla versione precedente la scatola stava nella casella Difesa.
+      st.scatola = !!salvato.scatola || st.caselle.difesa === 'scatola';
+      if (st.caselle.difesa === 'scatola') st.caselle.difesa = null;
       if (salvato.livello || salvato.vite !== L.VITE_INIZIALI) $('bGioca').textContent = 'Continua dal livello ' + (salvato.livello + 1);
     }
     mostraAudio(); misura(); aggiornaStato(); requestAnimationFrame(giro);
@@ -270,7 +275,7 @@
   }
   addEventListener('resize', misura);
   const caldo = window.claude && window.claude.hot;
-  if (caldo && caldo.snapshot) caldo.snapshot(() => (inGioco() && st.vite > 0 ? { livello: st.livello, vite: st.vite, gradi: st.gradi, caselle: st.caselle } : {}));
+  if (caldo && caldo.snapshot) caldo.snapshot(() => (inGioco() && st.vite > 0 ? { livello: st.livello, vite: st.vite, gradi: st.gradi, caselle: st.caselle, scatola: st.scatola } : {}));
   if (caldo && caldo.ready) caldo.ready(avvia); else avvia(caldo && caldo.data);
   window.Peng = { get stato() { return st; }, get vista() { return vista; } }; // per le prove automatiche
 })();
