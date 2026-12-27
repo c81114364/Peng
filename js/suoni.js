@@ -23,7 +23,11 @@
   }
   const ALTEZZA = { XL: 150, L: 210, M: 300, S: 430, XS: 640 };
   const EFFETTI = {
-    sparo: () => [0, 0.035, 0.07].forEach((r, i) => fruscio(0.16, 1300 + i * 250, 0.4, 3600, r)),
+    sparo: (e) => {
+      const legno = e.materiale === 'legno';
+      [0, 0.035, 0.07].forEach((r, i) => fruscio(0.16, (legno ? 650 : 1300) + i * (legno ? 140 : 250), legno ? 0.6 : 0.4, legno ? 1700 : 3600, r));
+      if (legno) nota(170, 90, 0.06, 'triangle', 0.12);
+    },
     aggancio: () => nota(1200, 700, 0.06, 'square', 0.04),
     scoppio: (e) => { const f = ALTEZZA[e.t]; nota(f * 1.6, f * 0.6, 0.16, 'triangle', 0.24); fruscio(0.12, f * 4, 0.3); },
     raccolto: () => [523, 659, 880].forEach((f, i) => nota(f, f, 0.1, 'triangle', 0.14, i * 0.06)),

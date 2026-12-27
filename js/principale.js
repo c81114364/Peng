@@ -163,7 +163,7 @@
   function seCambia(chiave, valore, f) { if (mostrato[chiave] !== valore) { mostrato[chiave] = valore; f(valore); } }
   function icona(tela, tipo) { const k = tela.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, tela.width, tela.height); if (!tipo) return; k.translate(tela.width / 2, tela.height / 2); D.gettone(k, tipo, tela.width * 0.98); }
   function aggiornaStato() {
-    seCambia('livello', st.livello, (n) => { app.dataset.livello = n; $('nomeLivello').textContent = 'Livello ' + (n + 1); $('nomeStanza').textContent = L.LIVELLI[n].nome; });
+    seCambia('livello', st.livello, (n) => { const s = L.LIVELLI[n].stanza; app.dataset.stanza = s; $('nomeLivello').textContent = 'Livello ' + (n + 1); $('nomeStanza').textContent = L.STANZE[s].nome; });
     seCambia('vite', st.vite, (n) => { $('vite').innerHTML = n > 4 ? MUSO + '× ' + n : MUSO.repeat(n); $('vite').setAttribute('aria-label', n === 1 ? '1 vita' : n + ' vite'); });
     for (const el of document.querySelectorAll('.casella')) {
       const k = el.dataset.c, o = st.caselle[k];
@@ -183,11 +183,11 @@
   const PANNELLI = {
     pausa: () => '<h2>Pausa</h2><p>I gomitoli aspettano.</p><div class="fila"><button class="forte" data-f="chiudi">Riprendi</button><button data-f="nuova">Ricomincia da capo</button></div>',
     finita: () => `<h2>Fine partita</h2>${dati()}<button class="forte" data-f="nuova">Ricomincia</button>`,
-    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. La tappezzeria, invece, è da rifare.</p>${dati()}<button class="forte" data-f="nuova">Gioca ancora</button>`,
+    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria e steccato, invece, sono da rifare.</p>${dati()}<button class="forte" data-f="nuova">Gioca ancora</button>`,
     scelta: () => `<h2>Livello ${st.livello + 1} superato</h2><p>Scegli un miglioramento: resta fino a fine partita.</p><div class="scelte">${Object.entries(L.STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${st.gradi[k] >= L.GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`,
     prova: () => `<h2>Menu di prova</h2><div class="prova">
       <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(L.OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
-      <div><h3>Vai al livello</h3><div class="fila">${L.LIVELLI.map((l, i) => `<button class="testo" data-f="livello" data-v="${i}">${i + 1}. ${l.nome}</button>`).join('')}</div></div>
+      <div><h3>Vai al livello</h3><div class="fila">${L.STANZE.map((s, n) => `<div class="gruppo"><span>${s.nome}</span>${L.LIVELLI.map((l, i) => (l.stanza === n ? `<button class="testo" data-f="livello" data-v="${i}" aria-label="Livello ${i + 1}, ${s.nome}" aria-pressed="${i === st.livello}">${i + 1}</button>` : '')).join('')}</div>`).join('')}</div></div>
       <div><h3>Altro</h3><div class="fila"><button class="testo" data-f="xl">Aggiungi un gomitolo XL</button><button class="testo" data-f="invulnerabile" aria-pressed="${st.invulnerabile}">Gatto invulnerabile</button>${Object.entries(L.STATISTICHE).map(([k, s]) => `<button class="testo" data-f="grado" data-v="${k}">${s.nome} ${st.gradi[k]}/${L.GRADO_MAX}</button>`).join('')}</div></div>
       </div><button class="forte" data-f="chiudi">Torna al gioco</button>`,
   };

@@ -53,20 +53,32 @@
   const GRADO_MAX = 5;
   const VITE_INIZIALI = 3;
 
+  // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
+  const STANZE = [
+    { nome: 'Soggiorno', materiale: 'carta', finale: 'Stanza in ordine!' },
+    { nome: 'Soggiorno con libreria', materiale: 'carta', finale: 'Stanza in ordine!' },
+    { nome: 'Solaio', materiale: 'legno', finale: 'Solaio in ordine!' },
+    { nome: 'Giardino', materiale: 'legno', finale: 'Giardino in ordine!' },
+  ];
+
+  // Due livelli per stanza. Gomitoli: taglia, x, y, verso.
+  const mensola = (x, y, w) => ({ x, y, w, h: 16, rompibile: false, aspetto: 'mensola' });
+  const cartone = (x, y, w) => ({ x, y, w, h: 16, rompibile: true, aspetto: 'cartone' });
   const LIVELLI = [
-    { nome: 'Soggiorno', gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
+    { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
+    { stanza: 0, gomitoli: [['L', 140, 130, 1], ['M', 690, 170, -1]], piattaforme: [] },
+    { stanza: 1, gomitoli: [['L', 150, 110, 1], ['L', 650, 110, -1]], piattaforme: [mensola(180, 215, 140), cartone(480, 215, 140)] },
+    { stanza: 1, gomitoli: [['L', 400, 100, 1], ['M', 130, 120, 1], ['M', 700, 120, -1]], piattaforme: [cartone(110, 250, 120), mensola(330, 190, 140), cartone(570, 250, 120)] },
+    { stanza: 2, gomitoli: [['M', 240, 170, -1], ['M', 560, 170, 1], ['S', 90, 240, 1], ['S', 710, 240, -1]], piattaforme: [] },
+    { stanza: 2, gomitoli: [['L', 400, 80, -1], ['M', 150, 120, -1], ['M', 650, 120, 1], ['S', 60, 260, 1], ['S', 640, 330, 1]], piattaforme: [mensola(110, 230, 130), cartone(335, 170, 130), mensola(560, 230, 130)] },
+    { stanza: 3, gomitoli: [['XL', 120, 110, 1]], piattaforme: [] },
     {
-      nome: 'Studio',
-      gomitoli: [['L', 150, 110, 1], ['L', 650, 110, -1]],
+      stanza: 3,
+      gomitoli: [['XL', 90, 90, 1], ['M', 700, 140, -1]],
       piattaforme: [
-        { x: 180, y: 215, w: 140, h: 16, rompibile: false },
-        { x: 480, y: 215, w: 140, h: 16, rompibile: true },
+        { x: 200, y: 180, w: 90, h: 62, rompibile: false, aspetto: 'casetta' },
+        { x: 510, y: 195, w: 90, h: 46, rompibile: true, aspetto: 'cassetta' },
       ],
-    },
-    {
-      nome: 'Soffitta',
-      gomitoli: [['M', 240, 170, -1], ['M', 560, 170, 1], ['S', 90, 240, 1], ['S', 710, 240, -1]],
-      piattaforme: [],
     },
   ];
 
@@ -246,7 +258,7 @@
     st.graffi.push({ id: ++contatore, x: st.gatto.x, y: CAMPO.pavimento - GRAFFIO.partenza, tipo: st.caselle.graffio, appeso: 0 });
     st.gatto.sparo = 0.18;
     st.lanci++;
-    evento(st, 'sparo', { x: st.gatto.x });
+    evento(st, 'sparo', { x: st.gatto.x, materiale: STANZE[LIVELLI[st.livello].stanza].materiale });
     return true;
   }
 
@@ -369,7 +381,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, LIVELLI, FASI, SCATTO, CADUTA, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, CADUTA, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

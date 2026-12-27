@@ -15,6 +15,11 @@ Non serve installare nulla: basta aprire `index.html`.
 
 Durante il gioco i tasti `1`-`9` fanno cadere un oggetto di prova.
 
+## Livelli
+
+Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino. Il secondo è a un'altra ora del giorno.
+Per aggiungerne uno basta una riga in `LIVELLI`, dentro `js/logica.js`; un ambiente nuovo va anche disegnato in `js/disegno.js`.
+
 ## File
 
 - `js/logica.js`: regole, livelli e valori da bilanciare (velocità, rimbalzi, durate, probabilità). Non dipende dalla pagina.
