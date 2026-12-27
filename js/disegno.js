@@ -288,12 +288,6 @@
       c.save(); c.translate(-1.5, 0); unghiata(c, x, alto - 1, fine + 1, largo + 0.5, seme + k); c.fillStyle = NERO; c.fill(); c.restore();
       unghiata(c, x, alto, fine, largo, seme + k); c.fillStyle = SOTTO[a.tipo] || '#fff4dc'; c.fill();
     }
-    // lembi di tappezzeria sollevati
-    c.lineWidth = 1.5; c.strokeStyle = NERO;
-    for (let q = Math.ceil((a.y + 26) / 46); q * 46 < Math.min(basso, 384) - 10; q++) {
-      const y = q * 46 + caso(q, seme) * 16, d = caso(q, seme + 3) > 0 ? 1 : -1, x = a.x + d * (6.6 + largo);
-      poli(c, [[x, y - 7], [x + d * 8, y + 2], [x + d * 1.5, y + 7]], a.carta); c.stroke();
-    }
     // le unghie in cima, ricurve
     for (const k of [-1, 0, 1]) {
       const x = a.x + k * 6.4, y = a.y + [6, 0, 11][k + 1];
@@ -302,10 +296,10 @@
     }
     if (!a.appeso) for (let i = 0; i < 4; i++) disco(c, a.x + Math.sin(t * 31 + i * 2.1) * 13, a.y + 14 + i * 8, 1.7 - i * 0.2, undefined, '#fff4dc');
   }
-  function graffio(c, a, t, livello) {
+  function graffio(c, a, t) {
     // Appeso: lo strappo si allarga, poi si richiude quando sta per finire.
     const apertura = a.appeso > 0 ? 0.55 + 0.75 * Math.min(1, a.appeso / 0.8) : 1;
-    strappo(c, { ...a, carta: STANZE[livello].riga }, PAV - 6, t, apertura);
+    strappo(c, a, PAV - 6, t, apertura);
   }
   // Il segno che resta sul muro: tenue, per non confondersi con un graffio vivo.
   function segno(c, s) {
@@ -328,7 +322,7 @@
     if (tempo) { c.fillStyle = { focus: 'rgba(150,215,255,.16)', clessidra: 'rgba(255,214,120,.12)', erba: 'rgba(170,230,90,.13)' }[tempo]; c.fillRect(0, 0, W, H); }
 
     for (const g of st.gomitoli) { const v = 1 - (PAV - g.y) / 460; disco(c, g.x, PAV + 6, g.r * (0.55 + 0.4 * v), 3 + g.r * 0.05, `rgba(30,12,24,${0.12 + 0.22 * v})`); }
-    for (const a of st.graffi) graffio(c, a, t, st.livello);
+    for (const a of st.graffi) graffio(c, a, t);
     for (const p of st.piattaforme) piattaforma(c, p);
     for (const g of st.gomitoli) gomitolo(c, g, t, tempo === 'focus');
     if (tempo === 'focus' && !(st.tempoResto < 1.2 && Math.sin(t * 22) > 0)) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
@@ -371,7 +365,7 @@
     const cx = largo * (largo > 700 ? 0.71 : 0.74), palla = (t, x, y, s, rot) => { c.save(); c.translate(x, y); c.scale(s, s); gomitolo(c, { t, x: 0, y: 0, r: GOMITOLI[t].r, vx: x < cx ? 1 : -1, rot, id: 1 }, 0, true); c.restore(); };
     poli(c, [[cx - 150, -sopra], [cx + 60, -sopra], [cx + 250, 384], [cx - 230, 384]], 'rgba(255,246,214,.1)');
     disco(c, cx, 420, 120, 13, 'rgba(30,12,24,.3)');
-    c.save(); c.translate(cx + 14, 0); c.scale(3.2, 3.2); strappo(c, { id: 7, x: 0, y: -sopra / 3.2 - 30, appeso: 1, carta: STANZE[0].riga }, 52, 0, 1.25); c.restore();
+    c.save(); c.translate(cx + 14, 0); c.scale(3.2, 3.2); strappo(c, { id: 7, x: 0, y: -sopra / 3.2 - 30, appeso: 1 }, 52, 0, 1.25); c.restore();
     palla('L', cx + 158, 104, 1.7, 0.6); palla('M', cx + 168, 268, 1.35, 1.4); palla('S', cx + 116, 398, 1.5, 0.2); palla('XS', cx - 158, 402, 1.5, 0.8);
     c.save(); c.translate(cx, 424); c.scale(4.6, 4.6); gatto(c, { dir: 1, t: 1, sparo: 1 }); c.restore();
     c.restore();
