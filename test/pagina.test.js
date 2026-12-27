@@ -1,0 +1,174 @@
+// Prove della pagina vera: comandi, tocco, pannelli. Servono Playwright e Chromium; se mancano vengono saltate.
+const { describe, test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+let chromium = null;
+try { ({ chromium } = require('playwright')); } catch { /* si gioca e si provano le regole anche senza */ }
+const PAGINA = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
+
+describe('pagina', { skip: chromium ? false : 'Playwright non installato', concurrency: 4 }, () => {
+  let browser;
+  before(async () => { browser = await chromium.launch(); });
+  after(() => browser && browser.close());
+
+  // Apre la pagina, esegue la prova e controlla che non ci siano stati errori.
+  async function conPagina(opzioni, prova) {
+    const { prima, dati, ...contesto } = { viewport: { width: 1280, height: 800 }, ...opzioni };
+    const ctx = await browser.newContext(contesto), p = await ctx.newPage(), errori = [];
+    p.on('pageerror', (e) => errori.push(e.message));
+    if (prima) await p.addInitScript(prima, dati);
+    await p.goto(PAGINA);
+    try { await prova(p, ctx); assert.deepEqual(errori, []); } finally { await ctx.close(); }
+  }
+  const quando = (p, f, arg) => p.waitForFunction(f, arg, { timeout: 8000, polling: 20 });
+  const vista = (p) => p.evaluate(() => Peng.vista);
+  const stato = (p) => p.evaluate(() => ({ x: Peng.stato.gatto.x, lanci: Peng.stato.lanci, livello: Peng.stato.livello, ricarica: Peng.stato.gatto.ricarica }));
+  // Partita avviata, con un solo gomitolo innocuo lontano dal gatto.
+  async function inGioco(p, tocco) {
+    await (tocco ? p.tap('#bGioca') : p.click('#bGioca'));
+    await p.evaluate(() => { const s = Peng.stato; s.invulnerabile = true; s.gomitoli = [Logica.gomitolo('XS', 20, 380, 1)]; s.gomitoli[0].vx = 0; });
+    await quando(p, () => Peng.stato.fase === 'gioco');
+  }
+  const svuota = (p) => p.evaluate(() => { Peng.stato.gomitoli = []; });
+  const pannelloPronto = (p) => p.waitForTimeout(450); // appena aperto ignora i clic per 0,4 s
+
+  test('titolo: si parte anche con Invio e i pulsanti coperti non si raggiungono con Tab', () => conPagina({}, async (p) => {
+    await p.keyboard.press('Tab');
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'bGioca');
+    await p.evaluate(() => document.activeElement.blur());
+    await p.keyboard.press('Enter');
+    assert.equal(await vista(p), 'gioco');
+  }));
+
+  test('tastiera: muove, graffia, e Spazio tenuto premuto non conferma la scelta', () => conPagina({}, async (p) => {
+    await inGioco(p);
+    const a = await stato(p);
+    await p.keyboard.down('ArrowRight'); await quando(p, (x) => Peng.stato.gatto.x > x + 30, a.x); await p.keyboard.up('ArrowRight');
+    await p.keyboard.down('KeyA'); await quando(p, (x) => Peng.stato.gatto.x < x, a.x); await p.keyboard.up('KeyA');
+    await p.keyboard.down('Space'); await quando(p, (n) => Peng.stato.lanci === n + 1, a.lanci);
+    await svuota(p); await quando(p, () => Peng.vista === 'scelta'); await pannelloPronto(p);
+    await p.keyboard.up('Space'); await p.waitForTimeout(50);
+    assert.equal(await vista(p), 'scelta');
+    await p.keyboard.press('Digit1');
+    assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello, Peng.stato.gradi.gatto]), ['gioco', 1, 1]);
+  }));
+
+  test('pausa: la freccia ancora premuta vale alla ripresa, quella rilasciata no', () => conPagina({}, async (p) => {
+    await inGioco(p);
+    await p.keyboard.down('ArrowRight'); await p.keyboard.press('KeyP'); assert.equal(await vista(p), 'pausa');
+    let a = await stato(p); await p.waitForTimeout(100); assert.equal((await stato(p)).x, a.x);
+    await p.keyboard.press('KeyP'); await quando(p, (x) => Peng.stato.gatto.x > x + 20, a.x);
+    await p.keyboard.press('KeyP'); await p.keyboard.up('ArrowRight'); await p.keyboard.press('KeyP');
+    a = await stato(p); await p.waitForTimeout(150); assert.equal((await stato(p)).x, a.x);
+  }));
+
+  test('finestra che perde la tastiera: il gioco va in pausa', () => conPagina({}, async (p) => {
+    await inGioco(p); await p.evaluate(() => window.dispatchEvent(new Event('blur')));
+    assert.equal(await vista(p), 'pausa');
+  }));
+
+  test('fine livello: dice che cosa resta e con tutto al massimo si va avanti', () => conPagina({}, async (p) => {
+    await inGioco(p);
+    await p.evaluate(() => { for (const o of ['soffio', 'doppio', 'scatola']) Logica.raccogli(Peng.stato, o); });
+    await svuota(p); await quando(p, () => Peng.vista === 'scelta');
+    assert.match(await p.textContent('#pannello'), /Porti con te: Soffio/);
+    assert.equal(await p.locator('.scelte button').count(), 3);
+    await pannelloPronto(p); await p.click('[data-v="graffio"]');
+    assert.deepEqual(await p.evaluate(() => [Peng.stato.caselle, Peng.stato.scatola]), [{ graffio: null, difesa: 'soffio', tempo: null }, false]);
+    await p.evaluate(() => { for (const g in Peng.stato.gradi) Peng.stato.gradi[g] = Logica.GRADO_MAX; });
+    await quando(p, () => Peng.stato.fase === 'gioco'); await svuota(p); await quando(p, () => Peng.vista === 'scelta'); await pannelloPronto(p);
+    await p.click('#pannello .forte');
+    assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello]), ['gioco', 2]);
+  }));
+
+  test('menu di prova: gli oggetti scelti restano evidenziati e cadono alla chiusura', () => conPagina({}, async (p) => {
+    await inGioco(p); await p.keyboard.press('KeyT'); await pannelloPronto(p);
+    await p.click('[data-f="cade"][data-v="focus"]'); await p.click('[data-f="grado"][data-v="gatto"]');
+    assert.equal(await p.getAttribute('[data-f="cade"][data-v="focus"]', 'aria-pressed'), 'true');
+    await p.click('[data-f="chiudi"]');
+    assert.deepEqual(await p.evaluate(() => Peng.stato.oggetti.map((o) => o.tipo)), ['focus']);
+  }));
+
+  for (const [nome, viewport] of [['orizzontale', { width: 940, height: 412 }], ['verticale', { width: 412, height: 860 }]]) {
+    test(`tocco, telefono ${nome}: corre al dito, graffia al rilascio, scorrendo in su usa la Difesa`, () => conPagina({ viewport, hasTouch: true, isMobile: true }, async (p, ctx) => {
+      await inGioco(p, true);
+      const cdp = await ctx.newCDPSession(p), box = await p.locator('#campo').boundingBox(), giu = nome === 'verticale';
+      // dalle coordinate della scena (da 0 a 1) a quelle dello schermo
+      const xy = (u, v) => (giu ? { x: box.x + box.width * (1 - v), y: box.y + box.height * u } : { x: box.x + box.width * u, y: box.y + box.height * v });
+      const tocca = (type, u, v) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [xy(u, v)] });
+      const libero = () => quando(p, () => !Peng.stato.graffi.length);
+      const scorri = async (lato) => { await tocca('touchStart', 0.25, 0.8); for (let i = 1; i <= 6; i++) await tocca('touchMove', 0.25 + i * lato, 0.8 - i * 0.05); await tocca('touchEnd'); };
+
+      let a = await stato(p);
+      await tocca('touchStart', 0.9, 0.5); await tocca('touchEnd'); await quando(p, (n) => Peng.stato.lanci === n + 1, a.lanci);
+      assert.ok(Math.abs((await stato(p)).x - a.x) < 6, 'un tocco breve graffia da fermo');
+      await libero(); a = await stato(p);
+      await tocca('touchStart', 0.8, 0.5); await quando(p, () => Math.abs(Peng.stato.gatto.x - 640) < 8);
+      await tocca('touchMove', 0.25, 0.5); await quando(p, () => Math.abs(Peng.stato.gatto.x - 200) < 8);
+      assert.equal((await stato(p)).lanci, a.lanci, 'finché si tiene premuto non graffia');
+      await tocca('touchEnd'); await quando(p, (n) => Peng.stato.lanci === n + 1, a.lanci);
+      await libero(); await p.evaluate(() => Logica.raccogli(Peng.stato, 'scatto')); a = await stato(p);
+      await scorri(0.004); await quando(p, (x) => Peng.stato.gatto.x < x - 100, a.x); // dritto: scatta dove guarda
+      await quando(p, () => Peng.stato.gatto.ricarica === 0); const b = await stato(p);
+      await scorri(0.022); await quando(p, (x) => Peng.stato.gatto.x > x + 100, b.x); // in diagonale: scatta di là
+      assert.equal((await stato(p)).lanci, a.lanci, 'la Difesa non fa partire un graffio');
+      await p.waitForTimeout(300); // subito dopo uno scorrimento Chromium scarta il clic
+      await p.tap('#bPausa'); await quando(p, () => Peng.vista === 'pausa');
+      await pannelloPronto(p); await p.tap('[data-f="chiudi"]'); await quando(p, () => Peng.vista === 'gioco');
+    }));
+  }
+
+  test('ritmo regolare: a 60 Hz sempre due passi per fotogramma, anche con orologi imprecisi', () => conPagina({
+    prima: () => { window.requestAnimationFrame = (f) => { window.prossimo = f; return 1; }; },
+  }, async (p) => {
+    const passi = await p.evaluate(() => {
+      const vero = Logica.passo, conta = {}; let n = 0; Logica.passo = (...a) => { n++; return vero(...a); };
+      document.getElementById('bGioca').click(); window.prossimo(1000);
+      for (let i = 1; i <= 300; i++) { n = 0; window.prossimo(Math.round((1000 + i * 1000 / 60 + (i * 7 % 3 - 1) * 0.1) * 10) / 10); conta[n] = (conta[n] || 0) + 1; }
+      return conta;
+    });
+    assert.deepEqual(passi, { 2: 300 });
+  }));
+
+  test('ripresa dopo un aggiornamento: un oggetto che non esiste più si perde, il resto torna', () => conPagina({
+    prima: (d) => { window.claude = { hot: { data: d } }; },
+    dati: { livello: 2, vite: 2, gradi: { gatto: 99, graffio: 1 }, caselle: { difesa: 'inesistente', graffio: 'doppio', tempo: 'focus' }, scatola: true },
+  }, async (p) => {
+    assert.deepEqual(await p.evaluate(() => { const s = Peng.stato; return [s.livello, s.vite, s.gradi, s.caselle, s.scatola]; }),
+      [2, 2, { gatto: 10, graffio: 1, durata: 0 }, { graffio: 'doppio', difesa: null, tempo: null }, true]);
+    assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 3');
+  }));
+
+  test('suoni uguali nello stesso istante: ne parte uno solo', () => conPagina({
+    prima: () => {
+      window.oscillatori = 0; const nodo = () => new Proxy(() => {}, { get: (_, k) => (k === 'connect' ? nodo : k === Symbol.toPrimitive ? () => 0 : nodo()), apply: () => nodo(), set: () => true });
+      window.AudioContext = function () { this.currentTime = 1; this.sampleRate = 8000; this.state = 'running'; this.destination = {}; this.createOscillator = () => { window.oscillatori++; return nodo(); }; this.createGain = this.createBufferSource = this.createBiquadFilter = nodo; this.createBuffer = (c, n) => ({ getChannelData: () => new Float32Array(n) }); };
+    },
+  }, async (p) => {
+    assert.deepEqual(await p.evaluate(() => {
+      Suoni.sveglia(); for (let i = 0; i < 4; i++) Suoni.suona({ tipo: 'scoppio', t: 'S' });
+      const uguali = window.oscillatori; Suoni.suona({ tipo: 'scoppio', t: 'M' }); return [uguali, window.oscillatori];
+    }), [1, 2]);
+  }));
+
+  test('ogni livello si disegna, con ogni oggetto e in ogni fase, lasciando la tela in ordine', () => conPagina({}, async (p) => {
+    const guai = await p.evaluate(() => {
+      const tela = document.createElement('canvas'); tela.width = 800; tela.height = 450;
+      const c = tela.getContext('2d'), salva = c.save.bind(c), torna = c.restore.bind(c), guai = []; let aperti = 0;
+      c.save = () => { aperti++; salva(); }; c.restore = () => { aperti--; torna(); };
+      Logica.LIVELLI.forEach((_, livello) => {
+        for (const oggetto of [null, ...Object.keys(Logica.OGGETTI)]) for (const fase of ['pronti', 'gioco', 'colpito', 'ripulito', 'finita', 'vittoria']) {
+          const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco';
+          if (oggetto) { Logica.raccogli(s, oggetto); Logica.lasciaOggetto(s, oggetto, 300, 100); }
+          Logica.passo(s, { dir: 1, fuoco: true, difesa: true }, Logica.PASSO); s.fase = fase; aperti = 0;
+          try { Disegno.scena(c, s, 1, 1); } catch (e) { guai.push(`${livello} ${oggetto} ${fase}: ${e.message}`); }
+          if (aperti || c.globalAlpha !== 1 || c.getLineDash().length) guai.push(`${livello} ${oggetto} ${fase}: tela in disordine`);
+        }
+      });
+      return guai;
+    });
+    assert.deepEqual(guai, []);
+  }));
+});

@@ -31,4 +31,7 @@ Per aggiungerne uno basta una riga in `LIVELLI`, dentro `js/logica.js`; un ambie
 - `js/disegno.js`: grafica su canvas.
 - `js/principale.js`: comandi, ciclo di gioco, pannelli.
 - `js/suoni.js`: effetti sonori sintetizzati.
-- `test/logica.test.js`: prove delle regole, da eseguire con `node --test`.
+- `test/logica.test.js`: prove delle regole.
+- `test/pagina.test.js`: prove della pagina vera (tastiera, tocco, pannelli, disegno di ogni livello).
+
+Le prove si eseguono con `node --test` dalla cartella del progetto. Quelle della pagina usano Playwright con Chromium e, se non c'è, vengono saltate.
