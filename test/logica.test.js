@@ -119,11 +119,23 @@ test('la scatola assorbe un colpo solo', () => {
 });
 
 test('persa la scatola, si è al sicuro finché il gomitolo non si sposta', () => {
-  const st = inGioco(); L.raccogli(st, 'scatola'); st.gradi.durata = 5; L.raccogli(st, 'focus'); // gomitolo fermo addosso
-  st.gomitoli = [L.gomitolo('L', st.gatto.x, 370, 1)];
-  avanza(st, 3); assert.equal(st.caselle.difesa, null); assert.equal(st.fase, 'gioco'); assert.equal(st.vite, 3);
-  avanza(st, 0.8, { dir: 1 }); assert.equal(st.gatto.riparo, false); assert.equal(st.vite, 3);
-  avanza(st, 0.8, { dir: -1 }); assert.equal(st.vite, 2); // se ci torna contro, il colpo vale
+  const st = inGioco(); L.raccogli(st, 'scatola');
+  const g = L.gomitolo('L', st.gatto.x, 370, 1); st.gomitoli = [g];
+  for (let i = 0; i < 3 / L.PASSO; i++) { g.x = st.gatto.x; g.y = 370; g.vy = 0; L.passo(st, FERMO, L.PASSO); } // tenuto addosso
+  assert.equal(st.caselle.difesa, null); assert.equal(st.fase, 'gioco'); assert.equal(st.vite, 3);
+  g.x = 60; L.passo(st, FERMO, L.PASSO); assert.equal(st.gatto.riparo, false);
+  g.x = st.gatto.x; g.y = 370; L.passo(st, FERMO, L.PASSO); assert.equal(st.vite, 2); // un nuovo urto vale
+});
+
+test('focus: i gomitoli fermi si attraversano, anche se il tempo riparte a contatto', () => {
+  const st = inGioco(); L.raccogli(st, 'scatola'); L.raccogli(st, 'focus');
+  const g = L.gomitolo('L', st.gatto.x + 90, 372, 1); st.gomitoli = [g];
+  avanza(st, 1, { dir: 1 }); assert.ok(st.gatto.x > g.x + 90); // passato dall'altra parte
+  assert.equal(st.vite, 3); assert.equal(st.caselle.difesa, 'scatola'); // e la scatola è intatta
+  st.caselle.difesa = null; st.gatto.x = g.x; avanza(st, 2.99); g.vx = 0; g.vy = 0;
+  avanza(st, 0.05); assert.equal(st.caselle.tempo, null); assert.equal(st.fase, 'gioco');
+  g.x = 60; L.passo(st, FERMO, L.PASSO); g.x = st.gatto.x; g.y = 372; L.passo(st, FERMO, L.PASSO);
+  assert.equal(st.vite, 2);
 });
 
 test('scatto felino: invulnerabile mentre scatta, poi ricarica', () => {

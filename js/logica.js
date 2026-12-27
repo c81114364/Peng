@@ -34,7 +34,7 @@
     scatola: { nome: 'Scatola di cartone', casella: 'difesa', peso: 14, testo: 'Assorbe un colpo, poi si rompe' },
     scatto: { nome: 'Scatto felino', casella: 'difesa', peso: 12, testo: 'Scatto invulnerabile, con ricarica' },
     clessidra: { nome: 'Clessidra', casella: 'tempo', peso: 14, durata: 8, testo: 'Rallenta i gomitoli' },
-    focus: { nome: 'Focus', casella: 'tempo', peso: 10, durata: 4, testo: 'Blocca i gomitoli' },
+    focus: { nome: 'Focus', casella: 'tempo', peso: 10, durata: 4, testo: 'Blocca i gomitoli e li rende innocui' },
     erba: { nome: 'Erba gatta', casella: 'tempo', peso: 10, durata: 8, testo: 'Gatto e graffi velocissimi, gomitoli un po’ più rapidi' },
     vita: { nome: 'Ottava vita', casella: null, peso: 4, testo: 'Una vita in più' },
   };
@@ -378,7 +378,10 @@
     }
     const k = st.gatto;
     const toccato = st.gomitoli.some((g) => toccaGatto(st, g));
-    // Persa la scatola, la protezione non scade finché un gomitolo è ancora sopra il gatto.
+    // Con il focus i gomitoli fermi si attraversano. Se il tempo riparte mentre il gatto è
+    // dentro un gomitolo, resta al sicuro finché non si separano.
+    if (toccato && st.caselle.tempo === 'focus') k.riparo = true;
+    // Lo stesso vale quando si perde la scatola: la protezione non scade a contatto.
     if (k.riparo && k.protetto <= 0 && !toccato) k.riparo = false;
     if (toccato && !st.invulnerabile && !k.riparo && k.scatto <= 0 && k.protetto <= 0) colpisciGatto(st);
   }

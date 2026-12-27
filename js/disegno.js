@@ -498,8 +498,12 @@
     for (const g of st.gomitoli) { const v = 1 - (PAV - g.y) / 460; disco(c, g.x, PAV + 6, g.r * (0.55 + 0.4 * v), 3 + g.r * 0.05, `rgba(30,12,24,${0.12 + 0.22 * v})`); }
     for (const a of st.graffi) graffio(c, a, t, STANZE_NOMI[n].materiale);
     for (const p of st.piattaforme) piattaforma(c, p);
+    // Fermi e innocui: semitrasparenti, e lampeggiano quando il tempo sta per ripartire.
+    const innocui = tempo === 'focus' && !(st.tempoResto < 1.2 && Math.sin(t * 22) > 0);
+    if (innocui) c.globalAlpha = 0.55;
     for (const g of st.gomitoli) gomitolo(c, g, t, tempo === 'focus');
-    if (tempo === 'focus' && !(st.tempoResto < 1.2 && Math.sin(t * 22) > 0)) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
+    c.globalAlpha = 1;
+    if (innocui) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
 
     for (const o of st.oggetti) {
       if (o.terra && o.resta < 2 && Math.sin(t * 20) > 0.2) continue;
@@ -509,7 +513,7 @@
 
     // gatto
     const ko = st.fase === 'colpito' || st.fase === 'finita';
-    if (!(st.fase === 'gioco' && gk.riparo && Math.sin(t * 40) > 0.3)) {
+    if (!(st.fase === 'gioco' && gk.riparo && tempo !== 'focus' && Math.sin(t * 40) > 0.3)) {
       let x = gk.x, y = PAV + 4, rot = 0;
       if (ko) { const q = st.fase === 'finita' ? 1.3 : st.tFase; x += gk.dir * -46 * Math.min(q, 0.9); y -= Math.max(0, 260 * q - 420 * q * q); rot = gk.dir * -Math.min(1, q / 0.62) * 1.45; }
       disco(c, x, PAV + 5, 17, 4, 'rgba(30,12,24,.3)');
