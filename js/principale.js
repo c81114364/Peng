@@ -183,7 +183,7 @@
   const PANNELLI = {
     pausa: () => '<h2>Pausa</h2><p>I gomitoli aspettano.</p><div class="fila"><button class="forte" data-f="chiudi">Riprendi</button><button data-f="nuova">Ricomincia da capo</button></div>',
     finita: () => `<h2>Fine partita</h2>${dati()}<button class="forte" data-f="nuova">Ricomincia</button>`,
-    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria e steccato, invece, sono da rifare.</p>${dati()}<button class="forte" data-f="nuova">Gioca ancora</button>`,
+    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato e lenzuola, invece, sono da buttare.</p>${dati()}<button class="forte" data-f="nuova">Gioca ancora</button>`,
     scelta: () => `<h2>Livello ${st.livello + 1} superato</h2><p>Scegli un miglioramento: resta fino a fine partita.</p><div class="scelte">${Object.entries(L.STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${st.gradi[k] >= L.GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`,
     prova: () => `<h2>Menu di prova</h2><div class="prova">
       <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(L.OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>

@@ -24,9 +24,10 @@
   const ALTEZZA = { XL: 150, L: 210, M: 300, S: 430, XS: 640 };
   const EFFETTI = {
     sparo: (e) => {
-      const legno = e.materiale === 'legno';
-      [0, 0.035, 0.07].forEach((r, i) => fruscio(0.16, (legno ? 650 : 1300) + i * (legno ? 140 : 250), legno ? 0.6 : 0.4, legno ? 1700 : 3600, r));
-      if (legno) nota(170, 90, 0.06, 'triangle', 0.12);
+      // frequenza di partenza e di arrivo, durata, volume di ogni unghiata
+      const [da, passo, a, dur, vol] = { carta: [1300, 250, 3600, 0.16, 0.4], legno: [650, 140, 1700, 0.16, 0.6], stoffa: [900, 90, 2400, 0.26, 0.45] }[e.materiale];
+      [0, 0.035, 0.07].forEach((r, i) => fruscio(dur, da + i * passo, vol, a, r));
+      if (e.materiale === 'legno') nota(170, 90, 0.06, 'triangle', 0.12);
     },
     aggancio: () => nota(1200, 700, 0.06, 'square', 0.04),
     scoppio: (e) => { const f = ALTEZZA[e.t]; nota(f * 1.6, f * 0.6, 0.16, 'triangle', 0.24); fruscio(0.12, f * 4, 0.3); },

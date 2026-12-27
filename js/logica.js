@@ -60,11 +60,14 @@
     { nome: 'Soggiorno con libreria', materiale: 'carta', finale: 'Stanza in ordine!' },
     { nome: 'Solaio', materiale: 'legno', finale: 'Solaio in ordine!' },
     { nome: 'Giardino', materiale: 'legno', finale: 'Giardino in ordine!' },
+    { nome: 'Cortile', materiale: 'stoffa', finale: 'Cortile in ordine!' },
   ];
 
   // Due livelli per stanza. Gomitoli: taglia, x, y, verso.
   const mensola = (x, y, w) => ({ x, y, w, h: 16, rompibile: false, aspetto: 'mensola' });
   const cartone = (x, y, w) => ({ x, y, w, h: 16, rompibile: true, aspetto: 'cartone' });
+  const fioriera = (x, y) => ({ x, y, w: 120, h: 36, rompibile: false, aspetto: 'fioriera' });
+  const cesta = (x, y) => ({ x, y, w: 88, h: 46, rompibile: true, aspetto: 'cesta' });
   const LIVELLI = [
     { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
     { stanza: 0, gomitoli: [['L', 140, 130, 1], ['M', 690, 170, -1]], piattaforme: [] },
@@ -81,6 +84,8 @@
         { x: 510, y: 195, w: 90, h: 46, rompibile: true, aspetto: 'cassetta' },
       ],
     },
+    { stanza: 4, gomitoli: [['L', 160, 110, -1], ['L', 640, 110, 1], ['M', 400, 110, 1]], piattaforme: [cesta(120, 210), fioriera(340, 175), cesta(592, 210)] },
+    { stanza: 4, gomitoli: [['XL', 400, 80, 1], ['L', 640, 110, 1]], piattaforme: [fioriera(130, 220), cesta(370, 185), fioriera(570, 220)] },
   ];
 
   const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 1.6 };
