@@ -93,6 +93,20 @@ test('artiglio appeso: insistendo si accorcia e riparte subito un graffio nuovo'
   assert.equal(st.graffi[0].resta, 3);
 });
 
+test('il gesto della zampa parte solo quando parte davvero un graffio', () => {
+  for (const [tipo, possibili] of [[null, 1], ['doppio', 2], ['artiglio', 1], ['tiragraffi', 1]]) {
+    const st = inGioco(); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0; st.invulnerabile = true;
+    if (tipo) L.raccogli(st, tipo);
+    let gesti = 0;
+    for (let i = 0; i < 6 / L.PASSO; i++) {
+      const prima = st.gatto.sparo, lanci = st.lanci;
+      L.passo(st, i % 9 === 0 ? FUOCO : FERMO, L.PASSO);  // tasto premuto di continuo
+      if (st.gatto.sparo > prima) { gesti++; assert.equal(st.lanci, lanci + 1, `${tipo}: gesto a vuoto`); }
+    }
+    assert.equal(gesti, st.lanci); assert.ok(st.lanci >= possibili * 2);
+  }
+});
+
 test('il tiragraffi cade di rado, la clessidra non esiste più', () => {
   const caso = seme(3), conta = {}; let tot = 0;
   for (let i = 0; i < 4000; i++) { const st = inGioco(2, caso); svuota(st); for (const o of st.oggetti) { conta[o.tipo] = (conta[o.tipo] || 0) + 1; tot++; } }

@@ -346,7 +346,6 @@
     if (!a) return;
     a.resta -= GRAFFIO.sconto;
     if (a.appeso > 0) a.appeso = Math.max(a.resta, 1e-6);
-    st.gatto.sparo = ZAMPATA;
     evento(st, 'accorciato', { x: a.x, y: a.y });
   }
 
