@@ -23,7 +23,7 @@
 
   const GATTO = { mezzo: 12, alto: 45, v: 200 };
   const GRAFFIO = { v: 480, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
-  const ZAMPATA = 0.22;    // durata del gesto, solo per il disegno
+  const ZAMPATA = 0.3;     // durata del gesto, solo per il disegno
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
   // Pancia all'aria: zona graffiata attorno al gatto e ritmo delle zampate. scampo = tempo in cui
   // un gomitolo appena diviso non può essere colpito di nuovo: nasce ancora sopra il gatto.

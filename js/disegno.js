@@ -146,6 +146,18 @@
     }
     c.restore();
   }
+  // Zampa di gatto vista da dietro: corta e tonda, dita appena accennate, unghie piccole e curve.
+  function zampina(c, x, y, a, unghie = 1) {
+    const r = 5.5;
+    c.save(); c.translate(x, y); c.rotate(a);
+    if (unghie > 0.3) for (const k of [-1, 0, 1]) {
+      c.beginPath(); c.moveTo(k * 3.3 - 1.2, -r + 1.6); c.quadraticCurveTo(k * 3.5 - 1.3, -r - 2.2 * unghie, k * 3.6 + 1.3, -r - 3.7 * unghie + Math.abs(k)); c.quadraticCurveTo(k * 3.4 + 0.6, -r - 1, k * 3.3 + 1.3, -r + 1.6); c.closePath();
+      c.lineJoin = 'round'; c.lineWidth = 2.4; c.strokeStyle = NERO; c.stroke(); c.fillStyle = '#fffaf0'; c.fill();
+    }
+    for (const [piu, col] of [[1.35, NERO], [0, SEAL]]) { disco(c, 0, 0, r + piu, r * 0.92 + piu, col); for (const k of [-1, 0, 1]) disco(c, k * 3.3, -r * 0.5 + Math.abs(k) * 1.2, 2.5 + piu, 2.5 + piu, col); }
+    tratto(c, NERO, 1, () => { for (const k of [-1, 1]) { c.moveTo(k * 1.7, -r * 0.5 - 2); c.lineTo(k * 1.65, -r * 0.5 - 0.5); } });
+    c.restore();
+  }
   // In gioco il gatto guarda il muro che graffia: il muso si vede solo nelle animazioni speciali.
   function diSpalle(c, { dir, passo, moto, sparo, t }) {
     c.save(); c.scale(dir, 1);
@@ -158,16 +170,21 @@
     }
     c.translate(0, -salto);
     // braccia, dalla parte del muro: il corpo e la testa le coprono in parte
-    const zampata = sparo > 0;
+    const zampata = sparo > 0, u = zampata ? 1 - Math.min(1, sparo / ZAMPATA) : 1; // u: da 0 a 1 lungo il gesto
+    const su = u < 0.2 ? Math.sin(u / 0.2 * Math.PI / 2) : u < 0.62 ? 1 : (1 + Math.cos((u - 0.62) / 0.38 * Math.PI)) / 2;
+    const gratta = Math.max(0, Math.min(1, (u - 0.2) / 0.42));
+    c.rotate(-0.13 * su * (zampata ? 1 : 0)); // il corpo accompagna
     for (const d of [-1, 1]) {
       if (zampata && d > 0) continue;
       const br = () => { c.moveTo(d * 9, -20); c.quadraticCurveTo(d * 15, -17, d * 13 + (moto ? Math.sin(passo + d) * 3 : 0), -10.5); };
       tratto(c, NERO, 8, br); tratto(c, SEAL, 5.4, br);
     }
     if (zampata) {
-      const g = Math.sin(Math.PI * Math.min(1, sparo / ZAMPATA)) * 5, br = () => { c.moveTo(9, -20); c.bezierCurveTo(27, -26, 26, -48, 10, -58 - g); };
-      tratto(c, NERO, 9, br); disco(c, 9.4, -58 - g, 6, 5.6, NERO); tratto(c, SEAL, 6.2, br); disco(c, 9.4, -58 - g, 4.6, 4.2, SEAL);
-      unghie(c, 8.8, -59 - g, -1.75);
+      // sale di lato fino all'orecchio, gratta verso il basso, torna giù
+      const x = 13 + 8.4 * su + Math.sin(Math.PI * su) * 3, y = -10.5 - 45 * su + gratta * 6;
+      const arto = () => { c.moveTo(10, -23); c.lineTo(x - 1.4 * su, y + 4 * su); }, w = 6.4 + 3 * su;
+      tratto(c, NERO, w + 2.8, arto); tratto(c, SEAL, w, arto);
+      zampina(c, x, y, 0.22 + (1 - su) * 2, su);
     }
     // schiena, con la riga più scura lungo la spina
     disco(c, 0, -15.5, 13.6, 13.4, NERO); disco(c, 0, -15.5, 12.2, 12, CREMA);
