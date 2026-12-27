@@ -18,7 +18,7 @@
     { muro: '#46639b', riga: '#4e6ca5', scuro: '#3a5486', zoccolo: '#d9cdb4', legno: '#8f5a3a', fuga: '#75462b' },
     { muro: '#383f6e', riga: '#414979', scuro: '#2b3158', zoccolo: '#6a5a63', legno: '#6d4a44', fuga: '#573833' },
   ];
-  const CASELLA = { arpione: '#c8453b', difesa: '#3c74b8', tempo: '#c98a14', vita: '#b8407a' };
+  const CASELLA = { graffio: '#c8453b', difesa: '#3c74b8', tempo: '#c98a14', vita: '#b8407a' };
 
   /* ---------- attrezzi ---------- */
   function tela(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
@@ -102,12 +102,12 @@
     c.fillStyle = CREMA_OMBRA; c.beginPath(); c.ellipse(0, -15.5, 14, 14, 0, 0, TAU); c.ellipse(-dir * 4, -18, 13, 13, 0, 0, TAU, true); c.fill('evenodd');
     c.restore();
     if (scatola) scatolaAddosso(c);
-    // braccia
-    const su = sparo > 0 || felice;
-    for (const s of [-1, 1]) {
-      const br = () => { c.moveTo(s * 9, -20); if (su) c.quadraticCurveTo(s * 17, -28, s * (felice ? 20 : 11), -45); else c.quadraticCurveTo(s * 14, -17, s * 12 + (moto ? Math.sin(passo + s) * 3 : 0), -11); };
-      if (scatola && !su) continue;
-      if (!su) { tratto(c, NERO, 8, br); tratto(c, SEAL, 5.4, br); }
+    // braccia: quella davanti graffia, tutte e due si alzano per festeggiare
+    const zampata = sparo > 0, su = zampata || felice, alzato = (d) => felice || (zampata && d > 0);
+    for (const d of [-1, 1]) {
+      if (scatola || alzato(d)) continue;
+      const br = () => { c.moveTo(d * 9, -20); c.quadraticCurveTo(d * 14, -17, d * 12 + (moto ? Math.sin(passo + d) * 3 : 0), -11); };
+      tratto(c, NERO, 8, br); tratto(c, SEAL, 5.4, br);
     }
     disco(c, 0, -25, 11, 5, CREMA_OMBRA); // collo
     // fazzoletto da esploratore
@@ -140,9 +140,11 @@
     tratto(c, 'rgba(255,255,255,.75)', 0.7, () => { for (const s of [-1, 1]) for (const a of [-1, 1]) { c.moveTo(3 + s * 8, -31 + a); c.lineTo(3 + s * 21, -32 + a * 3); } });
     c.translate(-1.5, 0);
     // braccia alzate davanti alla testa
-    if (su) for (const s of [-1, 1]) {
-      const br = () => { c.moveTo(s * 10, -20); c.quadraticCurveTo(s * 23, -28, s * (felice ? 22 : 17), -46); };
+    for (const d of [-1, 1]) {
+      if (!alzato(d)) continue;
+      const br = () => { c.moveTo(d * 10, -20); if (felice) c.quadraticCurveTo(d * 23, -28, d * 22, -46); else c.bezierCurveTo(27, -26, 27, -48, 9, -60); };
       tratto(c, NERO, 8, br); tratto(c, SEAL, 5.4, br);
+      if (!felice) for (const k of [-1, 0, 1]) { const u = () => { c.moveTo(6 + k * 3.4, -63 + Math.abs(k)); c.lineTo(3.4 + k * 4.4, -68 + Math.abs(k) * 1.6); }; tratto(c, NERO, 3.4, u); tratto(c, '#fffaf0', 1.7, u); }
     }
     c.restore();
   }
@@ -155,10 +157,10 @@
   /* ---------- oggetti ---------- */
   function grafia(c, tipo) { // dentro un quadrato di 24 unità centrato in 0,0
     const crema = '#fff4dc';
-    const uncino = (x, y) => { tratto(c, crema, 2.4, () => { for (const s of [-1, 0, 1]) { c.moveTo(x, y + 4); c.quadraticCurveTo(x + s * 5, y + 2, x + s * 3.6, y - 3.4); } }); };
+    const unghiate = (x, alto, basso, passo, w, incl) => { for (const k of [-1, 0, 1]) { const q = x + k * passo, m = (alto + basso) / 2 + k; poli(c, [[q + incl, alto + Math.abs(k) * 1.6], [q + w, m], [q - incl, basso - Math.abs(k) * 1.6], [q - w, m]], crema); } };
     switch (tipo) {
-      case 'doppio': tratto(c, crema, 2, () => { c.moveTo(-5, 0); c.lineTo(-5, 10); c.moveTo(5, 0); c.lineTo(5, 10); }); uncino(-5, -4); uncino(5, -4); break;
-      case 'artiglio': c.fillStyle = crema; c.fillRect(-10, -11, 20, 3); uncino(0, -3.5); tratto(c, crema, 2, () => { c.moveTo(0, 1); c.lineTo(0, 11); }); break;
+      case 'doppio': unghiate(-6, -10, 10, 3.5, 1.5, 1); unghiate(6, -10, 10, 3.5, 1.5, 1); break;
+      case 'artiglio': c.fillStyle = crema; c.fillRect(-11, -11, 22, 3.4); for (const k of [-1, 0, 1]) poli(c, [[k * 6 - 2.3, -7], [k * 6 + 2.3, -7], [k * 6 + 0.6, 10 - Math.abs(k) * 3]], crema); break;
       case 'tiragraffi':
         rett(c, -9, 7.5, 18, 3.6, 1.4, crema); rett(c, -7, -11, 14, 3.6, 1.4, crema); rett(c, -3.6, -7.4, 7.2, 15, 0, '#e2b36f');
         tratto(c, '#8a5a2c', 1.2, () => { for (let y = -5.4; y < 7; y += 3) { c.moveTo(-3.4, y + 1); c.lineTo(3.4, y - 1); } }); break;
@@ -177,12 +179,12 @@
         c.fillStyle = crema; c.beginPath(); c.moveTo(0, 10); c.bezierCurveTo(-15, 0, -10, -11, -4, -7); c.quadraticCurveTo(-1, -6, 0, -3); c.quadraticCurveTo(1, -6, 4, -7); c.bezierCurveTo(10, -11, 15, 0, 0, 10); c.fill();
         c.fillStyle = CASELLA.vita; c.fillRect(-4.5, -0.6, 9, 2.4); c.fillRect(-1.2, -3.9, 2.4, 9); break;
       case 'gatto': disco(c, 0, 4.6, 6.4, 5.4, crema); for (const [x, y] of [[-8, -1], [-3, -6], [3, -6], [8, -1]]) disco(c, x, y, 2.4, 3.1, crema); break;
-      case 'arpione': uncino(0, -6); tratto(c, crema, 2.2, () => { c.moveTo(0, -2); c.lineTo(0, 11); }); tratto(c, crema, 1.8, () => { c.moveTo(-8, 3); c.lineTo(-8, 10); c.moveTo(8, 3); c.lineTo(8, 10); }); break;
+      case 'graffio': unghiate(0, -11, 11, 6.4, 2.4, 3); break;
       case 'durata': tratto(c, crema, 2.4, () => { c.arc(0, 1, 9, 0, TAU); c.moveTo(0, -4); c.lineTo(0, 1); c.lineTo(4, 3.6); c.moveTo(-3, -11); c.lineTo(3, -11); }); break;
     }
   }
   function gettone(c, tipo, lato) {
-    const o = OGGETTI[tipo], col = CASELLA[(o && o.casella) || (tipo === 'vita' ? 'vita' : { gatto: 'difesa', arpione: 'arpione', durata: 'tempo' }[tipo])], k = lato / 32;
+    const o = OGGETTI[tipo], col = CASELLA[(o && o.casella) || (tipo === 'vita' ? 'vita' : { gatto: 'difesa', graffio: 'graffio', durata: 'tempo' }[tipo])], k = lato / 32;
     c.save(); c.scale(k, k);
     rett(c, -16, -16, 32, 32, 8, NERO); rett(c, -14.4, -14.4, 28.8, 28.8, 6.6, col);
     c.save(); rett(c, -14.4, -14.4, 28.8, 28.8, 6.6); c.clip(); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(-15, -15, 30, 4); c.fillStyle = 'rgba(30,5,20,.22)'; c.fillRect(-15, 10.6, 30, 5); c.restore();
@@ -262,32 +264,72 @@
     c.restore();
   }
 
-  function arpione(c, a) {
-    const fondo = PAV - 6, trem = a.appeso > 0 && a.appeso < 0.8 ? Math.sin(a.appeso * 60) * 1.2 : 0;
-    const col = { artiglio: '#ffd45c', tiragraffi: '#ff9d5c' }[a.tipo] || '#e8eef4';
-    c.save(); c.translate(trem, 0);
-    tratto(c, NERO, 5.4, () => { c.moveTo(a.x, a.y + 10); c.lineTo(a.x, fondo); });
-    tratto(c, '#fff0cf', 3, () => { c.moveTo(a.x, a.y + 10); c.lineTo(a.x, fondo); });
-    tratto(c, '#c09a62', 1.2, () => { for (let y = a.y + 14; y < fondo - 4; y += 7) { c.moveTo(a.x - 1.4, y + 2.4); c.lineTo(a.x + 1.4, y); } });
-    const punte = () => { for (const s of [-1, 0, 1]) { c.moveTo(a.x, a.y + 13); c.quadraticCurveTo(a.x + s * 11, a.y + 9, a.x + s * 7, a.y + 1); } };
-    tratto(c, NERO, 6, punte); tratto(c, col, 3.2, punte); disco(c, a.x, a.y + 13, 4, 4, NERO); disco(c, a.x, a.y + 13, 2.6, 2.6, col);
-    c.restore();
+  /* ---------- graffi ---------- */
+  const caso = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
+  // Un'unghiata: striscia dai bordi frastagliati, appuntita alle due estremità.
+  function unghiata(c, x, alto, basso, largo, seme) {
+    const n = Math.max(2, Math.round((basso - alto) / 11)), dx = [], sx = [];
+    for (let i = 0; i <= n; i++) {
+      const y = alto + (basso - alto) * i / n, w = largo * Math.min(1, (y - alto) / 16 + 0.12, (basso - y) / 12 + 0.2);
+      // I bordi seguono l'altezza sul muro: mentre il graffio sale, la parte già fatta non trema.
+      const q = Math.round(y / 11);
+      sx.push([x - w + caso(q, seme) * w * 0.9, y]); dx.unshift([x + w + caso(q, seme + 5) * w * 0.9, y]);
+    }
+    poli(c, [...sx, ...dx]);
+  }
+  const SOTTO = { tiragraffi: '#ffb070', artiglio: '#ffe59a' };   // quello che si vede sotto lo strappo
+  const UNGHIE = { tiragraffi: '#ff8a3c', artiglio: '#ffd045' };
+  function strappo(c, a, basso, t, apertura = 1) {
+    const largo = 1.75 * apertura, seme = a.id % 97;
+    for (const k of [-1, 0, 1]) {
+      const x = a.x + k * 6.4, alto = a.y + [9, 3, 14][k + 1], fine = basso - [9, 0, 16][k + 1];
+      if (fine - alto < 8) continue;
+      // Ombra solo a sinistra: è un solco nel muro, non un oggetto appoggiato sopra.
+      c.save(); c.translate(-1.5, 0); unghiata(c, x, alto - 1, fine + 1, largo + 0.5, seme + k); c.fillStyle = NERO; c.fill(); c.restore();
+      unghiata(c, x, alto, fine, largo, seme + k); c.fillStyle = SOTTO[a.tipo] || '#fff4dc'; c.fill();
+    }
+    // lembi di tappezzeria sollevati
+    c.lineWidth = 1.5; c.strokeStyle = NERO;
+    for (let q = Math.ceil((a.y + 26) / 46); q * 46 < Math.min(basso, 384) - 10; q++) {
+      const y = q * 46 + caso(q, seme) * 16, d = caso(q, seme + 3) > 0 ? 1 : -1, x = a.x + d * (6.6 + largo);
+      poli(c, [[x, y - 7], [x + d * 8, y + 2], [x + d * 1.5, y + 7]], a.carta); c.stroke();
+    }
+    // le unghie in cima, ricurve
+    for (const k of [-1, 0, 1]) {
+      const x = a.x + k * 6.4, y = a.y + [6, 0, 11][k + 1];
+      c.beginPath(); c.moveTo(x - 2.6, y + 12); c.quadraticCurveTo(x - 3.6, y + 3, x + 3.2, y - 1); c.quadraticCurveTo(x + 0.6, y + 5, x + 2.4, y + 12); c.quadraticCurveTo(x, y + 14.5, x - 2.6, y + 12); c.closePath();
+      c.lineJoin = 'round'; c.lineWidth = 2.6; c.strokeStyle = NERO; c.stroke(); c.fillStyle = UNGHIE[a.tipo] || '#ffffff'; c.fill();
+    }
+    if (!a.appeso) for (let i = 0; i < 4; i++) disco(c, a.x + Math.sin(t * 31 + i * 2.1) * 13, a.y + 14 + i * 8, 1.7 - i * 0.2, undefined, '#fff4dc');
+  }
+  function graffio(c, a, t, livello) {
+    // Appeso: lo strappo si allarga, poi si richiude quando sta per finire.
+    const apertura = a.appeso > 0 ? 0.55 + 0.75 * Math.min(1, a.appeso / 0.8) : 1;
+    strappo(c, { ...a, carta: STANZE[livello].riga }, PAV - 6, t, apertura);
+  }
+  // Il segno che resta sul muro: tenue, per non confondersi con un graffio vivo.
+  function segno(c, s) {
+    for (const k of [-1, 0, 1]) {
+      const x = s.x + k * 6.4, alto = Math.max(2, s.y + [11, 4, 16][k + 1]); if (384 - alto < 8) continue;
+      for (const [dx, col] of [[0.8, 'rgba(255,244,220,.16)'], [0, 'rgba(18,14,34,.3)']]) { unghiata(c, x + dx, alto, 383, 1.1, s.id % 97 + k); c.fillStyle = col; c.fill(); }
+    }
   }
 
   /* ---------- scena ---------- */
-  let fondo = null, chiaveFondo = '';
+  let fondo = null, chiaveFondo = '', segniFatti = null, quantiSegni = 0;
   function scena(c, st, k, t, fx) {
     preparaSprite(k);
     const chiave = st.livello + ':' + k;
-    if (chiave !== chiaveFondo) { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); stanza(f, st.livello); chiaveFondo = chiave; }
+    if (chiave !== chiaveFondo || segniFatti !== st.segni) { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); stanza(f, st.livello); chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0; }
+    if (quantiSegni < st.segni.length) { const f = fondo.getContext('2d'); while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++]); }
     c.setTransform(k, 0, 0, k, 0, 0);
     c.drawImage(fondo, 0, 0, W, H);
     const tempo = st.caselle.tempo, gk = st.gatto;
     if (tempo) { c.fillStyle = { focus: 'rgba(150,215,255,.16)', clessidra: 'rgba(255,214,120,.12)', erba: 'rgba(170,230,90,.13)' }[tempo]; c.fillRect(0, 0, W, H); }
 
     for (const g of st.gomitoli) { const v = 1 - (PAV - g.y) / 460; disco(c, g.x, PAV + 6, g.r * (0.55 + 0.4 * v), 3 + g.r * 0.05, `rgba(30,12,24,${0.12 + 0.22 * v})`); }
+    for (const a of st.graffi) graffio(c, a, t, st.livello);
     for (const p of st.piattaforme) piattaforma(c, p);
-    for (const a of st.arpioni) arpione(c, a);
     for (const g of st.gomitoli) gomitolo(c, g, t, tempo === 'focus');
     if (tempo === 'focus' && !(st.tempoResto < 1.2 && Math.sin(t * 22) > 0)) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
 
@@ -329,7 +371,7 @@
     const cx = largo * (largo > 700 ? 0.71 : 0.74), palla = (t, x, y, s, rot) => { c.save(); c.translate(x, y); c.scale(s, s); gomitolo(c, { t, x: 0, y: 0, r: GOMITOLI[t].r, vx: x < cx ? 1 : -1, rot, id: 1 }, 0, true); c.restore(); };
     poli(c, [[cx - 150, -sopra], [cx + 60, -sopra], [cx + 250, 384], [cx - 230, 384]], 'rgba(255,246,214,.1)');
     disco(c, cx, 420, 120, 13, 'rgba(30,12,24,.3)');
-    tratto(c, NERO, 9, () => { c.moveTo(cx - 77, -sopra - 9); c.lineTo(cx - 77, 226); }); tratto(c, '#fff0cf', 5, () => { c.moveTo(cx - 77, -sopra - 9); c.lineTo(cx - 77, 226); });
+    c.save(); c.translate(cx + 14, 0); c.scale(3.2, 3.2); strappo(c, { id: 7, x: 0, y: -sopra / 3.2 - 30, appeso: 1, carta: STANZE[0].riga }, 52, 0, 1.25); c.restore();
     palla('L', cx + 158, 104, 1.7, 0.6); palla('M', cx + 168, 268, 1.35, 1.4); palla('S', cx + 116, 398, 1.5, 0.2); palla('XS', cx - 158, 402, 1.5, 0.8);
     c.save(); c.translate(cx, 424); c.scale(4.6, 4.6); gatto(c, { dir: 1, t: 1, sparo: 1 }); c.restore();
     c.restore();

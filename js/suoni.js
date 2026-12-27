@@ -14,15 +14,16 @@
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur);
   }
-  function fruscio(dur, freq, vol) {
+  function fruscio(dur, freq, vol, finale, ritardo) {
     const n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol; s.connect(f).connect(g).connect(ctx.destination); s.start();
+    s.buffer = b; const t = ctx.currentTime + (ritardo || 0);
+    f.type = 'bandpass'; f.Q.value = finale ? 2.5 : 1; f.frequency.setValueAtTime(freq, t); if (finale) f.frequency.exponentialRampToValueAtTime(finale, t + dur); g.gain.value = vol; s.connect(f).connect(g).connect(ctx.destination); s.start(t);
   }
   const ALTEZZA = { XL: 150, L: 210, M: 300, S: 430, XS: 640 };
   const EFFETTI = {
-    sparo: () => nota(320, 900, 0.09, 'triangle', 0.12),
+    sparo: () => [0, 0.035, 0.07].forEach((r, i) => fruscio(0.16, 1300 + i * 250, 0.4, 3600, r)),
     aggancio: () => nota(1200, 700, 0.06, 'square', 0.04),
     scoppio: (e) => { const f = ALTEZZA[e.t]; nota(f * 1.6, f * 0.6, 0.16, 'triangle', 0.24); fruscio(0.12, f * 4, 0.3); },
     raccolto: () => [523, 659, 880].forEach((f, i) => nota(f, f, 0.1, 'triangle', 0.14, i * 0.06)),

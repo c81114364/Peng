@@ -56,21 +56,21 @@ test('i gomitoli non escono dal campo e non entrano nelle piattaforme', () => {
   }
 });
 
-test('un arpione alla volta, due con il doppio', () => {
+test('un graffio alla volta, due con il doppio', () => {
   const st = inGioco(); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.invulnerabile = true;
   L.passo(st, FUOCO, L.PASSO); L.passo(st, FUOCO, L.PASSO);
-  assert.equal(st.arpioni.length, 1);
+  assert.equal(st.graffi.length, 1);
   L.raccogli(st, 'doppio'); L.passo(st, FUOCO, L.PASSO); L.passo(st, FUOCO, L.PASSO);
-  assert.equal(st.arpioni.length, 2);
+  assert.equal(st.graffi.length, 2);
 });
 
 test('artiglio appeso: resta 3 secondi, gli altri spariscono al soffitto', () => {
   const st = inGioco(); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.invulnerabile = true;
   st.gomitoli[0].vx = 0;
-  L.passo(st, FUOCO, L.PASSO); avanza(st, 1); assert.equal(st.arpioni.length, 0);
+  L.passo(st, FUOCO, L.PASSO); avanza(st, 1); assert.equal(st.graffi.length, 0);
   L.raccogli(st, 'artiglio'); L.passo(st, FUOCO, L.PASSO); avanza(st, 2.5);
-  assert.ok(st.arpioni[0].appeso > 0);
-  avanza(st, 1.5); assert.equal(st.arpioni.length, 0);
+  assert.ok(st.graffi[0].appeso > 0);
+  avanza(st, 1.5); assert.equal(st.graffi.length, 0);
 });
 
 test('piattaforme: la fissa ferma il colpo, la distruttibile si rompe', () => {
@@ -84,7 +84,7 @@ test('piattaforme: la fissa ferma il colpo, la distruttibile si rompe', () => {
 test('le caselle si sovrascrivono, ognuna per conto suo', () => {
   const st = inGioco();
   for (const o of ['doppio', 'scatola', 'clessidra', 'tiragraffi', 'scatto', 'focus']) L.raccogli(st, o);
-  assert.deepEqual(st.caselle, { arpione: 'tiragraffi', difesa: 'scatto', tempo: 'focus' });
+  assert.deepEqual(st.caselle, { graffio: 'tiragraffi', difesa: 'scatto', tempo: 'focus' });
   assert.equal(st.vite, 3); L.raccogli(st, 'vita'); assert.equal(st.vite, 4);
 });
 
@@ -102,7 +102,7 @@ test('morte: si perdono gli oggetti, non le statistiche; dopo tre è finita', ()
   for (let v = 2; v >= 0; v--) {
     st.gomitoli = [L.gomitolo('L', st.gatto.x, 370, 1)];
     L.passo(st, FERMO, L.PASSO);
-    assert.equal(st.fase, 'colpito'); assert.equal(st.vite, v); assert.equal(st.caselle.arpione, null);
+    assert.equal(st.fase, 'colpito'); assert.equal(st.vite, v); assert.equal(st.caselle.graffio, null);
     avanza(st, 1.35);
     if (v) { assert.equal(st.livello, 1); assert.equal(st.gomitoli.length, 2); avanza(st, 1.2); }
   }
@@ -148,4 +148,11 @@ test('fine livello: scelta di una statistica, poi vittoria dopo il terzo', () =>
     }
   }
   assert.equal(st.fase, 'vittoria');
+});
+
+test('i graffi finiti lasciano un segno, che sparisce quando si ricarica il livello', () => {
+  const st = inGioco(); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0; st.invulnerabile = true;
+  L.passo(st, FUOCO, L.PASSO); assert.equal(st.segni.length, 0);
+  avanza(st, 1); assert.equal(st.segni.length, 1); assert.equal(st.segni[0].x, st.gatto.x);
+  L.caricaLivello(st, 0); assert.equal(st.segni.length, 0);
 });

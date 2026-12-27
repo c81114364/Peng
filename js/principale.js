@@ -158,7 +158,7 @@
 
   /* ---------- barra di stato ---------- */
   const MUSO = '<svg viewBox="0 0 24 21" aria-hidden="true"><path d="M3 1l5 4h8l5-4 1 11a10 8.5 0 0 1-20 0z" fill="#f3e4c8" stroke="#2a1a1c" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.6 2.4l3 2.8-2.7 3zM20.4 2.4l-3 2.8 2.7 3z" fill="#46302b"/><ellipse cx="12" cy="13.4" rx="6.6" ry="5.6" fill="#46302b"/><circle cx="8.8" cy="12" r="1.8" fill="#58b7ea"/><circle cx="15.2" cy="12" r="1.8" fill="#58b7ea"/></svg>';
-  const VUOTE = { arpione: 'Arpione', difesa: 'Difesa', tempo: 'Tempo' };
+  const VUOTE = { graffio: 'Graffio', difesa: 'Difesa', tempo: 'Tempo' };
   const mostrato = {};
   function seCambia(chiave, valore, f) { if (mostrato[chiave] !== valore) { mostrato[chiave] = valore; f(valore); } }
   function icona(tela, tipo) { const k = tela.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, tela.width, tela.height); if (!tipo) return; k.translate(tela.width / 2, tela.height / 2); D.gettone(k, tipo, tela.width * 0.98); }
@@ -179,11 +179,11 @@
 
   /* ---------- pannelli ---------- */
   const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-  const dati = () => `<div class="dati"><div><b>${st.livello + 1}</b>livello</div><div><b>${durata(st.tempoTotale)}</b>tempo di gioco</div><div><b>${st.lanci ? Math.round(100 * Math.min(1, st.colpi / st.lanci)) : 0}%</b>lanci a segno</div></div>`;
+  const dati = () => `<div class="dati"><div><b>${st.livello + 1}</b>livello</div><div><b>${durata(st.tempoTotale)}</b>tempo di gioco</div><div><b>${st.lanci ? Math.round(100 * Math.min(1, st.colpi / st.lanci)) : 0}%</b>graffi a segno</div></div>`;
   const PANNELLI = {
     pausa: () => '<h2>Pausa</h2><p>I gomitoli aspettano.</p><div class="fila"><button class="forte" data-f="chiudi">Riprendi</button><button data-f="nuova">Ricomincia da capo</button></div>',
     finita: () => `<h2>Fine partita</h2>${dati()}<button class="forte" data-f="nuova">Ricomincia</button>`,
-    vittoria: () => `<h2>Casa in ordine!</h2><p>Hai superato i tre livelli di prova.</p>${dati()}<button class="forte" data-f="nuova">Gioca ancora</button>`,
+    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. La tappezzeria, invece, è da rifare.</p>${dati()}<button class="forte" data-f="nuova">Gioca ancora</button>`,
     scelta: () => `<h2>Livello ${st.livello + 1} superato</h2><p>Scegli un miglioramento: resta fino a fine partita.</p><div class="scelte">${Object.entries(L.STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${st.gradi[k] >= L.GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`,
     prova: () => `<h2>Menu di prova</h2><div class="prova">
       <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(L.OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
@@ -259,8 +259,9 @@
   function avvia(salvato) {
     // Dopo un aggiornamento della pagina si riparte dal livello in corso.
     if (salvato && salvato.livello !== undefined && L.LIVELLI[salvato.livello]) {
-      Object.assign(st.gradi, salvato.gradi); st.vite = salvato.vite; L.caricaLivello(st, salvato.livello);
-      Object.assign(st.caselle, salvato.caselle, { tempo: null });
+      const riprendi = (dove, da) => { for (const k in dove) if (da && da[k] !== undefined) dove[k] = da[k]; };
+      riprendi(st.gradi, salvato.gradi); st.vite = salvato.vite; L.caricaLivello(st, salvato.livello);
+      riprendi(st.caselle, salvato.caselle); st.caselle.tempo = null;
       if (salvato.livello || salvato.vite !== L.VITE_INIZIALI) $('bGioca').textContent = 'Continua dal livello ' + (salvato.livello + 1);
     }
     mostraAudio(); misura(); aggiornaStato(); requestAnimationFrame(giro);

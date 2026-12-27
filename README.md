@@ -1,6 +1,6 @@
 # Peng
 
-Gioco arcade in stile Pang per browser: un gatto siamese contro gomitoli che, colpiti, si dividono in due.
+Gioco arcade in stile Pang per browser: un gatto siamese graffia il muro fino al soffitto e i gomitoli che toccano il graffio si dividono in due.
 
 Non serve installare nulla: basta aprire `index.html`.
 
@@ -9,7 +9,7 @@ Non serve installare nulla: basta aprire `index.html`.
 | | Tastiera | Telefono (sempre in orizzontale) |
 |---|---|---|
 | Muoversi | `←` `→` oppure `A` `D` | Tieni premuto: il gatto corre verso il dito |
-| Sparare | `Spazio`, `↑` o `W` | Rilascia (un tocco breve spara da fermo) |
+| Graffiare | `Spazio`, `↑` o `W` | Rilascia (un tocco breve graffia da fermo) |
 | Scatto felino | `↓`, `X` o `S` | Scorri rapidamente verso l'alto |
 | Pausa / menu di prova | `P` / `T` | Pulsanti |
 

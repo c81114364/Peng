@@ -22,32 +22,32 @@
   const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
 
   const GATTO = { mezzo: 12, alto: 45, v: 200 };
-  const ARPIONE = { v: 480, partenza: 52, appeso: 3 };
+  const GRAFFIO = { v: 480, partenza: 52, appeso: 3 };
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
 
   // Una casella tiene un solo oggetto: chi arriva sovrascrive.
   const OGGETTI = {
-    doppio: { nome: 'Doppio arpione', casella: 'arpione', peso: 14, testo: 'Due colpi in volo insieme' },
-    artiglio: { nome: 'Artiglio appeso', casella: 'arpione', peso: 14, testo: 'Il filo resta agganciato in alto per 3 secondi' },
-    tiragraffi: { nome: 'Tiragraffi', casella: 'arpione', peso: 12, testo: 'Il gomitolo colpito salta una taglia' },
+    doppio: { nome: 'Doppio graffio', casella: 'graffio', peso: 14, testo: 'Due graffi insieme sul muro' },
+    artiglio: { nome: 'Artiglio appeso', casella: 'graffio', peso: 14, testo: 'Lo strappo resta aperto per 3 secondi' },
+    tiragraffi: { nome: 'Tiragraffi', casella: 'graffio', peso: 12, testo: 'Il gomitolo colpito salta una taglia' },
     scatola: { nome: 'Scatola di cartone', casella: 'difesa', peso: 14, testo: 'Assorbe un colpo, poi si rompe' },
     scatto: { nome: 'Scatto felino', casella: 'difesa', peso: 12, testo: 'Scatto invulnerabile, con ricarica' },
     clessidra: { nome: 'Clessidra', casella: 'tempo', peso: 14, durata: 8, testo: 'Rallenta i gomitoli' },
     focus: { nome: 'Focus', casella: 'tempo', peso: 10, durata: 4, testo: 'Blocca i gomitoli' },
-    erba: { nome: 'Erba gatta', casella: 'tempo', peso: 10, durata: 8, testo: 'Gatto e arpione velocissimi, gomitoli un po’ più rapidi' },
+    erba: { nome: 'Erba gatta', casella: 'tempo', peso: 10, durata: 8, testo: 'Gatto e graffi velocissimi, gomitoli un po’ più rapidi' },
     vita: { nome: 'Ottava vita', casella: null, peso: 4, testo: 'Una vita in più' },
   };
   const RITMO = {
-    clessidra: { gomitoli: 0.4, gatto: 1, arpione: 1 },
-    focus: { gomitoli: 0, gatto: 1, arpione: 1 },
-    erba: { gomitoli: 1.2, gatto: 1.5, arpione: 1.6 },
+    clessidra: { gomitoli: 0.4, gatto: 1, graffio: 1 },
+    focus: { gomitoli: 0, gatto: 1, graffio: 1 },
+    erba: { gomitoli: 1.2, gatto: 1.5, graffio: 1.6 },
   };
-  const RITMO_NORMALE = { gomitoli: 1, gatto: 1, arpione: 1 };
+  const RITMO_NORMALE = { gomitoli: 1, gatto: 1, graffio: 1 };
   const CADUTA = { probabilita: 0.15, vuotiMax: 7, v: 95, aTerra: 6 };
 
   const STATISTICHE = {
     gatto: { nome: 'Zampe veloci', testo: 'Velocità del gatto', passo: 0.10 },
-    arpione: { nome: 'Lancio rapido', testo: 'Velocità dell’arpione', passo: 0.12 },
+    graffio: { nome: 'Graffio rapido', testo: 'Velocità dei graffi', passo: 0.12 },
     durata: { nome: 'Effetti lunghi', testo: 'Durata di clessidra, focus ed erba gatta', passo: 0.20 },
   };
   const GRADO_MAX = 5;
@@ -82,8 +82,8 @@
     const st = {
       caso: caso || Math.random,
       livello: 0, vite: VITE_INIZIALI,
-      gradi: { gatto: 0, arpione: 0, durata: 0 },
-      caselle: { arpione: null, difesa: null, tempo: null },
+      gradi: { gatto: 0, graffio: 0, durata: 0 },
+      caselle: { graffio: null, difesa: null, tempo: null },
       vuoti: 0, vitaCaduta: false, invulnerabile: false,
       tempoTotale: 0, lanci: 0, colpi: 0, morti: 0,
       eventi: [],
@@ -98,7 +98,8 @@
     st.livello = n;
     st.gomitoli = l.gomitoli.map(([t, x, y, v]) => gomitolo(t, x, y, v));
     st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
-    st.arpioni = [];
+    st.graffi = [];
+    st.segni = [];                 // graffi finiti: restano sul muro, solo per bellezza
     st.oggetti = [];
     st.caselle.tempo = null;       // gli effetti a tempo non passano di livello
     st.tempoResto = 0; st.tempoPieno = 1;
@@ -111,7 +112,7 @@
   function evento(st, tipo, dati) { st.eventi.push(Object.assign({ tipo }, dati)); }
   const ritmo = (st) => RITMO[st.caselle.tempo] || RITMO_NORMALE;
   const velocitaGatto = (st) => GATTO.v * (1 + st.gradi.gatto * STATISTICHE.gatto.passo) * ritmo(st).gatto;
-  const velocitaArpione = (st) => ARPIONE.v * (1 + st.gradi.arpione * STATISTICHE.arpione.passo) * ritmo(st).arpione;
+  const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo) * ritmo(st).graffio;
 
   /* ---------- oggetti ---------- */
 
@@ -240,24 +241,32 @@
   }
 
   function spara(st) {
-    const max = st.caselle.arpione === 'doppio' ? 2 : 1;
-    if (st.arpioni.length >= max) return false;
-    st.arpioni.push({ id: ++contatore, x: st.gatto.x, y: CAMPO.pavimento - ARPIONE.partenza, tipo: st.caselle.arpione, appeso: 0 });
+    const max = st.caselle.graffio === 'doppio' ? 2 : 1;
+    if (st.graffi.length >= max) return false;
+    st.graffi.push({ id: ++contatore, x: st.gatto.x, y: CAMPO.pavimento - GRAFFIO.partenza, tipo: st.caselle.graffio, appeso: 0 });
     st.gatto.sparo = 0.18;
     st.lanci++;
     evento(st, 'sparo', { x: st.gatto.x });
     return true;
   }
 
-  // Restituisce false quando l'arpione è finito.
-  function muoviArpione(st, a, dt) {
+  function filtraGraffi(st, continua) {
+    st.graffi = st.graffi.filter((a) => {
+      if (continua(a)) return true;
+      st.segni.push({ id: a.id, x: a.x, y: a.y });
+      return false;
+    });
+  }
+
+  // Restituisce false quando il graffio è finito.
+  function muoviGraffio(st, a, dt) {
     if (a.appeso > 0) return (a.appeso -= dt) > 0;
     const prima = a.y;
-    a.y -= velocitaArpione(st) * dt;
+    a.y -= velocitaGraffio(st) * dt;
     const aggancia = (y) => {
       a.y = y;
       if (a.tipo !== 'artiglio') return false;
-      a.appeso = ARPIONE.appeso;
+      a.appeso = GRAFFIO.appeso;
       evento(st, 'aggancio', { x: a.x, y });
       return true;
     };
@@ -293,7 +302,7 @@
     }
     st.vite--;
     st.morti++;
-    st.caselle = { arpione: null, difesa: null, tempo: null }; // le statistiche restano
+    st.caselle = { graffio: null, difesa: null, tempo: null }; // le statistiche restano
     st.tempoResto = 0;
     evento(st, 'colpito', { x: k.x });
     fase(st, 'colpito');
@@ -326,15 +335,15 @@
     }
     muoviGatto(st, comandi, dt);
 
-    // Un tocco dato poco prima che l'arpione sia libero vale comunque.
+    // Un tocco dato poco prima che il graffio sia libero vale comunque.
     st.attesaSparo = comandi.fuoco ? 0.12 : Math.max(0, st.attesaSparo - dt);
     if (st.attesaSparo > 0 && spara(st)) st.attesaSparo = 0;
 
-    st.arpioni = st.arpioni.filter((a) => muoviArpione(st, a, dt));
+    filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     const dtg = dt * ritmo(st).gomitoli;
     if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
 
-    st.arpioni = st.arpioni.filter((a) => {
+    filtraGraffi(st, (a) => {
       const g = st.gomitoli.find((x) => toccaFilo(x, a));
       if (!g) return true;
       scoppia(st, g, a.tipo === 'tiragraffi');
@@ -343,7 +352,7 @@
     muoviOggetti(st, dt);
 
     if (!st.gomitoli.length) {
-      st.arpioni = [];
+      filtraGraffi(st, () => false);
       evento(st, 'ripulito');
       fase(st, 'ripulito');
       return;
@@ -360,8 +369,8 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, LIVELLI, FASI, SCATTO, CADUTA, ARPIONE, VITE_INIZIALI,
-    nuovaPartita, caricaLivello, passo, scegli, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaArpione,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, LIVELLI, FASI, SCATTO, CADUTA, GRAFFIO, VITE_INIZIALI,
+    nuovaPartita, caricaLivello, passo, scegli, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;
   else globale.Logica = Logica;
