@@ -118,6 +118,14 @@ test('la scatola assorbe un colpo solo', () => {
   assert.equal(st.vite, 3); assert.equal(st.caselle.difesa, null); assert.equal(st.fase, 'gioco');
 });
 
+test('persa la scatola, si è al sicuro finché il gomitolo non si sposta', () => {
+  const st = inGioco(); L.raccogli(st, 'scatola'); st.gradi.durata = 5; L.raccogli(st, 'focus'); // gomitolo fermo addosso
+  st.gomitoli = [L.gomitolo('L', st.gatto.x, 370, 1)];
+  avanza(st, 3); assert.equal(st.caselle.difesa, null); assert.equal(st.fase, 'gioco'); assert.equal(st.vite, 3);
+  avanza(st, 0.8, { dir: 1 }); assert.equal(st.gatto.riparo, false); assert.equal(st.vite, 3);
+  avanza(st, 0.8, { dir: -1 }); assert.equal(st.vite, 2); // se ci torna contro, il colpo vale
+});
+
 test('scatto felino: invulnerabile mentre scatta, poi ricarica', () => {
   const st = inGioco(); L.raccogli(st, 'scatto'); st.gatto.x = 300;
   st.gomitoli = [L.gomitolo('L', 370, 370, 1)]; st.gomitoli[0].vx = 0; st.gomitoli[0].vy = -100;

@@ -23,6 +23,7 @@
 
   const GATTO = { mezzo: 12, alto: 45, v: 200 };
   const GRAFFIO = { v: 480, partenza: 52, appeso: 3 };
+  const ZAMPATA = 0.22;    // durata del gesto, solo per il disegno
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
 
   // Una casella tiene un solo oggetto: chi arriva sovrascrive.
@@ -115,7 +116,7 @@
     st.oggetti = [];
     st.caselle.tempo = null;       // gli effetti a tempo non passano di livello
     st.tempoResto = 0; st.tempoPieno = 1;
-    st.gatto = { x: CAMPO.w / 2, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0 };
+    st.gatto = { x: CAMPO.w / 2, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, riparo: false };
     st.attesaSparo = 0;
     fase(st, 'pronti');
   }
@@ -256,7 +257,7 @@
     const max = st.caselle.graffio === 'doppio' ? 2 : 1;
     if (st.graffi.length >= max) return false;
     st.graffi.push({ id: ++contatore, x: st.gatto.x, y: CAMPO.pavimento - GRAFFIO.partenza, tipo: st.caselle.graffio, appeso: 0 });
-    st.gatto.sparo = 0.18;
+    st.gatto.sparo = ZAMPATA;
     st.lanci++;
     evento(st, 'sparo', { x: st.gatto.x, materiale: STANZE[LIVELLI[st.livello].stanza].materiale });
     return true;
@@ -309,6 +310,7 @@
     if (st.caselle.difesa === 'scatola') {
       st.caselle.difesa = null;
       k.protetto = 1.5;
+      k.riparo = true;
       evento(st, 'scatolaRotta', { x: k.x });
       return;
     }
@@ -370,7 +372,10 @@
       return;
     }
     const k = st.gatto;
-    if (!st.invulnerabile && k.scatto <= 0 && k.protetto <= 0 && st.gomitoli.some((g) => toccaGatto(st, g))) colpisciGatto(st);
+    const toccato = st.gomitoli.some((g) => toccaGatto(st, g));
+    // Persa la scatola, la protezione non scade finché un gomitolo è ancora sopra il gatto.
+    if (k.riparo && k.protetto <= 0 && !toccato) k.riparo = false;
+    if (toccato && !st.invulnerabile && !k.riparo && k.scatto <= 0 && k.protetto <= 0) colpisciGatto(st);
   }
 
   function scegli(st, stat) {
@@ -381,7 +386,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, CADUTA, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;
