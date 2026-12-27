@@ -22,34 +22,28 @@
   const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
 
   const GATTO = { mezzo: 12, alto: 45, v: 200 };
-  const GRAFFIO = { v: 480, partenza: 52, appeso: 3 };
+  const GRAFFIO = { v: 480, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
   const ZAMPATA = 0.22;    // durata del gesto, solo per il disegno
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
 
   // Una casella tiene un solo oggetto: chi arriva sovrascrive.
   const OGGETTI = {
     doppio: { nome: 'Doppio graffio', casella: 'graffio', peso: 14, testo: 'Due graffi insieme sul muro' },
-    artiglio: { nome: 'Artiglio appeso', casella: 'graffio', peso: 14, testo: 'Lo strappo resta aperto per 3 secondi' },
-    tiragraffi: { nome: 'Tiragraffi', casella: 'graffio', peso: 12, testo: 'Il gomitolo colpito salta una taglia' },
+    artiglio: { nome: 'Artiglio appeso', casella: 'graffio', peso: 14, testo: 'Lo strappo resta aperto per 3 secondi; insisti a graffiare per chiuderlo prima' },
+    tiragraffi: { nome: 'Tiragraffi', casella: 'graffio', peso: 4, testo: 'Il gomitolo colpito salta una taglia' },
     scatola: { nome: 'Scatola di cartone', casella: 'difesa', peso: 14, testo: 'Assorbe un colpo, poi si rompe' },
     scatto: { nome: 'Scatto felino', casella: 'difesa', peso: 12, testo: 'Scatto invulnerabile, con ricarica' },
-    clessidra: { nome: 'Clessidra', casella: 'tempo', peso: 14, durata: 8, testo: 'Rallenta i gomitoli' },
     focus: { nome: 'Focus', casella: 'tempo', peso: 10, durata: 4, testo: 'Blocca i gomitoli e li rende innocui' },
-    erba: { nome: 'Erba gatta', casella: 'tempo', peso: 10, durata: 8, testo: 'Gatto e graffi velocissimi, gomitoli un po’ più rapidi' },
+    erba: { nome: 'Erba gatta', casella: 'tempo', peso: 16, durata: 8, testo: 'Il tempo rallenta: gomitoli molto più lenti' },
     vita: { nome: 'Ottava vita', casella: null, peso: 4, testo: 'Una vita in più' },
   };
-  const RITMO = {
-    clessidra: { gomitoli: 0.4, gatto: 1, graffio: 1 },
-    focus: { gomitoli: 0, gatto: 1, graffio: 1 },
-    erba: { gomitoli: 1.2, gatto: 1.5, graffio: 1.6 },
-  };
-  const RITMO_NORMALE = { gomitoli: 1, gatto: 1, graffio: 1 };
+  const RITMO = { erba: 0.4, focus: 0 };   // velocità dei gomitoli: il gatto e i graffi non cambiano
   const CADUTA = { probabilita: 0.15, vuotiMax: 7, v: 95, aTerra: 6 };
 
   const STATISTICHE = {
     gatto: { nome: 'Zampe veloci', testo: 'Velocità del gatto', passo: 0.10 },
     graffio: { nome: 'Graffio rapido', testo: 'Velocità dei graffi', passo: 0.12 },
-    durata: { nome: 'Effetti lunghi', testo: 'Durata di clessidra, focus ed erba gatta', passo: 0.20 },
+    durata: { nome: 'Effetti lunghi', testo: 'Durata di focus ed erba gatta', passo: 0.20 },
   };
   const GRADO_MAX = 5;
   const VITE_INIZIALI = 3;
@@ -128,9 +122,9 @@
 
   function fase(st, f) { st.fase = f; st.tFase = 0; }
   function evento(st, tipo, dati) { st.eventi.push(Object.assign({ tipo }, dati)); }
-  const ritmo = (st) => RITMO[st.caselle.tempo] || RITMO_NORMALE;
-  const velocitaGatto = (st) => GATTO.v * (1 + st.gradi.gatto * STATISTICHE.gatto.passo) * ritmo(st).gatto;
-  const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo) * ritmo(st).graffio;
+  const ritmo = (st) => (st.caselle.tempo ? RITMO[st.caselle.tempo] : 1);
+  const velocitaGatto = (st) => GATTO.v * (1 + st.gradi.gatto * STATISTICHE.gatto.passo);
+  const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo);
 
   /* ---------- oggetti ---------- */
 
@@ -261,11 +255,22 @@
   function spara(st) {
     const max = st.caselle.graffio === 'doppio' ? 2 : 1;
     if (st.graffi.length >= max) return false;
-    st.graffi.push({ id: ++contatore, x: st.gatto.x, y: CAMPO.pavimento - GRAFFIO.partenza, tipo: st.caselle.graffio, appeso: 0 });
+    st.graffi.push({ id: ++contatore, x: st.gatto.x, y: CAMPO.pavimento - GRAFFIO.partenza, tipo: st.caselle.graffio, appeso: 0, resta: GRAFFIO.appeso });
     st.gatto.sparo = ZAMPATA;
     st.lanci++;
     evento(st, 'sparo', { x: st.gatto.x, materiale: STANZE[LIVELLI[st.livello].stanza].materiale });
     return true;
+  }
+
+  // Con l'artiglio appeso ogni colpo a vuoto toglie tempo allo strappo, anche mentre sale:
+  // un graffio sbagliato si corregge insistendo, e l'ultimo colpo fa partire quello nuovo.
+  function accorcia(st) {
+    const a = st.graffi.find((g) => g.tipo === 'artiglio' && g.resta > 0);
+    if (!a) return;
+    a.resta -= GRAFFIO.sconto;
+    if (a.appeso > 0) a.appeso = Math.max(a.resta, 1e-6);
+    st.gatto.sparo = ZAMPATA;
+    evento(st, 'accorciato', { x: a.x, y: a.y });
   }
 
   function filtraGraffi(st, continua) {
@@ -278,13 +283,14 @@
 
   // Restituisce false quando il graffio è finito.
   function muoviGraffio(st, a, dt) {
-    if (a.appeso > 0) return (a.appeso -= dt) > 0;
+    if (a.appeso > 0) return (a.appeso = a.resta -= dt) > 0;
     const prima = a.y;
     a.y -= velocitaGraffio(st) * dt;
     const aggancia = (y) => {
       a.y = y;
       if (a.tipo !== 'artiglio') return false;
-      a.appeso = GRAFFIO.appeso;
+      if (a.resta <= 0) return false; // già annullato mentre saliva
+      a.appeso = a.resta;
       evento(st, 'aggancio', { x: a.x, y });
       return true;
     };
@@ -357,9 +363,10 @@
     // Un tocco dato poco prima che il graffio sia libero vale comunque.
     st.attesaSparo = comandi.fuoco ? 0.12 : Math.max(0, st.attesaSparo - dt);
     if (st.attesaSparo > 0 && spara(st)) st.attesaSparo = 0;
+    else if (comandi.fuoco) accorcia(st);
 
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
-    const dtg = dt * ritmo(st).gomitoli;
+    const dtg = dt * ritmo(st);
     if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
 
     filtraGraffi(st, (a) => {

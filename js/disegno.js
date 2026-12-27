@@ -206,9 +206,6 @@
       case 'scatto':
         disco(c, 4, 3.6, 5, 4.2, crema); for (const [x, y] of [[-1, -1.4], [2.4, -4.4], [6.6, -4], [9.6, -0.6]]) disco(c, x, y, 1.9, 2.4, crema);
         tratto(c, crema, 2, () => { c.moveTo(-11, -4); c.lineTo(-5, -4); c.moveTo(-11, 1); c.lineTo(-4, 1); c.moveTo(-10, 6); c.lineTo(-4, 6); }); break;
-      case 'clessidra':
-        poli(c, [[-6, -8], [6, -8], [1, 0], [6, 8], [-6, 8], [-1, 0]], 'rgba(255,255,255,.45)'); poli(c, [[-3.4, -4], [3.4, -4], [0, 0]], crema); poli(c, [[-5, 8], [5, 8], [0, 3]], crema);
-        rett(c, -8, -11, 16, 3, 1, crema); rett(c, -8, 8, 16, 3, 1, crema); break;
       case 'focus': c.fillStyle = crema; c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(0, -12, 11, 0); c.quadraticCurveTo(0, 12, -11, 0); c.fill(); disco(c, 0, 0, 5.4, 5.4, IRIDE); disco(c, 0, 0, 1.5, 4.8, '#101522'); break;
       case 'erba':
         tratto(c, '#e9f7c4', 2, () => { c.moveTo(0, 11); c.quadraticCurveTo(-1, 2, 0, -8); });
@@ -469,8 +466,8 @@
     if (!a.appeso) for (let i = 0; i < 4; i++) disco(c, a.x + Math.sin(t * 31 + i * 2.1) * 13, a.y + 14 + i * 8, 1.7 - i * 0.2, undefined, sotto);
   }
   function graffio(c, a, t, materiale) {
-    // Appeso: lo strappo si allarga, poi si richiude quando sta per finire.
-    const apertura = a.appeso > 0 ? 0.55 + 0.75 * Math.min(1, a.appeso / 0.8) : 1;
+    // Appeso: lo strappo si allarga, poi si richiude in proporzione al tempo che resta.
+    const apertura = a.appeso > 0 ? 0.45 + 0.9 * Math.min(1, a.appeso / globale.Logica.GRAFFIO.appeso) : 1;
     strappo(c, a, PAV - 6, t, apertura, materiale);
   }
   // Il segno che resta sul muro: tenue, per non confondersi con un graffio vivo.
@@ -493,7 +490,7 @@
     c.setTransform(k, 0, 0, k, 0, 0);
     c.drawImage(fondo, 0, 0, W, H);
     const tempo = st.caselle.tempo, gk = st.gatto;
-    if (tempo) { c.fillStyle = { focus: 'rgba(150,215,255,.16)', clessidra: 'rgba(255,214,120,.12)', erba: 'rgba(170,230,90,.13)' }[tempo]; c.fillRect(0, 0, W, H); }
+    if (tempo) { c.fillStyle = { focus: 'rgba(150,215,255,.16)', erba: 'rgba(170,230,90,.13)' }[tempo]; c.fillRect(0, 0, W, H); }
 
     for (const g of st.gomitoli) { const v = 1 - (PAV - g.y) / 460; disco(c, g.x, PAV + 6, g.r * (0.55 + 0.4 * v), 3 + g.r * 0.05, `rgba(30,12,24,${0.12 + 0.22 * v})`); }
     for (const a of st.graffi) graffio(c, a, t, STANZE_NOMI[n].materiale);

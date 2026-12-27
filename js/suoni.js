@@ -29,6 +29,7 @@
       [0, 0.035, 0.07].forEach((r, i) => fruscio(dur, da + i * passo, vol, a, r));
       if (e.materiale === 'legno') nota(170, 90, 0.06, 'triangle', 0.12);
     },
+    accorciato: () => fruscio(0.07, 2200, 0.35, 1200),
     aggancio: () => nota(1200, 700, 0.06, 'square', 0.04),
     scoppio: (e) => { const f = ALTEZZA[e.t]; nota(f * 1.6, f * 0.6, 0.16, 'triangle', 0.24); fruscio(0.12, f * 4, 0.3); },
     raccolto: () => [523, 659, 880].forEach((f, i) => nota(f, f, 0.1, 'triangle', 0.14, i * 0.06)),

@@ -76,6 +76,30 @@ test('artiglio appeso: resta 3 secondi, gli altri spariscono al soffitto', () =>
   avanza(st, 1.5); assert.equal(st.graffi.length, 0);
 });
 
+test('artiglio appeso: insistendo si accorcia e riparte subito un graffio nuovo', () => {
+  const prepara = () => { const st = inGioco(); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0; st.invulnerabile = true; L.raccogli(st, 'artiglio'); L.passo(st, FUOCO, L.PASSO); return st; };
+  // appeso: tre colpi lo chiudono, e il terzo ne lancia uno nuovo dalla posizione attuale
+  let st = prepara(); avanza(st, 1); assert.ok(st.graffi[0].appeso > 2.5);
+  const vecchio = st.graffi[0].id; st.gatto.x = 600;
+  L.passo(st, FUOCO, L.PASSO); avanza(st, 0.15); assert.ok(st.graffi[0].appeso > 1.4 && st.graffi[0].appeso < 1.9);
+  L.passo(st, FUOCO, L.PASSO); avanza(st, 0.15); assert.equal(st.graffi[0].id, vecchio);
+  L.passo(st, FUOCO, L.PASSO); avanza(st, 0.05);
+  assert.equal(st.graffi.length, 1); assert.notEqual(st.graffi[0].id, vecchio); assert.equal(st.graffi[0].x, 600);
+  // annullato già mentre sale: arrivato in alto non resta appeso
+  st = prepara(); for (let i = 0; i < 3; i++) { L.passo(st, FUOCO, L.PASSO); avanza(st, 0.1); }
+  avanza(st, 0.6); assert.equal(st.graffi.length, 0);
+  // gli altri graffi non si accorciano
+  st = inGioco(); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0; L.passo(st, FUOCO, L.PASSO); L.passo(st, FUOCO, L.PASSO);
+  assert.equal(st.graffi[0].resta, 3);
+});
+
+test('il tiragraffi cade di rado, la clessidra non esiste più', () => {
+  const caso = seme(3), conta = {}; let tot = 0;
+  for (let i = 0; i < 4000; i++) { const st = inGioco(2, caso); svuota(st); for (const o of st.oggetti) { conta[o.tipo] = (conta[o.tipo] || 0) + 1; tot++; } }
+  console.log('frequenza degli oggetti:', Object.entries(conta).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${(100 * n / tot).toFixed(1)}%`).join(', '));
+  assert.equal(conta.clessidra, undefined); assert.ok(conta.tiragraffi / tot < 0.06); assert.ok(conta.erba / tot > 0.12);
+});
+
 test('piattaforme: la fissa ferma il colpo, la distruttibile si rompe', () => {
   const st = inGioco(2); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0;
   st.gatto.x = 250; L.passo(st, FUOCO, L.PASSO); avanza(st, 1);
@@ -86,16 +110,18 @@ test('piattaforme: la fissa ferma il colpo, la distruttibile si rompe', () => {
 
 test('le caselle si sovrascrivono, ognuna per conto suo', () => {
   const st = inGioco();
-  for (const o of ['doppio', 'scatola', 'clessidra', 'tiragraffi', 'scatto', 'focus']) L.raccogli(st, o);
+  for (const o of ['doppio', 'scatola', 'erba', 'tiragraffi', 'scatto', 'focus']) L.raccogli(st, o);
   assert.deepEqual(st.caselle, { graffio: 'tiragraffi', difesa: 'scatto', tempo: 'focus' });
   assert.equal(st.vite, 3); L.raccogli(st, 'vita'); assert.equal(st.vite, 4);
 });
 
-test('focus ferma, clessidra rallenta, la durata cresce con la statistica', () => {
+test('focus ferma, erba gatta rallenta solo i gomitoli, la durata cresce con la statistica', () => {
   const st = inGioco(); st.invulnerabile = true;
   const x = () => st.gomitoli[0].x;
   L.raccogli(st, 'focus'); let a = x(); avanza(st, 1); assert.equal(x(), a);
-  L.raccogli(st, 'clessidra'); a = x(); avanza(st, 1); assert.ok(Math.abs(x() - a - 42) < 1);
+  const v = L.velocitaGatto(st), vg = L.velocitaGraffio(st);
+  L.raccogli(st, 'erba'); a = x(); avanza(st, 1); assert.ok(Math.abs(x() - a - 42) < 1);
+  assert.equal(L.velocitaGatto(st), v); assert.equal(L.velocitaGraffio(st), vg);
   st.gradi.durata = 2; L.raccogli(st, 'focus'); assert.ok(Math.abs(st.tempoResto - 5.6) < 1e-9);
   avanza(st, 5.7); assert.equal(st.caselle.tempo, null);
 });

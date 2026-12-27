@@ -57,7 +57,8 @@
       if (SCATTA.includes(e.code)) comandi.scatto = true;
       if (e.code === 'KeyP' || e.code === 'Escape') apri('pausa');
       if (e.code === 'KeyT') apri('prova');
-      if (/^Digit[1-9]$/.test(e.code)) cadeDaProva(Object.keys(L.OGGETTI)[e.code[5] - 1]);
+      const prova = /^Digit[1-9]$/.test(e.code) && Object.keys(L.OGGETTI)[e.code[5] - 1];
+      if (prova) cadeDaProva(prova);
       return;
     }
     // Un tasto ancora premuto dal gioco non deve confermare un pannello.
