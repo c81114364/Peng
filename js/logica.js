@@ -25,6 +25,9 @@
   const GRAFFIO = { v: 480, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
   const ZAMPATA = 0.22;    // durata del gesto, solo per il disegno
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
+  // Pancia all'aria: zona graffiata attorno al gatto e ritmo delle zampate. scampo = tempo in cui
+  // un gomitolo appena diviso non può essere colpito di nuovo: nasce ancora sopra il gatto.
+  const PANCIA = { durata: 2, ricarica: 15, mezzo: 34, alto: 74, ritmo: 0.13, scampo: 0.35, rialzo: 0.3 };
 
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   const OGGETTI = {
@@ -33,6 +36,7 @@
     tiragraffi: { nome: 'Tiragraffi', casella: 'graffio', peso: 4, testo: 'Il gomitolo colpito salta una taglia' },
     scatola: { nome: 'Scatola di cartone', casella: null, peso: 14, testo: 'Assorbe un colpo, poi si rompe; si rompe anche con lo scatto' },
     scatto: { nome: 'Scatto felino', casella: 'difesa', peso: 12, testo: 'Scatto invulnerabile, con ricarica' },
+    pancia: { nome: 'Pancia all’aria', casella: 'difesa', peso: 12, testo: 'Per 2 secondi graffia con tutte le zampe chi si avvicina. Ricarica lenta' },
     focus: { nome: 'Focus', casella: 'tempo', peso: 10, durata: 4, testo: 'Blocca i gomitoli e li rende innocui' },
     erba: { nome: 'Erba gatta', casella: 'tempo', peso: 16, durata: 8, testo: 'Il tempo rallenta: gomitoli molto più lenti' },
     vita: { nome: 'Ottava vita', casella: null, peso: 4, testo: 'Una vita in più' },
@@ -87,7 +91,7 @@
 
   let contatore = 0;
   function gomitolo(t, x, y, verso, vy) {
-    return { id: ++contatore, t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05 };
+    return { id: ++contatore, t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0 };
   }
 
   function nuovaPartita(caso) {
@@ -116,7 +120,7 @@
     st.oggetti = [];
     st.caselle.tempo = null;       // gli effetti a tempo non passano di livello
     st.tempoResto = 0; st.tempoPieno = 1;
-    st.gatto = { x: CAMPO.w / 2, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, riparo: false };
+    st.gatto = { x: CAMPO.w / 2, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, riparo: false, pancia: 0 };
     st.attesaSparo = 0;
     fase(st, 'pronti');
   }
@@ -164,7 +168,7 @@
         st.tempoPieno = o.durata * (1 + st.gradi.durata * STATISTICHE.durata.passo);
         st.tempoResto = st.tempoPieno;
       }
-      if (tipo === 'scatto') st.gatto.ricarica = 0;
+      if (o.casella === 'difesa') st.gatto.ricarica = 0; // appena raccolta è pronta
     }
     evento(st, 'raccolto', { oggetto: tipo, x: st.gatto.x });
   }
@@ -179,7 +183,9 @@
       const t = TAGLIE[tiragraffi ? Math.max(0, i - 2) : i - 1];
       const r = GOMITOLI[t].r;
       for (const v of [-1, 1]) {
-        st.gomitoli.push(gomitolo(t, limita(g.x + v * r * 0.7, r, CAMPO.w - r), g.y, v, -SPINTA));
+        const nuovo = gomitolo(t, limita(g.x + v * r * 0.7, r, CAMPO.w - r), g.y, v, -SPINTA);
+        nuovo.scampo = PANCIA.scampo;
+        st.gomitoli.push(nuovo);
       }
     }
     evento(st, 'scoppio', { x: g.x, y: g.y, t: g.t });
@@ -192,6 +198,7 @@
     g.y += g.vy * dt + 0.5 * GRAVITA * dt * dt;
     g.vy += GRAVITA * dt;
     g.rot += (g.vx / r) * dt;
+    g.scampo = Math.max(0, g.scampo - dt);
 
     for (const p of st.piattaforme) {
       const cx = limita(g.x, p.x, p.x + p.w), cy = limita(g.y, p.y, p.y + p.h);
@@ -224,6 +231,12 @@
     return dx * dx + dy * dy < r * r;
   }
 
+  function toccaZampe(st, g) {
+    const dx = g.x - limita(g.x, st.gatto.x - PANCIA.mezzo, st.gatto.x + PANCIA.mezzo);
+    const dy = Math.min(0, g.y - (CAMPO.pavimento - PANCIA.alto));
+    return dx * dx + dy * dy < g.r * g.r;
+  }
+
   function toccaFilo(g, a) {
     const dx = g.x - a.x, dy = Math.min(0, g.y - a.y);
     return dx * dx + dy * dy < g.r * g.r;
@@ -235,9 +248,17 @@
     const k = st.gatto;
     k.sparo = Math.max(0, k.sparo - dt);
     k.protetto = Math.max(0, k.protetto - dt);
+    const carica = k.ricarica > 0;
     k.ricarica = Math.max(0, k.ricarica - dt);
+    if (carica && k.ricarica === 0 && st.caselle.difesa === 'pancia') evento(st, 'pronta', { x: k.x });
+    if (comandi.difesa && st.caselle.difesa === 'pancia' && st.fase === 'gioco' && k.ricarica <= 0 && k.scatto <= 0) {
+      k.pancia = PANCIA.durata;
+      k.ricarica = PANCIA.ricarica;
+      evento(st, 'pancia', { x: k.x });
+    }
+    if (k.pancia > 0) { sdraiato(st, dt); return; }
     if (comandi.dir) k.dir = comandi.dir;
-    if (comandi.scatto && st.caselle.difesa === 'scatto' && k.ricarica <= 0) {
+    if (comandi.difesa && st.caselle.difesa === 'scatto' && k.ricarica <= 0) {
       k.scatto = SCATTO.durata;
       k.ricarica = SCATTO.ricarica;
       evento(st, 'scatto', { x: k.x });
@@ -254,6 +275,22 @@
       k.passo = k.moto ? k.passo + velocitaGatto(st) * dt * 0.075 : 0;
     }
     k.x = limita(k.x, GATTO.mezzo + 6, CAMPO.w - GATTO.mezzo - 6);
+  }
+
+  // A pancia all'aria il gatto non si muove e non lancia graffi: le zampe sono tutte occupate.
+  function sdraiato(st, dt) {
+    const k = st.gatto, prima = Math.ceil(k.pancia / PANCIA.ritmo);
+    k.pancia = Math.max(0, k.pancia - dt);
+    k.moto = 0; k.passo = 0; k.sparo = 0;
+    if (Math.ceil(k.pancia / PANCIA.ritmo) !== prima) evento(st, 'zampate', { x: k.x });
+    if (k.pancia === 0) rialza(st);
+  }
+
+  // Mentre si rialza è al sicuro, e lo resta finché un gomitolo gli sta ancora addosso.
+  function rialza(st) {
+    const k = st.gatto;
+    k.pancia = 0; k.riparo = true; k.protetto = Math.max(k.protetto, PANCIA.rialzo);
+    for (const d of [-20, 18]) st.segni.push({ id: ++contatore, x: k.x + d, y: CAMPO.pavimento - PANCIA.alto });
   }
 
   function spara(st) {
@@ -369,9 +406,10 @@
     muoviGatto(st, comandi, dt);
 
     // Un tocco dato poco prima che il graffio sia libero vale comunque.
-    st.attesaSparo = comandi.fuoco ? 0.12 : Math.max(0, st.attesaSparo - dt);
-    if (st.attesaSparo > 0 && spara(st)) st.attesaSparo = 0;
-    else if (comandi.fuoco) accorcia(st);
+    const fuoco = comandi.fuoco && st.gatto.pancia <= 0;
+    st.attesaSparo = fuoco ? 0.12 : Math.max(0, st.attesaSparo - dt);
+    if (st.attesaSparo > 0 && st.gatto.pancia <= 0 && spara(st)) st.attesaSparo = 0;
+    else if (fuoco) accorcia(st);
 
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     const dtg = dt * ritmo(st);
@@ -383,9 +421,14 @@
       scoppia(st, g, a.tipo === 'tiragraffi');
       return false;
     });
+    if (st.gatto.pancia > 0) for (const g of st.gomitoli.filter((x) => x.scampo <= 0 && toccaZampe(st, x))) {
+      st.lanci++; // così la precisione a fine partita resta onesta
+      scoppia(st, g, false);
+    }
     muoviOggetti(st, dt);
 
     if (!st.gomitoli.length) {
+      if (st.gatto.pancia > 0) rialza(st);
       filtraGraffi(st, () => false);
       evento(st, 'ripulito');
       fase(st, 'ripulito');
@@ -398,7 +441,7 @@
     if (toccato && st.caselle.tempo === 'focus') k.riparo = true;
     // Lo stesso vale quando si perde la scatola: la protezione non scade a contatto.
     if (k.riparo && k.protetto <= 0 && !toccato) k.riparo = false;
-    if (toccato && !st.invulnerabile && !k.riparo && k.scatto <= 0 && k.protetto <= 0) colpisciGatto(st);
+    if (toccato && !st.invulnerabile && !k.riparo && k.pancia <= 0 && k.scatto <= 0 && k.protetto <= 0) colpisciGatto(st);
   }
 
   function scegli(st, stat) {
@@ -409,7 +452,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

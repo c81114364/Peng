@@ -169,12 +169,12 @@ test('scatola e scatto convivono, in qualsiasi ordine; usare lo scatto rompe la 
     const st = inGioco(); for (const o of ordine) L.raccogli(st, o);
     assert.equal(st.scatola, true); assert.equal(st.caselle.difesa, 'scatto');
     st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 300;
-    st.eventi.length = 0; L.passo(st, { dir: 1, scatto: true }, L.PASSO);
+    st.eventi.length = 0; L.passo(st, { dir: 1, difesa: true }, L.PASSO);
     assert.equal(st.scatola, false); assert.equal(st.caselle.difesa, 'scatto'); // lo scatto resta
     assert.deepEqual(st.eventi.map((e) => e.tipo), ['scatto', 'scatolaRotta']);
     avanza(st, 0.5); assert.ok(st.gatto.protetto <= 0); // nessuna protezione regalata
     // in ricarica lo scatto non parte e una scatola nuova resta intera
-    L.raccogli(st, 'scatola'); L.passo(st, { dir: 1, scatto: true }, L.PASSO); assert.equal(st.scatola, true);
+    L.raccogli(st, 'scatola'); L.passo(st, { dir: 1, difesa: true }, L.PASSO); assert.equal(st.scatola, true);
     // un urto rompe la scatola ma non toglie lo scatto; morendo si perde anche quello
     st.gomitoli = [L.gomitolo('L', st.gatto.x, 370, 1)]; L.passo(st, FERMO, L.PASSO);
     assert.equal(st.scatola, false); assert.equal(st.caselle.difesa, 'scatto'); assert.equal(st.vite, 3);
@@ -190,9 +190,51 @@ test('la scatola passa di livello e non cade se la si ha già', () => {
 test('scatto felino: invulnerabile mentre scatta, poi ricarica', () => {
   const st = inGioco(); L.raccogli(st, 'scatto'); st.gatto.x = 300;
   st.gomitoli = [L.gomitolo('L', 370, 370, 1)]; st.gomitoli[0].vx = 0; st.gomitoli[0].vy = -100;
-  L.passo(st, { dir: 1, fuoco: false, scatto: true }, L.PASSO); avanza(st, 0.2, { dir: 1 });
+  L.passo(st, { dir: 1, fuoco: false, difesa: true }, L.PASSO); avanza(st, 0.2, { dir: 1 });
   assert.equal(st.fase, 'gioco'); assert.ok(st.gatto.x > 420);
-  const r = st.gatto.ricarica; L.passo(st, { dir: 1, scatto: true }, L.PASSO); assert.ok(st.gatto.ricarica < r);
+  const r = st.gatto.ricarica; L.passo(st, { dir: 1, difesa: true }, L.PASSO); assert.ok(st.gatto.ricarica < r);
+});
+
+const DIFESA = { dir: 0, fuoco: false, difesa: true };
+
+test('pancia all’aria: due secondi fermi a graffiare, poi una ricarica lenta', () => {
+  const st = inGioco(); L.raccogli(st, 'pancia'); st.gatto.x = 300;
+  st.gomitoli = [L.gomitolo('XS', 700, 300, 1)]; st.gomitoli[0].vx = 0;
+  L.passo(st, DIFESA, L.PASSO); assert.equal(st.caselle.difesa, 'pancia');
+  avanza(st, 1.9, { dir: 1, fuoco: true }); assert.ok(st.gatto.pancia > 0); assert.equal(st.gatto.x, 300); assert.equal(st.graffi.length, 0);
+  avanza(st, 0.2); assert.equal(st.gatto.pancia, 0);
+  L.passo(st, DIFESA, L.PASSO); assert.equal(st.gatto.pancia, 0); // in ricarica non parte
+  avanza(st, 0.2, { dir: 1 }); assert.ok(st.gatto.x > 300);
+  st.eventi.length = 0; avanza(st, L.PANCIA.ricarica - 2.5); L.passo(st, DIFESA, L.PASSO); assert.equal(st.gatto.pancia, 0);
+  avanza(st, 0.4); assert.equal(st.eventi.filter((e) => e.tipo === 'pronta').length, 1);
+  L.passo(st, DIFESA, L.PASSO); assert.ok(st.gatto.pancia > 0);
+  // raccogliere lo scatto la sostituisce, ed è subito pronto
+  avanza(st, 2.5); L.raccogli(st, 'scatto'); assert.equal(st.caselle.difesa, 'scatto'); assert.equal(st.gatto.ricarica, 0);
+});
+
+test('pancia all’aria: divide come un graffio, una taglia per volta, senza ferire il gatto', () => {
+  const st = inGioco(); L.raccogli(st, 'pancia'); st.gatto.x = 400;
+  st.gomitoli = [L.gomitolo('XL', 400, 300, 1)]; st.gomitoli[0].vx = 0;
+  L.passo(st, DIFESA, L.PASSO); assert.deepEqual(st.gomitoli.map((g) => g.t), ['L', 'L']);
+  avanza(st, 0.3); assert.deepEqual(st.gomitoli.map((g) => g.t), ['L', 'L']); // lo scampo evita la strage immediata
+  avanza(st, 1.6); assert.equal(st.vite, 3); assert.equal(st.fase, 'gioco');
+  // i gomitoli lontani non vengono toccati
+  const b = inGioco(); L.raccogli(b, 'pancia'); b.gatto.x = 200; b.gomitoli = [L.gomitolo('M', 600, 300, 1)];
+  L.passo(b, DIFESA, L.PASSO); avanza(b, 1); assert.deepEqual(b.gomitoli.map((g) => g.t), ['M']);
+});
+
+test('pancia all’aria: lascia intera la scatola, finisce il livello e protegge mentre ci si rialza', () => {
+  let st = inGioco(); L.raccogli(st, 'scatola'); L.raccogli(st, 'pancia');
+  st.gomitoli = [L.gomitolo('XS', st.gatto.x, 370, 1)]; L.passo(st, DIFESA, L.PASSO);
+  assert.equal(st.scatola, true); assert.equal(st.fase, 'ripulito'); assert.equal(st.gatto.pancia, 0);
+  // un gomitolo ancora addosso alla fine non uccide finché non si sposta
+  st = inGioco(); L.raccogli(st, 'pancia'); const g = L.gomitolo('L', st.gatto.x, 370, 1); st.gomitoli = [g];
+  L.passo(st, DIFESA, L.PASSO); const [f] = st.gomitoli; st.gomitoli = [f];
+  for (let i = 0; i < 3 / L.PASSO; i++) { f.x = st.gatto.x; f.y = 370; f.vy = 0; f.scampo = 1; L.passo(st, FERMO, L.PASSO); }
+  assert.equal(st.gatto.pancia, 0); assert.equal(st.fase, 'gioco'); assert.equal(st.vite, 3);
+  // con il focus i gomitoli nuovi restano fermi: nessuna strage a catena
+  st = inGioco(); L.raccogli(st, 'pancia'); L.raccogli(st, 'focus'); st.gomitoli = [L.gomitolo('XL', st.gatto.x, 330, 1)];
+  L.passo(st, DIFESA, L.PASSO); avanza(st, 1.9); assert.deepEqual(st.gomitoli.map((x) => x.t), ['L', 'L']);
 });
 
 test('caduta: garantito dopo 7 colpi a vuoto, medie vicine a quelle previste', () => {

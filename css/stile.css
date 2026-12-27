@@ -27,6 +27,7 @@ canvas { display: block; }
 .casella canvas { width: 40px; height: 40px; flex: none; }
 .casella span { overflow-wrap: break-word; }
 .casella.vuota span { opacity: .72; font-weight: 500; }
+.casella.scarica canvas { opacity: .4; }
 .casella i { position: absolute; left: 53px; right: 8px; bottom: 5px; height: 4px; border-radius: 2px; background: #ffd45c; transform: scaleX(0); transform-origin: 0 50%; }
 #tasti { grid-area: tasti; display: flex; gap: 6px; }
 button { cursor: pointer; color: inherit; border: 0; border-radius: 12px; background: var(--piano); min-width: 44px; min-height: 44px; font-size: 18px; touch-action: manipulation; }

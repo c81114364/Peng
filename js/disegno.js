@@ -96,8 +96,9 @@
   const ZAMPATA = globale.Logica.ZAMPATA;
   const CREMA = '#f3e4c8', CREMA_OMBRA = '#d8bf9b', SEAL = '#46302b', SEAL_LUCE = '#5f443c', IRIDE = '#58b7ea';
   function gatto(c, o) {
-    const { dir = 1, passo = 0, moto = 0, sparo = 0, t = 0, erba = false, ko = false, scatola = false, felice = false } = o;
-    if (scatola && !ko) { scatolaViva(c, { passo, moto, sparo, t, felice }); return; }
+    const { dir = 1, passo = 0, moto = 0, sparo = 0, t = 0, erba = false, ko = false, scatola = false, felice = false, furia = false } = o;
+    if (scatola && !ko) { scatolaViva(c, { passo, moto, sparo, t, felice, furia }); return; }
+    if (furia && !ko) { sdraiato(c, { dir, t }); return; }
     c.save(); c.scale(dir, 1);
     const salto = moto ? Math.abs(Math.sin(passo)) * 2.2 : Math.sin(t * 2.4) * 0.5;
     const oscilla = Math.sin(t * (moto ? 9 : 2.6)) * 4;
@@ -124,8 +125,20 @@
     disco(c, 0, -25, 11, 5, CREMA_OMBRA); // collo
     // fazzoletto da esploratore
     poli(c, [[-10, -26], [11, -26], [3, -15]], NERO); poli(c, [[-8.4, -25.6], [9.2, -25.6], [2.8, -17]], '#d63a35');
-    // testa
     c.translate(1.5, 0);
+    testa(c, { dir, moto, t, erba, ko, felice, su });
+    c.translate(-1.5, 0);
+    // braccia alzate davanti alla testa
+    for (const d of [-1, 1]) {
+      if (!alzato(d)) continue;
+      const br = () => { c.moveTo(d * 10, -20); if (felice) c.quadraticCurveTo(d * 23, -28, d * 22, -46); else c.bezierCurveTo(27, -26, 27, -48, 9, -60); };
+      tratto(c, NERO, 8, br); tratto(c, SEAL, 5.4, br);
+      if (!felice) for (const k of [-1, 0, 1]) { const u = () => { c.moveTo(6 + k * 3.4, -63 + Math.abs(k)); c.lineTo(3.4 + k * 4.4, -68 + Math.abs(k) * 1.6); }; tratto(c, NERO, 3.4, u); tratto(c, '#fffaf0', 1.7, u); }
+    }
+    c.restore();
+  }
+  // Centro della testa in (0, -37), orecchie in alto.
+  function testa(c, { dir = 1, moto = 0, t = 0, erba = false, ko = false, felice = false, su = false, furia = false }) {
     for (const s of [-1, 1]) {
       poli(c, [[s * 16.5, -38], [s * 15.6, -59], [s * 3, -48.5]], NERO);
       poli(c, [[s * 14.8, -40], [s * 14.4, -55.6], [s * 5, -48]], SEAL);
@@ -148,23 +161,54 @@
       disco(c, x - 1, y - 1.7, 1.1, 1.1, '#fff');
     }
     poli(c, [[1.2, -32.8], [5, -32.8], [3.1, -30.8]], '#1f1312');
-    tratto(c, '#1f1312', 1, () => { c.moveTo(3.1, -30.8); c.quadraticCurveTo(1.6, -27.6, -0.4, -29.2); c.moveTo(3.1, -30.8); c.quadraticCurveTo(4.6, -27.6, 6.6, -29.2); });
+    if (furia) { disco(c, 3.1, -26.9, 4, 3.7, '#1f1312'); disco(c, 3.1, -26.2, 2.7, 2.3, '#c4505a'); for (const d of [-1, 1]) poli(c, [[3.1 + d * 2.9, -29.6], [3.1 + d * 1.1, -30], [3.1 + d * 2, -26.8]], '#fffaf0'); }
+    else tratto(c, '#1f1312', 1, () => { c.moveTo(3.1, -30.8); c.quadraticCurveTo(1.6, -27.6, -0.4, -29.2); c.moveTo(3.1, -30.8); c.quadraticCurveTo(4.6, -27.6, 6.6, -29.2); });
     tratto(c, 'rgba(255,255,255,.75)', 0.7, () => { for (const s of [-1, 1]) for (const a of [-1, 1]) { c.moveTo(3 + s * 8, -31 + a); c.lineTo(3 + s * 21, -32 + a * 3); } });
-    c.translate(-1.5, 0);
-    // braccia alzate davanti alla testa
-    for (const d of [-1, 1]) {
-      if (!alzato(d)) continue;
-      const br = () => { c.moveTo(d * 10, -20); if (felice) c.quadraticCurveTo(d * 23, -28, d * 22, -46); else c.bezierCurveTo(27, -26, 27, -48, 9, -60); };
-      tratto(c, NERO, 8, br); tratto(c, SEAL, 5.4, br);
-      if (!felice) for (const k of [-1, 0, 1]) { const u = () => { c.moveTo(6 + k * 3.4, -63 + Math.abs(k)); c.lineTo(3.4 + k * 4.4, -68 + Math.abs(k) * 1.6); }; tratto(c, NERO, 3.4, u); tratto(c, '#fffaf0', 1.7, u); }
+  }
+  // Le tre unghie in cima a una zampa che punta verso l'angolo a.
+  function unghie(c, x, y, a) {
+    for (const k of [-1, 0, 1]) {
+      const q = a + k * 0.42, u = () => { c.moveTo(x + Math.cos(q) * 4, y + Math.sin(q) * 4); c.lineTo(x + Math.cos(q) * 10, y + Math.sin(q) * 10); };
+      tratto(c, NERO, 3.6, u); tratto(c, '#fffaf0', 1.8, u);
     }
+  }
+  // Le sventagliate nell'aria: mostrano fin dove arrivano le zampe.
+  function sventagliate(c, t) {
+    for (let i = 0; i < 3; i++) {
+      const f = t * 5.5 + i / 3, giro = Math.floor(f), q = f - giro, verso = (giro + i) % 2 ? 1 : -1, x = ((giro * 7 + i * 13) % 5 - 2) * 9, y = -50 - (giro * 5 + i * 3) % 4 * 3;
+      c.globalAlpha = 1 - q;
+      for (const k of [-1, 0, 1]) { const u = () => { c.moveTo(x - verso * 13, y + k * 5 + 5); c.quadraticCurveTo(x, y + k * 5 - 9, x - verso * 13 + verso * 26 * Math.min(1, q * 2.5 + 0.3), y + k * 5 - 1); }; tratto(c, NERO, 3.6, u); tratto(c, '#fff4dc', 1.9, u); }
+    }
+    c.globalAlpha = 1;
+  }
+  // Pancia all'aria: sdraiato sulla schiena, quattro zampe che graffiano verso l'alto.
+  function sdraiato(c, { dir, t }) {
+    c.save(); c.scale(dir, 1); c.translate(Math.sin(t * 47) * 0.8, 0);
+    const coda = () => { c.moveTo(-20, -7); c.bezierCurveTo(-30, -2, -38, -4, -41, -13 + Math.sin(t * 19) * 5); };
+    tratto(c, NERO, 8, coda); tratto(c, SEAL, 5.4, coda);
+    const zampa = (i, x, y) => {
+      const f = t * 27 + i * 1.9, tx = x + (i - 1.5) * 4 + Math.sin(f) * 9, ty = -47 - Math.cos(f * 0.5 + i) * 11, gx = x + (i < 2 ? -6 : 6), gy = (y + ty) / 2;
+      const br = () => { c.moveTo(x, y); c.quadraticCurveTo(gx, gy, tx, ty); };
+      tratto(c, NERO, 10, br); disco(c, tx, ty, 6.4, 6, NERO); tratto(c, SEAL, 7.2, br); disco(c, tx, ty, 5, 4.6, SEAL);
+      unghie(c, tx, ty, Math.atan2(ty - gy, tx - gx));
+    };
+    zampa(1, -9, -15); zampa(3, 8, -17); // quelle dietro
+    disco(c, -5, -11.6, 21.4, 12.8, NERO); disco(c, -5, -11.6, 20, 11.4, CREMA);
+    c.save(); c.beginPath(); c.ellipse(-5, -11.6, 20, 11.4, 0, 0, TAU); c.clip();
+    c.fillStyle = CREMA_OMBRA; c.beginPath(); c.ellipse(-5, -11.6, 22, 14, 0, 0, TAU); c.ellipse(-5, -16, 21, 12.6, 0, 0, TAU, true); c.fill('evenodd');
     c.restore();
+    zampa(0, -16, -13); zampa(2, 3, -18);
+    poli(c, [[8, -23], [15, -25], [15, -3], [7, -6]], NERO); poli(c, [[9.2, -21.6], [14, -23], [14, -5], [8.6, -7]], '#d63a35');
+    c.translate(24, -17); c.rotate(1.32 + Math.sin(t * 31) * 0.05); c.scale(0.94, 0.94); c.translate(-1.5, 37);
+    testa(c, { dir, moto: 1, t, erba: true, furia: true });
+    c.restore();
+    c.save(); c.scale(dir, 1); sventagliate(c, t); c.restore();
   }
   // Con la scatola il gatto non si vede: solo cartone, e la zampa che spunta per graffiare.
-  function scatolaViva(c, { passo, moto, sparo, t, felice }) {
+  function scatolaViva(c, { passo, moto, sparo, t, felice, furia }) {
     c.save();
     c.translate(0, moto ? -Math.abs(Math.sin(passo)) * 3.4 : 0);
-    c.rotate(moto ? Math.sin(passo) * 0.07 : Math.max(0, Math.sin(t * 1.7) - 0.93) * Math.sin(t * 40) * 0.5); // ogni tanto si agita
+    c.rotate(furia ? Math.sin(t * 43) * 0.045 : moto ? Math.sin(passo) * 0.07 : Math.max(0, Math.sin(t * 1.7) - 0.93) * Math.sin(t * 40) * 0.5); // ogni tanto si agita
     // falda dietro e interno
     poli(c, [[-20, -36], [20, -36], [16, -45], [-16, -45]], NERO); poli(c, [[-18, -36], [18, -36], [14.6, -43.4], [-14.6, -43.4]], '#b98449');
     poli(c, [[-20, -37], [20, -37], [17, -40.5], [-17, -40.5]], '#4a2f22');
@@ -177,7 +221,8 @@
         tratto(c, NERO, 3.6, u); tratto(c, '#fffaf0', 1.8, u);
       }
     };
-    if (felice) { zampa(-9, -4, 0.62 + Math.sin(t * 14) * 0.16); zampa(9, 4, 0.62 - Math.sin(t * 14) * 0.16); }
+    if (furia) for (const i of [0, 3, 1, 2]) zampa(-13.5 + i * 9, (i - 1.5) * 5 + Math.sin(t * 27 + i * 1.9) * 9, 0.62 + Math.cos(t * 25 + i * 2.3) * 0.34);
+    else if (felice) { zampa(-9, -4, 0.62 + Math.sin(t * 14) * 0.16); zampa(9, 4, 0.62 - Math.sin(t * 14) * 0.16); }
     else if (sparo > 0) zampa(0, 7, Math.min(1, 1.9 * Math.sin(Math.PI * Math.min(1, sparo / ZAMPATA))));
     // fronte
     rett(c, -22.5, -38, 45, 39.5, 2.5, NERO); rett(c, -21, -36.5, 42, 36.5, 1.5, '#d8a86c');
@@ -189,6 +234,7 @@
       poli(c, [[d * 21, -38.5], [d * 32, -33], [d * 30, -27.5], [d * 21, -32]], NERO);
       poli(c, [[d * 21.5, -36.6], [d * 29.8, -32.4], [d * 28.8, -29.8], [d * 21.5, -33.6]], '#eccb95');
     }
+    if (furia) sventagliate(c, t);
     c.restore();
   }
 
@@ -206,6 +252,10 @@
       case 'scatto':
         disco(c, 4, 3.6, 5, 4.2, crema); for (const [x, y] of [[-1, -1.4], [2.4, -4.4], [6.6, -4], [9.6, -0.6]]) disco(c, x, y, 1.9, 2.4, crema);
         tratto(c, crema, 2, () => { c.moveTo(-11, -4); c.lineTo(-5, -4); c.moveTo(-11, 1); c.lineTo(-4, 1); c.moveTo(-10, 6); c.lineTo(-4, 6); }); break;
+      case 'pancia':
+        tratto(c, crema, 3.4, () => { for (const [x, q] of [[-7, -9], [-2.6, -3.6], [2.6, 3.6], [7, 9]]) { c.moveTo(x, 5); c.lineTo(q, -4); } });
+        for (const q of [-9, -3.6, 3.6, 9]) { disco(c, q, -4.6, 2.5, 2.5, crema); tratto(c, crema, 1.2, () => { for (const k of [-1, 0, 1]) { c.moveTo(q + k * 1.5, -6); c.lineTo(q + k * 2, -10.4 + Math.abs(k)); } }); }
+        disco(c, 0, 6.6, 11, 4.8, crema); break;
       case 'focus': c.fillStyle = crema; c.beginPath(); c.moveTo(-11, 0); c.quadraticCurveTo(0, -12, 11, 0); c.quadraticCurveTo(0, 12, -11, 0); c.fill(); disco(c, 0, 0, 5.4, 5.4, IRIDE); disco(c, 0, 0, 1.5, 4.8, '#101522'); break;
       case 'erba':
         tratto(c, '#e9f7c4', 2, () => { c.moveTo(0, 11); c.quadraticCurveTo(-1, 2, 0, -8); });
@@ -509,14 +559,14 @@
     }
 
     // gatto
-    const ko = st.fase === 'colpito' || st.fase === 'finita';
-    if (!(st.fase === 'gioco' && gk.riparo && tempo !== 'focus' && Math.sin(t * 40) > 0.3)) {
+    const ko = st.fase === 'colpito' || st.fase === 'finita', furia = st.fase === 'gioco' && gk.pancia > 0;
+    if (!(st.fase === 'gioco' && gk.riparo && !furia && tempo !== 'focus' && Math.sin(t * 40) > 0.3)) {
       let x = gk.x, y = PAV + 4, rot = 0;
       if (ko) { const q = st.fase === 'finita' ? 1.3 : st.tFase; x += gk.dir * -46 * Math.min(q, 0.9); y -= Math.max(0, 260 * q - 420 * q * q); rot = gk.dir * -Math.min(1, q / 0.62) * 1.45; }
-      disco(c, x, PAV + 5, 17, 4, 'rgba(30,12,24,.3)');
+      disco(c, x, PAV + 5, furia ? 32 : 17, 4, 'rgba(30,12,24,.3)');
       if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t }); c.restore(); } c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.rotate(rot);
-      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && st.fase === 'gioco', sparo: gk.sparo, t, erba: tempo === 'erba', ko, scatola: st.scatola, felice: st.fase === 'ripulito' || st.fase === 'vittoria' });
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && st.fase === 'gioco', sparo: gk.sparo, t, erba: tempo === 'erba', ko, scatola: st.scatola, felice: st.fase === 'ripulito' || st.fase === 'vittoria', furia });
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }

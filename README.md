@@ -13,7 +13,7 @@ Non serve installare nulla: basta aprire `index.html`.
 | Scatto felino | `↓`, `X` o `S` | Scorri rapidamente verso l'alto |
 | Pausa / menu di prova | `P` / `T` | Pulsanti |
 
-Durante il gioco i tasti `1`-`8` fanno cadere un oggetto di prova.
+Durante il gioco i tasti `1`-`9` fanno cadere un oggetto di prova.
 
 ## Livelli
 

@@ -40,21 +40,21 @@
 
   /* ---------- tastiera ---------- */
   const premuti = new Set();
-  const comandi = { dir: 0, fuoco: false, scatto: false };
-  const SINISTRA = ['ArrowLeft', 'KeyA'], DESTRA = ['ArrowRight', 'KeyD'], FUOCO = ['Space', 'ArrowUp', 'KeyW'], SCATTA = ['ArrowDown', 'KeyX', 'KeyS'];
+  const comandi = { dir: 0, fuoco: false, difesa: false };
+  const SINISTRA = ['ArrowLeft', 'KeyA'], DESTRA = ['ArrowRight', 'KeyD'], FUOCO = ['Space', 'ArrowUp', 'KeyW'], DIFESA = ['ArrowDown', 'KeyX', 'KeyS'];
   let ultimaDir = 0;
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     S.sveglia();
     if (vista === 'gioco') {
-      const tutti = [...SINISTRA, ...DESTRA, ...FUOCO, ...SCATTA];
+      const tutti = [...SINISTRA, ...DESTRA, ...FUOCO, ...DIFESA];
       if (tutti.includes(e.code)) e.preventDefault();
       if (e.repeat) return;
       premuti.add(e.code);
       if (SINISTRA.includes(e.code)) ultimaDir = -1;
       if (DESTRA.includes(e.code)) ultimaDir = 1;
       if (FUOCO.includes(e.code)) comandi.fuoco = true;
-      if (SCATTA.includes(e.code)) comandi.scatto = true;
+      if (DIFESA.includes(e.code)) comandi.difesa = true;
       if (e.code === 'KeyP' || e.code === 'Escape') apri('pausa');
       if (e.code === 'KeyT') apri('prova');
       const prova = /^Digit[1-9]$/.test(e.code) && Object.keys(L.OGGETTI)[e.code[5] - 1];
@@ -73,7 +73,7 @@
 
   /* ---------- tocco ----------
      Tenere premuto fa correre il gatto verso il dito, rilasciare spara,
-     uno scorrimento rapido verso l'alto fa lo scatto felino. */
+     uno scorrimento rapido verso l'alto usa l'oggetto della casella Difesa. */
   const ATTESA = 100;          // sotto questa durata è un tocco breve: sparo da fermo
   const SCORRI = { px: 32, ms: 150 };
   let dito = null;
@@ -96,8 +96,8 @@
     dito.scia.push({ t: ora, ...p });
     while (dito.scia.length > 1 && ora - dito.scia[0].t > SCORRI.ms) dito.scia.shift();
     const a = dito.scia[0], su = a.y - p.y, lato = p.x - a.x;
-    if (su > SCORRI.px && su > Math.abs(lato) * 1.1 && st.caselle.difesa === 'scatto' && ora - dito.scorso > 300) {
-      comandi.scatto = true;
+    if (su > SCORRI.px && su > Math.abs(lato) * 1.1 && st.caselle.difesa && ora - dito.scorso > 300) {
+      comandi.difesa = true;
       comandi.versoScatto = Math.abs(lato) > 10 ? Math.sign(lato) : st.gatto.dir;
       dito.scorso = ora; dito.fermoDa = p.x; dito.scia = [{ t: ora, ...p }];
     }
@@ -175,8 +175,10 @@
         const t = el.querySelector('canvas'); icona(t, o);
         if (!o) { const g = t.getContext('2d'); g.strokeStyle = 'rgba(255,244,220,.5)'; g.lineWidth = 4; g.setLineDash([9, 8]); g.beginPath(); g.roundRect(-0 + 6, 6, 84, 84, 22); g.stroke(); g.setLineDash([]); }
       });
+      const pieno = o === 'scatto' ? L.SCATTO.ricarica : o === 'pancia' ? L.PANCIA.ricarica : 0;
+      if (k === 'difesa') seCambia('scarica', o === 'pancia' && st.gatto.ricarica > 0, (v) => el.classList.toggle('scarica', v));
       const barra = el.querySelector('i');
-      if (barra) barra.style.transform = `scaleX(${k === 'tempo' ? (o ? st.tempoResto / st.tempoPieno : 0) : o === 'scatto' ? 1 - st.gatto.ricarica / L.SCATTO.ricarica : 0})`;
+      if (barra) barra.style.transform = `scaleX(${k === 'tempo' ? (o ? st.tempoResto / st.tempoPieno : 0) : pieno ? 1 - st.gatto.ricarica / pieno : 0})`;
     }
   }
 
@@ -196,7 +198,7 @@
   };
   const gradi = (k) => `<div class="gradi">${Array.from({ length: L.GRADO_MAX }, (_, i) => `<i class="${i < st.gradi[k] ? 'si' : ''}"></i>`).join('')}</div>`;
   function riempi() { pannello.innerHTML = PANNELLI[vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i)); }
-  function cambiaVista(v) { vista = v; app.dataset.vista = v; premuti.clear(); dito = null; comandi.fuoco = comandi.scatto = false; }
+  function cambiaVista(v) { vista = v; app.dataset.vista = v; premuti.clear(); dito = null; comandi.fuoco = comandi.difesa = false; }
   function apri(v) {
     if ((v === 'pausa' || v === 'prova') && (vista !== 'gioco' || !inGioco())) return;
     cambiaVista(v); riempi(); velo.hidden = false; apertoA = performance.now();
@@ -247,9 +249,9 @@
       orologio += dt; resto += dt;
       while (resto >= L.PASSO) {
         resto -= L.PASSO;
-        comandi.dir = comandi.scatto && comandi.versoScatto ? comandi.versoScatto : leggiDirezione();
+        comandi.dir = comandi.difesa && comandi.versoScatto ? comandi.versoScatto : leggiDirezione();
         L.passo(st, comandi, L.PASSO);
-        comandi.fuoco = comandi.scatto = false; comandi.versoScatto = 0;
+        comandi.fuoco = comandi.difesa = false; comandi.versoScatto = 0;
       }
       for (const e of st.eventi.splice(0)) reagisci(e);
       muoviEffetti(dt);

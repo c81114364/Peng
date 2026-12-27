@@ -36,6 +36,9 @@
     rottura: () => { fruscio(0.25, 900, 0.6); nota(180, 70, 0.2, 'triangle', 0.2); },
     scatolaRotta: () => { fruscio(0.3, 600, 0.7); nota(240, 90, 0.22, 'triangle', 0.2); },
     scatto: () => fruscio(0.18, 1800, 0.35),
+    pancia: () => { nota(420, 900, 0.14, 'sawtooth', 0.06); nota(900, 380, 0.22, 'sawtooth', 0.05, 0.13); }, // un miagolio di guerra
+    pronta: () => { nota(700, 700, 0.08, 'triangle', 0.12); nota(1050, 1050, 0.12, 'triangle', 0.12, 0.08); },
+    zampate: () => fruscio(0.09, 1300 + Math.random() * 900, 0.32, 3400),
     colpito: () => { nota(760, 300, 0.18, 'sawtooth', 0.09); nota(520, 110, 0.5, 'triangle', 0.24, 0.12); },
     ripulito: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, f, 0.2, 'triangle', 0.16, i * 0.11)),
     tempoFinito: () => nota(600, 400, 0.12, 'sine', 0.1),
