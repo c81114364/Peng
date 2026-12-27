@@ -144,8 +144,17 @@ test('focus ferma, erba gatta rallenta solo i gomitoli, la durata cresce con la 
   const v = L.velocitaGatto(st), vg = L.velocitaGraffio(st);
   L.raccogli(st, 'erba'); a = x(); avanza(st, 1); assert.ok(Math.abs(x() - a - 42) < 1);
   assert.equal(L.velocitaGatto(st), v); assert.equal(L.velocitaGraffio(st), vg);
-  st.gradi.durata = 2; L.raccogli(st, 'focus'); assert.ok(Math.abs(st.tempoResto - 5.6) < 1e-9);
-  avanza(st, 5.7); assert.equal(st.caselle.tempo, null);
+  st.gradi.durata = 2; L.raccogli(st, 'focus'); assert.ok(Math.abs(st.tempoResto - 4.4) < 1e-9);
+  avanza(st, 4.5); assert.equal(st.caselle.tempo, null);
+});
+
+test('miglioramenti al massimo: gatto 280, graffio 720, focus 6 s, erba gatta 12 s', () => {
+  const st = inGioco(); for (const g in st.gradi) st.gradi[g] = L.GRADO_MAX;
+  assert.equal(L.GRADO_MAX, 10);
+  assert.equal(Math.round(L.velocitaGatto(st)), 280); assert.equal(Math.round(L.velocitaGraffio(st)), 720);
+  for (const [o, s] of [['focus', 6], ['erba', 12]]) { L.raccogli(st, o); assert.ok(Math.abs(st.tempoResto - s) < 1e-6, `${o}: ${st.tempoResto}`); }
+  st.gomitoli = []; avanza(st, 2); assert.equal(st.fase, 'scelta');
+  assert.equal(L.scegli(st, 'gatto'), false); assert.equal(st.gradi.gatto, 10); // oltre il massimo non si sale
 });
 
 test('morte: si perdono gli oggetti, non le statistiche; dopo tre è finita', () => {

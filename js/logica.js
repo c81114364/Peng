@@ -48,11 +48,11 @@
   const CADUTA = { probabilita: 0.15, vuotiMax: 7, v: 95, aTerra: 6 };
 
   const STATISTICHE = {
-    gatto: { nome: 'Zampe veloci', testo: 'Velocità del gatto', passo: 0.10 },
-    graffio: { nome: 'Graffio rapido', testo: 'Velocità dei graffi', passo: 0.12 },
-    durata: { nome: 'Effetti lunghi', testo: 'Durata di focus ed erba gatta', passo: 0.20 },
+    gatto: { nome: 'Zampe veloci', testo: 'Velocità del gatto', passo: 0.04 },
+    graffio: { nome: 'Graffio rapido', testo: 'Velocità dei graffi', passo: 0.05 },
+    durata: { nome: 'Effetti lunghi', testo: 'Durata di focus ed erba gatta', passo: 0.05 },
   };
-  const GRADO_MAX = 5;
+  const GRADO_MAX = 10;    // al massimo: gatto 280, graffio 720, focus 6 s, erba gatta 12 s
   const VITE_INIZIALI = 3;
 
   // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
