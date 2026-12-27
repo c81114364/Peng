@@ -507,7 +507,7 @@
     c.save(); bordo(); c.clip(); c.fillStyle = 'rgba(255,240,235,.13)'; c.fillRect(x0 - 8, basso - 22, l + 16, 5); c.restore();
   }
   function cortile(c, ora, w) {
-    const s = STANZE[4], g = c.createLinearGradient(0, 0, 0, 120); g.addColorStop(0, ora.cielo[0]); g.addColorStop(1, ora.cielo[1]);
+    const g = c.createLinearGradient(0, 0, 0, 120); g.addColorStop(0, ora.cielo[0]); g.addColorStop(1, ora.cielo[1]);
     c.fillStyle = g; c.fillRect(0, 0, w, 130);
     if (ora.sera) { disco(c, 268, 62, 12, undefined, '#fbf1cf'); disco(c, 273, 58, 10, undefined, '#2a2f62'); for (const [x, y] of [[212, 46], [232, 84], [284, 92], [204, 96]]) disco(c, x, y, 1.5, undefined, '#fbf1cf'); }
     // la casa di fronte, che si vede fra due lenzuola
@@ -752,5 +752,5 @@
     scalaSprite = 0;
   }
 
-  globale.Disegno = { scena, manifesto, gettone, gatto, LANA, NERO, tratto, disco };
+  globale.Disegno = { scena, manifesto, gettone, gatto, LANA, NERO, tratto };
 })(window);

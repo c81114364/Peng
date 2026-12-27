@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const L = require('../js/logica.js');
 
-const FERMO = { dir: 0, fuoco: false, scatto: false };
-const FUOCO = { dir: 0, fuoco: true, scatto: false };
+const FERMO = { dir: 0, fuoco: false, difesa: false };
+const FUOCO = { dir: 0, fuoco: true, difesa: false };
 function seme(a) { // mulberry32
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
@@ -154,7 +154,9 @@ test('miglioramenti al massimo: gatto 280, graffio 720, focus 6 s, erba gatta 12
   assert.equal(Math.round(L.velocitaGatto(st)), 280); assert.equal(Math.round(L.velocitaGraffio(st)), 720);
   for (const [o, s] of [['focus', 6], ['erba', 12]]) { L.raccogli(st, o); assert.ok(Math.abs(st.tempoResto - s) < 1e-6, `${o}: ${st.tempoResto}`); }
   st.gomitoli = []; avanza(st, 2); assert.equal(st.fase, 'scelta');
-  assert.equal(L.scegli(st, 'gatto'), false); assert.equal(st.gradi.gatto, 10); // oltre il massimo non si sale
+  // una al massimo non si può scegliere; con tutte al massimo si va avanti lo stesso
+  st.gradi.durata = 9; assert.equal(L.scegli(st, 'gatto'), false); assert.equal(st.livello, 0);
+  st.gradi.durata = 10; assert.equal(L.scegli(st), true); assert.equal(st.livello, 1); assert.deepEqual(st.gradi, { gatto: 10, graffio: 10, durata: 10 });
 });
 
 test('morte: si perdono gli oggetti, non le statistiche; dopo tre è finita', () => {

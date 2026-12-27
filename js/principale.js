@@ -46,11 +46,11 @@
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     S.sveglia();
+    premuti.add(e.code);
     if (vista === 'gioco') {
       const tutti = [...SINISTRA, ...DESTRA, ...FUOCO, ...DIFESA];
       if (tutti.includes(e.code)) e.preventDefault();
       if (e.repeat) return;
-      premuti.add(e.code);
       if (SINISTRA.includes(e.code)) ultimaDir = -1;
       if (DESTRA.includes(e.code)) ultimaDir = 1;
       if (FUOCO.includes(e.code)) comandi.fuoco = true;
@@ -64,6 +64,7 @@
     // Un tasto ancora premuto dal gioco non deve confermare un pannello.
     if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
     if (['pausa', 'prova'].includes(vista) && (e.code === 'KeyP' || e.code === 'Escape' || (vista === 'prova' && e.code === 'KeyT'))) { e.preventDefault(); chiudi(); return; }
+    if (vista === 'titolo' && (e.code === 'Space' || e.code === 'Enter') && !$('titolo').contains(document.activeElement)) { e.preventDefault(); $('bGioca').click(); return; }
     const bottoni = [...(vista === 'titolo' ? $('titolo') : pannello).querySelectorAll('button:not(:disabled)')];
     if (vista === 'scelta' && /^Digit[1-3]$/.test(e.code)) { pannello.querySelectorAll('.scelte button')[e.code[5] - 1].click(); return; }
     const verso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
@@ -188,21 +189,22 @@
     pausa: () => '<h2>Pausa</h2><p>I gomitoli aspettano.</p><div class="fila"><button class="forte" data-f="chiudi">Riprendi</button><button data-f="nuova">Ricomincia da capo</button></div>',
     finita: () => `<h2>Fine partita</h2>${dati()}<button class="forte" data-f="nuova">Ricomincia</button>`,
     vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato e lenzuola, invece, sono da buttare.</p>${dati()}<button class="forte" data-f="nuova">Gioca ancora</button>`,
-    scelta: () => `<h2>Livello ${st.livello + 1} superato</h2><p>Scegli un miglioramento: resta fino a fine partita.<br>${st.caselle.difesa ? `Porti con te: ${L.OGGETTI[st.caselle.difesa].nome}. Gli altri oggetti si perdono.` : 'Gli oggetti si perdono, tranne la Difesa.'}</p><div class="scelte">${Object.entries(L.STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${st.gradi[k] >= L.GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`,
+    scelta: () => `<h2>Livello ${st.livello + 1} superato</h2><p>${L.alMassimo(st) ? 'Hai già tutti i miglioramenti.' : 'Scegli un miglioramento: resta fino a fine partita.'}<br>${st.caselle.difesa ? `Porti con te: ${L.OGGETTI[st.caselle.difesa].nome}. Gli altri oggetti si perdono.` : 'Gli oggetti si perdono, tranne la Difesa.'}</p>${L.alMassimo(st) ? '<button class="forte" data-f="scegli">Avanti</button>' : scelte()}`,
     prova: () => `<h2>Menu di prova</h2><div class="prova">
-      <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(L.OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
+      <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(L.OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}" aria-pressed="${daCadere.includes(k)}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
       <div><h3>Vai al livello</h3><div class="fila">${L.STANZE.map((s, n) => `<div class="gruppo"><span>${s.nome}</span>${L.LIVELLI.map((l, i) => (l.stanza === n ? `<button class="testo" data-f="livello" data-v="${i}" aria-label="Livello ${i + 1}, ${s.nome}" aria-pressed="${i === st.livello}">${i + 1}</button>` : '')).join('')}</div>`).join('')}</div></div>
       <div><h3>Altro</h3><div class="fila"><button class="testo" data-f="xl">Aggiungi un gomitolo XL</button><button class="testo" data-f="invulnerabile" aria-pressed="${st.invulnerabile}">Gatto invulnerabile</button>${Object.entries(L.STATISTICHE).map(([k, s]) => `<button class="testo" data-f="grado" data-v="${k}">${s.nome} ${st.gradi[k]}/${L.GRADO_MAX}</button>`).join('')}</div></div>
       </div><button class="forte" data-f="chiudi">Torna al gioco</button>`,
   };
+  const scelte = () => `<div class="scelte">${Object.entries(L.STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${st.gradi[k] >= L.GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`;
   const gradi = (k) => `<div class="gradi">${Array.from({ length: L.GRADO_MAX }, (_, i) => `<i class="${i < st.gradi[k] ? 'si' : ''}"></i>`).join('')}</div>`;
   function riempi() { pannello.innerHTML = PANNELLI[vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i)); }
-  function cambiaVista(v) { vista = v; app.dataset.vista = v; premuti.clear(); dito = null; comandi.fuoco = comandi.difesa = false; }
+  function cambiaVista(v) { vista = v; app.dataset.vista = v; $('tasti').inert = v !== 'gioco'; dito = null; comandi.fuoco = comandi.difesa = false; }
   function apri(v) {
     if ((v === 'pausa' || v === 'prova') && (vista !== 'gioco' || !inGioco())) return;
     cambiaVista(v); riempi(); velo.hidden = false; apertoA = performance.now();
     pannello.setAttribute('aria-label', pannello.querySelector('h2').textContent); pannello.scrollTop = 0;
-    if (v !== 'scelta') { const b = pannello.querySelector('.forte'); if (b) b.focus({ preventScroll: true }); }
+    const b = pannello.querySelector('.forte'); if (b) b.focus({ preventScroll: true });
   }
   function chiudi() {
     velo.hidden = true; cambiaVista('gioco'); if (document.activeElement) document.activeElement.blur();
@@ -238,7 +240,7 @@
   };
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) apri('pausa'); });
-  addEventListener('blur', () => { premuti.clear(); });
+  addEventListener('blur', () => { premuti.clear(); apri('pausa'); }); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
 
   /* ---------- ciclo ---------- */
   let prima = 0, resto = 0;
@@ -246,7 +248,8 @@
     const dt = Math.min(0.1, (ora - prima) / 1000 || 0); prima = ora;
     if (vista === 'gioco') {
       orologio += dt; resto += dt;
-      while (resto >= L.PASSO) {
+      // Al passo più vicino, non per difetto: a 60 Hz sono sempre 2 per fotogramma, invece di 1, 2 o 3 a caso.
+      while (resto >= L.PASSO / 2) {
         resto -= L.PASSO;
         comandi.dir = comandi.difesa && comandi.versoScatto ? comandi.versoScatto : leggiDirezione();
         L.passo(st, comandi, L.PASSO);
@@ -265,13 +268,13 @@
     if (salvato && salvato.livello !== undefined && L.LIVELLI[salvato.livello]) {
       const riprendi = (dove, da) => { for (const k in dove) if (da && da[k] !== undefined) dove[k] = da[k]; };
       riprendi(st.gradi, salvato.gradi); st.vite = salvato.vite; L.caricaLivello(st, salvato.livello);
-      riprendi(st.caselle, salvato.caselle); st.caselle.tempo = null;
-      // Fino alla versione precedente la scatola stava nella casella Difesa.
-      st.scatola = !!salvato.scatola || st.caselle.difesa === 'scatola';
-      if (st.caselle.difesa === 'scatola') st.caselle.difesa = null;
+      riprendi(st.caselle, salvato.caselle); st.scatola = !!salvato.scatola;
+      // Un oggetto tolto o spostato nella versione nuova si perde; gli effetti a tempo non si riprendono.
+      for (const k in st.caselle) { const o = L.OGGETTI[st.caselle[k]]; if (!o || o.casella !== k || k === 'tempo') st.caselle[k] = null; }
+      for (const k in st.gradi) st.gradi[k] = Math.min(L.GRADO_MAX, st.gradi[k]);
       if (salvato.livello || salvato.vite !== L.VITE_INIZIALI) $('bGioca').textContent = 'Continua dal livello ' + (salvato.livello + 1);
     }
-    mostraAudio(); misura(); aggiornaStato(); requestAnimationFrame(giro);
+    $('tasti').inert = true; mostraAudio(); misura(); aggiornaStato(); requestAnimationFrame(giro);
     if (document.fonts) document.fonts.ready.then(misura);
   }
   addEventListener('resize', misura);

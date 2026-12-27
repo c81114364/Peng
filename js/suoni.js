@@ -45,7 +45,15 @@
     ripulito: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, f, 0.2, 'triangle', 0.16, i * 0.11)),
     tempoFinito: () => nota(600, 400, 0.12, 'sine', 0.1),
   };
-  function suona(e) { if (!muto && ctx && EFFETTI[e.tipo]) try { EFFETTI[e.tipo](e); } catch (x) { /* senza audio si gioca lo stesso */ } }
+  // Suoni uguali nello stesso istante si sommerebbero fino a gracchiare: ne basta uno.
+  let istante = -1; const suonati = new Set();
+  function suona(e) {
+    if (muto || !ctx || !EFFETTI[e.tipo]) return;
+    if (ctx.currentTime !== istante) { istante = ctx.currentTime; suonati.clear(); }
+    const chiave = e.tipo + (e.t || ''); if (suonati.has(chiave)) return;
+    suonati.add(chiave);
+    try { EFFETTI[e.tipo](e); } catch (x) { /* senza audio si gioca lo stesso */ }
+  }
   function cambiaMuto() { muto = !muto; try { localStorage.setItem('peng.muto', muto ? '1' : '0'); } catch (e) { /* idem */ } return muto; }
   globale.Suoni = { sveglia, suona, cambiaMuto, eMuto: () => muto };
 })(window);

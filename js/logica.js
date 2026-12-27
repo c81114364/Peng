@@ -495,16 +495,22 @@
     if (toccato && !st.invulnerabile && !k.riparo && !bloccato(k) && k.scatto <= 0 && k.protetto <= 0) colpisciGatto(st);
   }
 
+  const alMassimo = (st) => Object.values(st.gradi).every((g) => g >= GRADO_MAX);
+
+  // Quando non c'è più niente da migliorare si passa al livello dopo senza scegliere.
   function scegli(st, stat) {
-    if (st.fase !== 'scelta' || !(stat in st.gradi) || st.gradi[stat] >= GRADO_MAX) return false;
-    st.gradi[stat]++;
+    if (st.fase !== 'scelta') return false;
+    if (!alMassimo(st)) {
+      if (!(stat in st.gradi) || st.gradi[stat] >= GRADO_MAX) return false;
+      st.gradi[stat]++;
+    }
     caricaLivello(st, st.livello + 1);
     return true;
   }
 
   const Logica = {
     CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
-    nuovaPartita, caricaLivello, passo, scegli, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio,
+    nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;
   else globale.Logica = Logica;
