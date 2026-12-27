@@ -1,1 +1,24 @@
 # Peng
+
+Gioco arcade in stile Pang per browser: un gatto siamese contro gomitoli che, colpiti, si dividono in due.
+
+Non serve installare nulla: basta aprire `index.html`.
+
+## Comandi
+
+| | Tastiera | Telefono (sempre in orizzontale) |
+|---|---|---|
+| Muoversi | `←` `→` oppure `A` `D` | Tieni premuto: il gatto corre verso il dito |
+| Sparare | `Spazio`, `↑` o `W` | Rilascia (un tocco breve spara da fermo) |
+| Scatto felino | `↓`, `X` o `S` | Scorri rapidamente verso l'alto |
+| Pausa / menu di prova | `P` / `T` | Pulsanti |
+
+Durante il gioco i tasti `1`-`9` fanno cadere un oggetto di prova.
+
+## File
+
+- `js/logica.js`: regole, livelli e valori da bilanciare (velocità, rimbalzi, durate, probabilità). Non dipende dalla pagina.
+- `js/disegno.js`: grafica su canvas.
+- `js/principale.js`: comandi, ciclo di gioco, pannelli.
+- `js/suoni.js`: effetti sonori sintetizzati.
+- `test/logica.test.js`: prove delle regole, da eseguire con `node --test`.

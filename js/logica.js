@@ -1,0 +1,368 @@
+/* Peng: regole del gioco. Nessun disegno e nessun accesso alla pagina,
+   così le stesse regole girano nel browser e nelle prove con Node. */
+(function (globale) {
+  'use strict';
+
+  const CAMPO = { w: 800, h: 450, pavimento: 412 };
+  const GRAVITA = 520;
+  const PASSO = 1 / 120;
+  const VX = 105;          // velocità orizzontale, uguale per tutte le taglie
+  const SPINTA = 225;      // saltino dei due gomitoli appena divisi
+
+  // r = raggio, rimbalzo = altezza raggiunta dopo aver toccato il pavimento
+  const TAGLIE = ['XS', 'S', 'M', 'L', 'XL'];
+  const GOMITOLI = {
+    XS: { r: 9, rimbalzo: 80 },
+    S: { r: 15, rimbalzo: 125 },
+    M: { r: 24, rimbalzo: 185 },
+    L: { r: 36, rimbalzo: 250 },
+    XL: { r: 50, rimbalzo: 300 },
+  };
+  for (const t of TAGLIE) GOMITOLI[t].vr = Math.sqrt(2 * GRAVITA * GOMITOLI[t].rimbalzo);
+  const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
+
+  const GATTO = { mezzo: 12, alto: 45, v: 200 };
+  const ARPIONE = { v: 480, partenza: 52, appeso: 3 };
+  const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
+
+  // Una casella tiene un solo oggetto: chi arriva sovrascrive.
+  const OGGETTI = {
+    doppio: { nome: 'Doppio arpione', casella: 'arpione', peso: 14, testo: 'Due colpi in volo insieme' },
+    artiglio: { nome: 'Artiglio appeso', casella: 'arpione', peso: 14, testo: 'Il filo resta agganciato in alto per 3 secondi' },
+    tiragraffi: { nome: 'Tiragraffi', casella: 'arpione', peso: 12, testo: 'Il gomitolo colpito salta una taglia' },
+    scatola: { nome: 'Scatola di cartone', casella: 'difesa', peso: 14, testo: 'Assorbe un colpo, poi si rompe' },
+    scatto: { nome: 'Scatto felino', casella: 'difesa', peso: 12, testo: 'Scatto invulnerabile, con ricarica' },
+    clessidra: { nome: 'Clessidra', casella: 'tempo', peso: 14, durata: 8, testo: 'Rallenta i gomitoli' },
+    focus: { nome: 'Focus', casella: 'tempo', peso: 10, durata: 4, testo: 'Blocca i gomitoli' },
+    erba: { nome: 'Erba gatta', casella: 'tempo', peso: 10, durata: 8, testo: 'Gatto e arpione velocissimi, gomitoli un po’ più rapidi' },
+    vita: { nome: 'Ottava vita', casella: null, peso: 4, testo: 'Una vita in più' },
+  };
+  const RITMO = {
+    clessidra: { gomitoli: 0.4, gatto: 1, arpione: 1 },
+    focus: { gomitoli: 0, gatto: 1, arpione: 1 },
+    erba: { gomitoli: 1.2, gatto: 1.5, arpione: 1.6 },
+  };
+  const RITMO_NORMALE = { gomitoli: 1, gatto: 1, arpione: 1 };
+  const CADUTA = { probabilita: 0.15, vuotiMax: 7, v: 95, aTerra: 6 };
+
+  const STATISTICHE = {
+    gatto: { nome: 'Zampe veloci', testo: 'Velocità del gatto', passo: 0.10 },
+    arpione: { nome: 'Lancio rapido', testo: 'Velocità dell’arpione', passo: 0.12 },
+    durata: { nome: 'Effetti lunghi', testo: 'Durata di clessidra, focus ed erba gatta', passo: 0.20 },
+  };
+  const GRADO_MAX = 5;
+  const VITE_INIZIALI = 3;
+
+  const LIVELLI = [
+    { nome: 'Soggiorno', gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
+    {
+      nome: 'Studio',
+      gomitoli: [['L', 150, 110, 1], ['L', 650, 110, -1]],
+      piattaforme: [
+        { x: 180, y: 215, w: 140, h: 16, rompibile: false },
+        { x: 480, y: 215, w: 140, h: 16, rompibile: true },
+      ],
+    },
+    {
+      nome: 'Soffitta',
+      gomitoli: [['M', 240, 170, -1], ['M', 560, 170, 1], ['S', 90, 240, 1], ['S', 710, 240, -1]],
+      piattaforme: [],
+    },
+  ];
+
+  const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 1.6 };
+  const limita = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  let contatore = 0;
+  function gomitolo(t, x, y, verso, vy) {
+    return { id: ++contatore, t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05 };
+  }
+
+  function nuovaPartita(caso) {
+    const st = {
+      caso: caso || Math.random,
+      livello: 0, vite: VITE_INIZIALI,
+      gradi: { gatto: 0, arpione: 0, durata: 0 },
+      caselle: { arpione: null, difesa: null, tempo: null },
+      vuoti: 0, vitaCaduta: false, invulnerabile: false,
+      tempoTotale: 0, lanci: 0, colpi: 0, morti: 0,
+      eventi: [],
+    };
+    caricaLivello(st, 0);
+    return st;
+  }
+
+  function caricaLivello(st, n) {
+    if (n !== st.livello) st.vitaCaduta = false;
+    const l = LIVELLI[n];
+    st.livello = n;
+    st.gomitoli = l.gomitoli.map(([t, x, y, v]) => gomitolo(t, x, y, v));
+    st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
+    st.arpioni = [];
+    st.oggetti = [];
+    st.caselle.tempo = null;       // gli effetti a tempo non passano di livello
+    st.tempoResto = 0; st.tempoPieno = 1;
+    st.gatto = { x: CAMPO.w / 2, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0 };
+    st.attesaSparo = 0;
+    fase(st, 'pronti');
+  }
+
+  function fase(st, f) { st.fase = f; st.tFase = 0; }
+  function evento(st, tipo, dati) { st.eventi.push(Object.assign({ tipo }, dati)); }
+  const ritmo = (st) => RITMO[st.caselle.tempo] || RITMO_NORMALE;
+  const velocitaGatto = (st) => GATTO.v * (1 + st.gradi.gatto * STATISTICHE.gatto.passo) * ritmo(st).gatto;
+  const velocitaArpione = (st) => ARPIONE.v * (1 + st.gradi.arpione * STATISTICHE.arpione.passo) * ritmo(st).arpione;
+
+  /* ---------- oggetti ---------- */
+
+  function estrai(st) {
+    // Niente doppioni inutili e una sola ottava vita per livello.
+    const ammessi = Object.keys(OGGETTI).filter((k) => {
+      const o = OGGETTI[k];
+      if (k === 'vita') return !st.vitaCaduta;
+      return o.casella === 'tempo' || st.caselle[o.casella] !== k;
+    });
+    let n = st.caso() * ammessi.reduce((s, k) => s + OGGETTI[k].peso, 0);
+    for (const k of ammessi) { n -= OGGETTI[k].peso; if (n < 0) return k; }
+    return ammessi[ammessi.length - 1];
+  }
+
+  function lasciaOggetto(st, tipo, x, y) {
+    if (tipo === 'vita') st.vitaCaduta = true;
+    st.oggetti.push({ id: ++contatore, tipo, x: limita(x, 18, CAMPO.w - 18), y, resta: CADUTA.aTerra, terra: false });
+  }
+
+  function forseOggetto(st, x, y) {
+    if (st.vuoti >= CADUTA.vuotiMax || st.caso() < CADUTA.probabilita) {
+      st.vuoti = 0;
+      lasciaOggetto(st, estrai(st), x, y);
+    } else st.vuoti++;
+  }
+
+  function raccogli(st, tipo) {
+    const o = OGGETTI[tipo];
+    if (tipo === 'vita') st.vite++;
+    else {
+      st.caselle[o.casella] = tipo;
+      if (o.casella === 'tempo') {
+        st.tempoPieno = o.durata * (1 + st.gradi.durata * STATISTICHE.durata.passo);
+        st.tempoResto = st.tempoPieno;
+      }
+      if (tipo === 'scatto') st.gatto.ricarica = 0;
+    }
+    evento(st, 'raccolto', { oggetto: tipo, x: st.gatto.x });
+  }
+
+  /* ---------- gomitoli ---------- */
+
+  function scoppia(st, g, tiragraffi) {
+    st.gomitoli.splice(st.gomitoli.indexOf(g), 1);
+    st.colpi++;
+    const i = TAGLIE.indexOf(g.t);
+    if (i > 0) {
+      const t = TAGLIE[tiragraffi ? Math.max(0, i - 2) : i - 1];
+      const r = GOMITOLI[t].r;
+      for (const v of [-1, 1]) {
+        st.gomitoli.push(gomitolo(t, limita(g.x + v * r * 0.7, r, CAMPO.w - r), g.y, v, -SPINTA));
+      }
+    }
+    evento(st, 'scoppio', { x: g.x, y: g.y, t: g.t });
+    if (st.gomitoli.length) forseOggetto(st, g.x, g.y);
+  }
+
+  function muoviGomitolo(st, g, dt) {
+    const r = g.r, vr = GOMITOLI[g.t].vr;
+    g.x += g.vx * dt;
+    g.y += g.vy * dt + 0.5 * GRAVITA * dt * dt;
+    g.vy += GRAVITA * dt;
+    g.rot += (g.vx / r) * dt;
+
+    for (const p of st.piattaforme) {
+      const cx = limita(g.x, p.x, p.x + p.w), cy = limita(g.y, p.y, p.y + p.h);
+      const dx = g.x - cx, dy = g.y - cy, d2 = dx * dx + dy * dy;
+      if (d2 >= r * r) continue;
+      let nx = 0, ny = g.y < p.y + p.h / 2 ? -1 : 1;
+      if (d2 > 0) {
+        const d = Math.sqrt(d2);
+        nx = dx / d; ny = dy / d;
+        g.x = cx + nx * r; g.y = cy + ny * r;
+      } else g.y = ny < 0 ? p.y - r : p.y + p.h + r;
+      if (Math.abs(ny) >= Math.abs(nx)) {
+        // Sopra la piattaforma il gomitolo conserva l'energia che ha.
+        if (ny < 0 && g.vy > 0) g.vy = -limita(g.vy, VR_MIN, vr);
+        else if (ny > 0 && g.vy < 0) g.vy = -g.vy;
+      } else if (nx * g.vx < 0) g.vx = -g.vx;
+    }
+
+    if (g.x < r) { g.x = r; g.vx = Math.abs(g.vx); }
+    if (g.x > CAMPO.w - r) { g.x = CAMPO.w - r; g.vx = -Math.abs(g.vx); }
+    if (g.y < r) { g.y = r; g.vy = Math.abs(g.vy); }
+    // Sul pavimento l'altezza del rimbalzo dipende solo dalla taglia.
+    if (g.y > CAMPO.pavimento - r) { g.y = CAMPO.pavimento - r; g.vy = -vr; }
+  }
+
+  function toccaGatto(st, g) {
+    const k = st.gatto, r = g.r * 0.93;
+    const dx = g.x - limita(g.x, k.x - GATTO.mezzo, k.x + GATTO.mezzo);
+    const dy = g.y - limita(g.y, CAMPO.pavimento - GATTO.alto, CAMPO.pavimento - 2);
+    return dx * dx + dy * dy < r * r;
+  }
+
+  function toccaFilo(g, a) {
+    const dx = g.x - a.x, dy = Math.min(0, g.y - a.y);
+    return dx * dx + dy * dy < g.r * g.r;
+  }
+
+  /* ---------- un passo di simulazione ---------- */
+
+  function muoviGatto(st, comandi, dt) {
+    const k = st.gatto;
+    k.sparo = Math.max(0, k.sparo - dt);
+    k.protetto = Math.max(0, k.protetto - dt);
+    k.ricarica = Math.max(0, k.ricarica - dt);
+    if (comandi.dir) k.dir = comandi.dir;
+    if (comandi.scatto && st.caselle.difesa === 'scatto' && k.ricarica <= 0) {
+      k.scatto = SCATTO.durata;
+      k.ricarica = SCATTO.ricarica;
+      evento(st, 'scatto', { x: k.x });
+    }
+    if (k.scatto > 0) {
+      k.scatto = Math.max(0, k.scatto - dt);
+      k.x += k.dir * SCATTO.v * dt;
+      if (k.scatto === 0) k.protetto = Math.max(k.protetto, 0.08);
+      k.moto = 1;
+    } else {
+      k.moto = comandi.dir ? 1 : 0;
+      k.x += comandi.dir * velocitaGatto(st) * dt;
+      k.passo = k.moto ? k.passo + velocitaGatto(st) * dt * 0.075 : 0;
+    }
+    k.x = limita(k.x, GATTO.mezzo + 6, CAMPO.w - GATTO.mezzo - 6);
+  }
+
+  function spara(st) {
+    const max = st.caselle.arpione === 'doppio' ? 2 : 1;
+    if (st.arpioni.length >= max) return false;
+    st.arpioni.push({ id: ++contatore, x: st.gatto.x, y: CAMPO.pavimento - ARPIONE.partenza, tipo: st.caselle.arpione, appeso: 0 });
+    st.gatto.sparo = 0.18;
+    st.lanci++;
+    evento(st, 'sparo', { x: st.gatto.x });
+    return true;
+  }
+
+  // Restituisce false quando l'arpione è finito.
+  function muoviArpione(st, a, dt) {
+    if (a.appeso > 0) return (a.appeso -= dt) > 0;
+    const prima = a.y;
+    a.y -= velocitaArpione(st) * dt;
+    const aggancia = (y) => {
+      a.y = y;
+      if (a.tipo !== 'artiglio') return false;
+      a.appeso = ARPIONE.appeso;
+      evento(st, 'aggancio', { x: a.x, y });
+      return true;
+    };
+    for (const p of st.piattaforme) {
+      const sotto = p.y + p.h;
+      if (a.x < p.x || a.x > p.x + p.w || prima < sotto || a.y > sotto) continue;
+      if (!p.rompibile) return aggancia(sotto);
+      st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
+      evento(st, 'rottura', { x: p.x, y: p.y, w: p.w, h: p.h });
+      return false;
+    }
+    return a.y <= 0 ? aggancia(0) : true;
+  }
+
+  function muoviOggetti(st, dt) {
+    st.oggetti = st.oggetti.filter((o) => {
+      if (!o.terra) {
+        o.y += CADUTA.v * dt;
+        if (o.y >= CAMPO.pavimento - 15) { o.y = CAMPO.pavimento - 15; o.terra = true; }
+      } else if ((o.resta -= dt) <= 0) return false;
+      if (Math.abs(o.x - st.gatto.x) < 27 && o.y > CAMPO.pavimento - 64) { raccogli(st, o.tipo); return false; }
+      return true;
+    });
+  }
+
+  function colpisciGatto(st) {
+    const k = st.gatto;
+    if (st.caselle.difesa === 'scatola') {
+      st.caselle.difesa = null;
+      k.protetto = 1.5;
+      evento(st, 'scatolaRotta', { x: k.x });
+      return;
+    }
+    st.vite--;
+    st.morti++;
+    st.caselle = { arpione: null, difesa: null, tempo: null }; // le statistiche restano
+    st.tempoResto = 0;
+    evento(st, 'colpito', { x: k.x });
+    fase(st, 'colpito');
+  }
+
+  function passo(st, comandi, dt) {
+    st.tFase += dt;
+    if (st.fase === 'pronti') {
+      if (st.tFase >= FASI.pronti) fase(st, 'gioco');
+      return;
+    }
+    if (st.fase === 'colpito') {
+      if (st.tFase < FASI.colpito) return;
+      if (st.vite > 0) caricaLivello(st, st.livello);
+      else fase(st, 'finita');
+      return;
+    }
+    if (st.fase === 'ripulito') {           // si può ancora raccogliere
+      muoviGatto(st, comandi, dt);
+      muoviOggetti(st, dt);
+      if (st.tFase >= FASI.ripulito) fase(st, st.livello < LIVELLI.length - 1 ? 'scelta' : 'vittoria');
+      return;
+    }
+    if (st.fase !== 'gioco') return;
+
+    st.tempoTotale += dt;
+    if (st.caselle.tempo && (st.tempoResto -= dt) <= 0) {
+      st.caselle.tempo = null;
+      evento(st, 'tempoFinito');
+    }
+    muoviGatto(st, comandi, dt);
+
+    // Un tocco dato poco prima che l'arpione sia libero vale comunque.
+    st.attesaSparo = comandi.fuoco ? 0.12 : Math.max(0, st.attesaSparo - dt);
+    if (st.attesaSparo > 0 && spara(st)) st.attesaSparo = 0;
+
+    st.arpioni = st.arpioni.filter((a) => muoviArpione(st, a, dt));
+    const dtg = dt * ritmo(st).gomitoli;
+    if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
+
+    st.arpioni = st.arpioni.filter((a) => {
+      const g = st.gomitoli.find((x) => toccaFilo(x, a));
+      if (!g) return true;
+      scoppia(st, g, a.tipo === 'tiragraffi');
+      return false;
+    });
+    muoviOggetti(st, dt);
+
+    if (!st.gomitoli.length) {
+      st.arpioni = [];
+      evento(st, 'ripulito');
+      fase(st, 'ripulito');
+      return;
+    }
+    const k = st.gatto;
+    if (!st.invulnerabile && k.scatto <= 0 && k.protetto <= 0 && st.gomitoli.some((g) => toccaGatto(st, g))) colpisciGatto(st);
+  }
+
+  function scegli(st, stat) {
+    if (st.fase !== 'scelta' || !(stat in st.gradi) || st.gradi[stat] >= GRADO_MAX) return false;
+    st.gradi[stat]++;
+    caricaLivello(st, st.livello + 1);
+    return true;
+  }
+
+  const Logica = {
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, LIVELLI, FASI, SCATTO, CADUTA, ARPIONE, VITE_INIZIALI,
+    nuovaPartita, caricaLivello, passo, scegli, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaArpione,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Logica;
+  else globale.Logica = Logica;
+})(typeof window !== 'undefined' ? window : globalThis);

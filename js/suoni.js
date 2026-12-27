@@ -1,0 +1,39 @@
+/* Peng: effetti sonori sintetizzati, nessun file audio. */
+(function (globale) {
+  'use strict';
+  let ctx = null, muto = false;
+  try { muto = localStorage.getItem('peng.muto') === '1'; } catch (e) { /* memoria non disponibile */ }
+
+  // Il browser permette l'audio solo dopo un tocco o un tasto.
+  function sveglia() {
+    try { ctx = ctx || new (globale.AudioContext || globale.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) { ctx = null; }
+  }
+  function nota(da, a, dur, forma, vol, ritardo) {
+    const t = ctx.currentTime + (ritardo || 0), o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = forma; o.frequency.setValueAtTime(da, t); o.frequency.exponentialRampToValueAtTime(a, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur);
+  }
+  function fruscio(dur, freq, vol) {
+    const n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol; s.connect(f).connect(g).connect(ctx.destination); s.start();
+  }
+  const ALTEZZA = { XL: 150, L: 210, M: 300, S: 430, XS: 640 };
+  const EFFETTI = {
+    sparo: () => nota(320, 900, 0.09, 'triangle', 0.12),
+    aggancio: () => nota(1200, 700, 0.06, 'square', 0.04),
+    scoppio: (e) => { const f = ALTEZZA[e.t]; nota(f * 1.6, f * 0.6, 0.16, 'triangle', 0.24); fruscio(0.12, f * 4, 0.3); },
+    raccolto: () => [523, 659, 880].forEach((f, i) => nota(f, f, 0.1, 'triangle', 0.14, i * 0.06)),
+    rottura: () => { fruscio(0.25, 900, 0.6); nota(180, 70, 0.2, 'triangle', 0.2); },
+    scatolaRotta: () => { fruscio(0.3, 600, 0.7); nota(240, 90, 0.22, 'triangle', 0.2); },
+    scatto: () => fruscio(0.18, 1800, 0.35),
+    colpito: () => { nota(760, 300, 0.18, 'sawtooth', 0.09); nota(520, 110, 0.5, 'triangle', 0.24, 0.12); },
+    ripulito: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, f, 0.2, 'triangle', 0.16, i * 0.11)),
+    tempoFinito: () => nota(600, 400, 0.12, 'sine', 0.1),
+  };
+  function suona(e) { if (!muto && ctx && EFFETTI[e.tipo]) try { EFFETTI[e.tipo](e); } catch (x) { /* senza audio si gioca lo stesso */ } }
+  function cambiaMuto() { muto = !muto; try { localStorage.setItem('peng.muto', muto ? '1' : '0'); } catch (e) { /* idem */ } return muto; }
+  globale.Suoni = { sveglia, suona, cambiaMuto, eMuto: () => muto };
+})(window);

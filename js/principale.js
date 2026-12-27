@@ -1,0 +1,274 @@
+/* Peng: comandi, ciclo di gioco, pannelli. */
+(function () {
+  'use strict';
+  const L = window.Logica, D = window.Disegno, S = window.Suoni;
+  const $ = (id) => document.getElementById(id);
+  const app = $('app'), campo = $('campo'), c = campo.getContext('2d'), velo = $('velo'), pannello = $('pannello');
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let st = L.nuovaPartita();
+  let vista = 'titolo';        // titolo | gioco | pausa | scelta | finita | vittoria | prova
+  let touch = matchMedia('(pointer: coarse)').matches;
+  let ruotato = false, scala = 1, apertoA = 0, orologio = 0, daCadere = [];
+  const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito'].includes(st.fase);
+
+  /* ---------- misure ---------- */
+  function misura() {
+    const vw = innerWidth, vh = innerHeight;
+    ruotato = touch && vh > vw;
+    const w = ruotato ? vh : vw, h = ruotato ? vw : vh, largo = w / h > 1.85, stretto = !largo && w < 760;
+    app.style.width = w + 'px'; app.style.height = h + 'px'; app.style.setProperty('--giro', vw + 'px');
+    for (const [k, v] of Object.entries({ ruotato, touch, largo, stretto, alto: !largo && w < h })) app.classList.toggle(k, v);
+    const spazioW = largo ? w - 2 * 96 - 36 - 8 : w - 32 - 12;
+    const spazioH = largo ? h - 12 - 8 : h - (stretto ? 128 : 70) - (touch ? 0 : 40) - 40;
+    const fw = Math.max(240, Math.floor(Math.min(spazioW, spazioH * L.CAMPO.w / L.CAMPO.h))), dpr = Math.min(devicePixelRatio || 1, 3);
+    campo.style.width = fw + 'px'; campo.style.height = fw * L.CAMPO.h / L.CAMPO.w + 'px';
+    campo.width = Math.round(fw * dpr); campo.height = Math.round(fw * L.CAMPO.h / L.CAMPO.w * dpr);
+    scala = campo.width / L.CAMPO.w;
+    if (vista === 'titolo') {
+      const m = $('manifesto'); m.width = Math.round(w * dpr); m.height = Math.round(h * dpr);
+      D.manifesto(m.getContext('2d'), w, h, dpr);
+    }
+  }
+
+  // Dal punto toccato alle coordinate della scena, anche quando è ruotata.
+  function locale(e) { return ruotato ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }
+  function xCampo(x) {
+    let s = 0; for (let n = campo; n && n !== app; n = n.offsetParent) s += n.offsetLeft + (n === campo ? 0 : n.clientLeft);
+    return (x - s) / campo.offsetWidth * L.CAMPO.w;
+  }
+
+  /* ---------- tastiera ---------- */
+  const premuti = new Set();
+  const comandi = { dir: 0, fuoco: false, scatto: false };
+  const SINISTRA = ['ArrowLeft', 'KeyA'], DESTRA = ['ArrowRight', 'KeyD'], FUOCO = ['Space', 'ArrowUp', 'KeyW'], SCATTA = ['ArrowDown', 'KeyX', 'KeyS'];
+  let ultimaDir = 0;
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    S.sveglia();
+    if (vista === 'gioco') {
+      const tutti = [...SINISTRA, ...DESTRA, ...FUOCO, ...SCATTA];
+      if (tutti.includes(e.code)) e.preventDefault();
+      if (e.repeat) return;
+      premuti.add(e.code);
+      if (SINISTRA.includes(e.code)) ultimaDir = -1;
+      if (DESTRA.includes(e.code)) ultimaDir = 1;
+      if (FUOCO.includes(e.code)) comandi.fuoco = true;
+      if (SCATTA.includes(e.code)) comandi.scatto = true;
+      if (e.code === 'KeyP' || e.code === 'Escape') apri('pausa');
+      if (e.code === 'KeyT') apri('prova');
+      if (/^Digit[1-9]$/.test(e.code)) cadeDaProva(Object.keys(L.OGGETTI)[e.code[5] - 1]);
+      return;
+    }
+    // Un tasto ancora premuto dal gioco non deve confermare un pannello.
+    if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
+    if (['pausa', 'prova'].includes(vista) && (e.code === 'KeyP' || e.code === 'Escape' || (vista === 'prova' && e.code === 'KeyT'))) { e.preventDefault(); chiudi(); return; }
+    const bottoni = [...(vista === 'titolo' ? $('titolo') : pannello).querySelectorAll('button:not(:disabled)')];
+    if (vista === 'scelta' && /^Digit[1-3]$/.test(e.code)) { pannello.querySelectorAll('.scelte button')[e.code[5] - 1].click(); return; }
+    const verso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
+    if (verso && bottoni.length) { e.preventDefault(); const i = bottoni.indexOf(document.activeElement); bottoni[i < 0 ? 0 : (i + verso + bottoni.length) % bottoni.length].focus(); }
+  });
+  addEventListener('keyup', (e) => premuti.delete(e.code));
+
+  /* ---------- tocco ----------
+     Tenere premuto fa correre il gatto verso il dito, rilasciare spara,
+     uno scorrimento rapido verso l'alto fa lo scatto felino. */
+  const ATTESA = 100;          // sotto questa durata è un tocco breve: sparo da fermo
+  const SCORRI = { px: 32, ms: 150 };
+  let dito = null;
+  app.addEventListener('pointerdown', (e) => {
+    S.sveglia();
+    if (e.pointerType === 'mouse') return;
+    if (!touch) { touch = true; misura(); }
+    if (vista !== 'gioco' || dito || e.target.closest('button')) return;
+    e.preventDefault();
+    const p = locale(e);
+    dito = { id: e.pointerId, da: performance.now(), x: p.x, scia: [{ t: performance.now(), ...p }], fermoDa: null, scorso: -1e9, tieni: false };
+    try { app.setPointerCapture(e.pointerId); } catch (x) { /* il tocco funziona anche senza */ }
+  });
+  app.addEventListener('pointermove', (e) => {
+    if (!dito || e.pointerId !== dito.id) return;
+    const ora = performance.now(), p = locale(e);
+    if (Math.abs(p.x - dito.scia[0].x) > 10) dito.tieni = true;
+    dito.x = p.x;
+    if (dito.fermoDa !== null && Math.abs(p.x - dito.fermoDa) > 12) dito.fermoDa = null;
+    dito.scia.push({ t: ora, ...p });
+    while (dito.scia.length > 1 && ora - dito.scia[0].t > SCORRI.ms) dito.scia.shift();
+    const a = dito.scia[0], su = a.y - p.y, lato = p.x - a.x;
+    if (su > SCORRI.px && su > Math.abs(lato) * 1.1 && st.caselle.difesa === 'scatto' && ora - dito.scorso > 300) {
+      comandi.scatto = true;
+      comandi.versoScatto = Math.abs(lato) > 10 ? Math.sign(lato) : st.gatto.dir;
+      dito.scorso = ora; dito.fermoDa = p.x; dito.scia = [{ t: ora, ...p }];
+    }
+  });
+  function rilascia(e, spara) {
+    if (!dito || e.pointerId !== dito.id) return;
+    if (spara && vista === 'gioco' && performance.now() - dito.scorso > 300) comandi.fuoco = true;
+    dito = null;
+  }
+  app.addEventListener('pointerup', (e) => rilascia(e, true));
+  app.addEventListener('pointercancel', (e) => rilascia(e, false));
+  app.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  function bersaglio() {       // dove sta andando il gatto, in unità del campo
+    if (!dito || dito.fermoDa !== null || (!dito.tieni && performance.now() - dito.da < ATTESA)) return null;
+    return Math.max(18, Math.min(L.CAMPO.w - 18, xCampo(dito.x)));
+  }
+  function leggiDirezione() {
+    const s = SINISTRA.some((k) => premuti.has(k)), d = DESTRA.some((k) => premuti.has(k));
+    if (s || d) return s && d ? ultimaDir : s ? -1 : 1;
+    const b = bersaglio(); if (b === null) return 0;
+    const diff = b - st.gatto.x;
+    return Math.abs(diff) < 4 ? 0 : Math.sign(diff);
+  }
+
+  /* ---------- effetti visivi ---------- */
+  let fili = [], scritte = [];
+  function reagisci(e) {
+    S.suona(e);
+    if (e.tipo === 'scoppio') for (let i = 0, n = calmo ? 3 : 9; i < n; i++) {
+      const a = Math.random() * 6.28, v = 60 + Math.random() * 130;
+      fili.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: Math.random() * 6, vr: 4 - Math.random() * 8, l: 5 + L.GOMITOLI[e.t].r * 0.22, vita: 0.7, col: D.LANA[e.t][i % 2 ? 0 : 2] });
+    }
+    if (e.tipo === 'rottura' || e.tipo === 'scatolaRotta') for (let i = 0, n = calmo ? 4 : 12; i < n; i++) {
+      const x = e.tipo === 'rottura' ? e.x + e.w * i / n : e.x - 18 + 36 * i / n, y = e.tipo === 'rottura' ? e.y + 8 : L.CAMPO.pavimento - 18;
+      fili.push({ x, y, vx: (Math.random() - 0.5) * 200, vy: -60 - Math.random() * 130, r: Math.random() * 6, vr: 8 - Math.random() * 16, l: 7 + Math.random() * 6, vita: 0.9, col: '#dfb47a', carta: true });
+    }
+    if (e.tipo === 'raccolto') scritte.push({ x: e.x, y: 330, testo: L.OGGETTI[e.oggetto].nome, vita: 1.3 });
+    if (e.tipo === 'scatolaRotta') scritte.push({ x: e.x, y: 330, testo: 'La scatola è andata!', vita: 1.3 });
+  }
+  function muoviEffetti(dt) {
+    for (const f of fili) { f.vita -= dt; f.vy += 420 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; }
+    for (const s of scritte) { s.vita -= dt; s.y -= 26 * dt; }
+    fili = fili.filter((f) => f.vita > 0); scritte = scritte.filter((s) => s.vita > 0);
+  }
+  function disegnaEffetti(k) {
+    for (const f of fili) {
+      k.save(); k.globalAlpha = Math.min(1, f.vita * 2.5); k.translate(f.x, f.y); k.rotate(f.r);
+      if (f.carta) { k.fillStyle = D.NERO; k.fillRect(-f.l / 2 - 1, -4, f.l + 2, 8); k.fillStyle = f.col; k.fillRect(-f.l / 2, -3, f.l, 6); }
+      else { const g = () => { k.moveTo(-f.l, 0); k.bezierCurveTo(-f.l * 0.3, -f.l, f.l * 0.3, f.l, f.l, 0); }; D.tratto(k, D.NERO, 4, g); D.tratto(k, f.col, 2.4, g); }
+      k.restore();
+    }
+    k.textAlign = 'center'; k.lineJoin = 'round'; k.font = '20px "Lilita One", sans-serif';
+    for (const s of scritte) { const x = Math.max(110, Math.min(L.CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = D.NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
+    k.globalAlpha = 1;
+    const b = vista === 'gioco' ? bersaglio() : null;
+    if (b !== null) { k.globalAlpha = 0.85; k.fillStyle = '#fff4dc'; k.strokeStyle = D.NERO; k.lineWidth = 2; k.beginPath(); k.moveTo(b, 424); k.lineTo(b - 9, 439); k.lineTo(b + 9, 439); k.closePath(); k.fill(); k.stroke(); k.globalAlpha = 1; }
+  }
+
+  /* ---------- barra di stato ---------- */
+  const MUSO = '<svg viewBox="0 0 24 21" aria-hidden="true"><path d="M3 1l5 4h8l5-4 1 11a10 8.5 0 0 1-20 0z" fill="#f3e4c8" stroke="#2a1a1c" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.6 2.4l3 2.8-2.7 3zM20.4 2.4l-3 2.8 2.7 3z" fill="#46302b"/><ellipse cx="12" cy="13.4" rx="6.6" ry="5.6" fill="#46302b"/><circle cx="8.8" cy="12" r="1.8" fill="#58b7ea"/><circle cx="15.2" cy="12" r="1.8" fill="#58b7ea"/></svg>';
+  const VUOTE = { arpione: 'Arpione', difesa: 'Difesa', tempo: 'Tempo' };
+  const mostrato = {};
+  function seCambia(chiave, valore, f) { if (mostrato[chiave] !== valore) { mostrato[chiave] = valore; f(valore); } }
+  function icona(tela, tipo) { const k = tela.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, tela.width, tela.height); if (!tipo) return; k.translate(tela.width / 2, tela.height / 2); D.gettone(k, tipo, tela.width * 0.98); }
+  function aggiornaStato() {
+    seCambia('livello', st.livello, (n) => { app.dataset.livello = n; $('nomeLivello').textContent = 'Livello ' + (n + 1); $('nomeStanza').textContent = L.LIVELLI[n].nome; });
+    seCambia('vite', st.vite, (n) => { $('vite').innerHTML = n > 4 ? MUSO + '× ' + n : MUSO.repeat(n); $('vite').setAttribute('aria-label', n === 1 ? '1 vita' : n + ' vite'); });
+    for (const el of document.querySelectorAll('.casella')) {
+      const k = el.dataset.c, o = st.caselle[k];
+      seCambia(k, o, () => {
+        el.classList.toggle('vuota', !o); el.querySelector('span').textContent = o ? L.OGGETTI[o].nome : VUOTE[k];
+        const t = el.querySelector('canvas'); icona(t, o);
+        if (!o) { const g = t.getContext('2d'); g.strokeStyle = 'rgba(255,244,220,.5)'; g.lineWidth = 4; g.setLineDash([9, 8]); g.beginPath(); g.roundRect(-0 + 6, 6, 84, 84, 22); g.stroke(); g.setLineDash([]); }
+      });
+      const barra = el.querySelector('i');
+      if (barra) barra.style.transform = `scaleX(${k === 'tempo' ? (o ? st.tempoResto / st.tempoPieno : 0) : o === 'scatto' ? 1 - st.gatto.ricarica / L.SCATTO.ricarica : 0})`;
+    }
+  }
+
+  /* ---------- pannelli ---------- */
+  const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const dati = () => `<div class="dati"><div><b>${st.livello + 1}</b>livello</div><div><b>${durata(st.tempoTotale)}</b>tempo di gioco</div><div><b>${st.lanci ? Math.round(100 * Math.min(1, st.colpi / st.lanci)) : 0}%</b>lanci a segno</div></div>`;
+  const PANNELLI = {
+    pausa: () => '<h2>Pausa</h2><p>I gomitoli aspettano.</p><div class="fila"><button class="forte" data-f="chiudi">Riprendi</button><button data-f="nuova">Ricomincia da capo</button></div>',
+    finita: () => `<h2>Fine partita</h2>${dati()}<button class="forte" data-f="nuova">Ricomincia</button>`,
+    vittoria: () => `<h2>Casa in ordine!</h2><p>Hai superato i tre livelli di prova.</p>${dati()}<button class="forte" data-f="nuova">Gioca ancora</button>`,
+    scelta: () => `<h2>Livello ${st.livello + 1} superato</h2><p>Scegli un miglioramento: resta fino a fine partita.</p><div class="scelte">${Object.entries(L.STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${st.gradi[k] >= L.GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`,
+    prova: () => `<h2>Menu di prova</h2><div class="prova">
+      <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(L.OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
+      <div><h3>Vai al livello</h3><div class="fila">${L.LIVELLI.map((l, i) => `<button class="testo" data-f="livello" data-v="${i}">${i + 1}. ${l.nome}</button>`).join('')}</div></div>
+      <div><h3>Altro</h3><div class="fila"><button class="testo" data-f="xl">Aggiungi un gomitolo XL</button><button class="testo" data-f="invulnerabile" aria-pressed="${st.invulnerabile}">Gatto invulnerabile</button>${Object.entries(L.STATISTICHE).map(([k, s]) => `<button class="testo" data-f="grado" data-v="${k}">${s.nome} ${st.gradi[k]}/${L.GRADO_MAX}</button>`).join('')}</div></div>
+      </div><button class="forte" data-f="chiudi">Torna al gioco</button>`,
+  };
+  const gradi = (k) => `<div class="gradi">${Array.from({ length: L.GRADO_MAX }, (_, i) => `<i class="${i < st.gradi[k] ? 'si' : ''}"></i>`).join('')}</div>`;
+  function riempi() { pannello.innerHTML = PANNELLI[vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i)); }
+  function cambiaVista(v) { vista = v; app.dataset.vista = v; premuti.clear(); dito = null; comandi.fuoco = comandi.scatto = false; }
+  function apri(v) {
+    if ((v === 'pausa' || v === 'prova') && (vista !== 'gioco' || !inGioco())) return;
+    cambiaVista(v); riempi(); velo.hidden = false; apertoA = performance.now();
+    pannello.setAttribute('aria-label', pannello.querySelector('h2').textContent); pannello.scrollTop = 0;
+    if (v !== 'scelta') { const b = pannello.querySelector('.forte'); if (b) b.focus({ preventScroll: true }); }
+  }
+  function chiudi() {
+    velo.hidden = true; cambiaVista('gioco'); if (document.activeElement) document.activeElement.blur();
+    daCadere.forEach((o, i) => L.lasciaOggetto(st, o, st.gatto.x + (i % 2 ? -1 : 1) * (60 + 45 * i) * (st.gatto.x > 400 ? -1 : 1), 30 - i * 26)); daCadere = [];
+  }
+  function cadeDaProva(tipo) { L.lasciaOggetto(st, tipo, st.gatto.x + (st.gatto.x > 400 ? -70 : 70), 30); }
+  function nuova() { const inv = st.invulnerabile; st = L.nuovaPartita(); st.invulnerabile = inv; fili = []; scritte = []; chiudi(); }
+
+  const AZIONI = {
+    chiudi, nuova,
+    scegli: (v) => { if (L.scegli(st, v)) chiudi(); },
+    cade: (v, b) => { daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
+    livello: (v) => { L.caricaLivello(st, +v); chiudi(); },
+    xl: () => { st.gomitoli.push(L.gomitolo('XL', st.gatto.x > 400 ? 90 : 710, 90, st.gatto.x > 400 ? 1 : -1)); chiudi(); },
+    invulnerabile: () => { st.invulnerabile = !st.invulnerabile; riempi(); },
+    grado: (v) => { st.gradi[v] = (st.gradi[v] + 1) % (L.GRADO_MAX + 1); riempi(); },
+  };
+  pannello.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-f]');
+    if (!b || performance.now() - apertoA < 400) return; // niente conferme per sbaglio appena si apre
+    AZIONI[b.dataset.f](b.dataset.v, b);
+  });
+  $('bPausa').onclick = () => apri('pausa');
+  $('bProva').onclick = () => apri('prova');
+  $('bAudio').onclick = (e) => { S.cambiaMuto(); mostraAudio(); e.currentTarget.blur(); };
+  function mostraAudio() { const m = S.eMuto(); $('bAudio').classList.toggle('muto', m); $('bAudio').setAttribute('aria-label', m ? 'Attiva l’audio' : 'Disattiva l’audio'); }
+  $('bSchermo').onclick = async (e) => {
+    e.currentTarget.blur();
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (touch) await screen.orientation.lock('landscape'); }
+    } catch (x) { /* non permesso qui: la scena è comunque orizzontale */ }
+  };
+  $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) apri('pausa'); });
+  addEventListener('blur', () => { premuti.clear(); });
+
+  /* ---------- ciclo ---------- */
+  let prima = 0, resto = 0;
+  function giro(ora) {
+    const dt = Math.min(0.1, (ora - prima) / 1000 || 0); prima = ora;
+    if (vista === 'gioco') {
+      orologio += dt; resto += dt;
+      while (resto >= L.PASSO) {
+        resto -= L.PASSO;
+        comandi.dir = comandi.scatto && comandi.versoScatto ? comandi.versoScatto : leggiDirezione();
+        L.passo(st, comandi, L.PASSO);
+        comandi.fuoco = comandi.scatto = false; comandi.versoScatto = 0;
+      }
+      for (const e of st.eventi.splice(0)) reagisci(e);
+      muoviEffetti(dt);
+      if (['scelta', 'finita', 'vittoria'].includes(st.fase)) apri(st.fase);
+    }
+    if (vista !== 'titolo') { D.scena(c, st, scala, orologio, disegnaEffetti); aggiornaStato(); }
+    requestAnimationFrame(giro);
+  }
+
+  function avvia(salvato) {
+    // Dopo un aggiornamento della pagina si riparte dal livello in corso.
+    if (salvato && salvato.livello !== undefined && L.LIVELLI[salvato.livello]) {
+      Object.assign(st.gradi, salvato.gradi); st.vite = salvato.vite; L.caricaLivello(st, salvato.livello);
+      Object.assign(st.caselle, salvato.caselle, { tempo: null });
+      if (salvato.livello || salvato.vite !== L.VITE_INIZIALI) $('bGioca').textContent = 'Continua dal livello ' + (salvato.livello + 1);
+    }
+    mostraAudio(); misura(); aggiornaStato(); requestAnimationFrame(giro);
+    if (document.fonts) document.fonts.ready.then(misura);
+  }
+  addEventListener('resize', misura);
+  const caldo = window.claude && window.claude.hot;
+  if (caldo && caldo.snapshot) caldo.snapshot(() => (inGioco() && st.vite > 0 ? { livello: st.livello, vite: st.vite, gradi: st.gradi, caselle: st.caselle } : {}));
+  if (caldo && caldo.ready) caldo.ready(avvia); else avvia(caldo && caldo.data);
+  window.Peng = { get stato() { return st; }, get vista() { return vista; } }; // per le prove automatiche
+})();
