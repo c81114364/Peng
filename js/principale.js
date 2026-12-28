@@ -127,7 +127,7 @@
   /* ---------- effetti visivi ---------- */
   let fili = [], scritte = [];
   // colori dei pezzi che volano; con il 2 quelli del secondo colpo, se sono diversi
-  const COCCI = { cartone: ['#dfb47a'], scatolone: ['#dfb47a', '#b98449'], mattone: ['#b9604a', '#8a4034', '#d8846a'], graticcio: ['#e8dcc0', '#b9a988'], vimini: ['#d9a861', '#a8713a'], piatto: ['#ffffff', '#cdd6d6', '#5f8fb8'], asciugamano: ['#e2785f', '#f0dcb8', '#6fb0b0'], fioriera: ['#d58560', '#b8603f', '#5f9450'], telo: ['#e2785f', '#f09a80', '#f7e4cb'], telo2: ['#c3cbc6', '#8e9a96'], cuscino: ['#8a4f2a', '#b87443'], piume: ['#f3ead9', '#7fa3bd'], vaso: ['#d58560', '#b8603f', '#5f9450'], assicella: ['#dcae74', '#b5834b'], cassa: ['#c98d52', '#9a6534'], quadro: ['#cf9f43', '#f0cd7c'], carta: ['#f7f4ec', '#dfe3e0'] };
+  const COCCI = { cartone: ['#ecc795'], scatolone: ['#ecc795', '#c79a62'], mattone: ['#eeaa93', '#c67e68', '#fbcfbd'], graticcio: ['#efe5cc', '#c3b595'], vimini: ['#edc688', '#c29354'], piatto: ['#ffffff', '#cdd6d6', '#5f8fb8'], asciugamano: ['#f4a68f', '#f5e6c8', '#a3d8d2'], fioriera: ['#fbc9b0', '#eba383', '#5f9450'], telo: ['#f4a68f', '#fdcbb9', '#fff1dc'], telo2: ['#c3cbc6', '#8e9a96'], cuscino: ['#e8bb82', '#f8dcab'], piume: ['#f3ead9', '#7fa3bd'], vaso: ['#fbc9b0', '#eba383', '#5f9450'], assicella: ['#ecc795', '#c79a62'], cassa: ['#e8bb82', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa'], carta: ['#f7f4ec', '#dfe3e0'] };
   // Una scritta nuova prende il posto di quelle vicine, così non si accavallano.
   function scrivi(x, testo) { scritte = scritte.filter((s) => Math.abs(s.x - x) > 200); scritte.push({ x, y: 330, testo, vita: 1.3 }); }
   function reagisci(e) {

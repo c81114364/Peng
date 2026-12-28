@@ -251,6 +251,21 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await quando(p, () => Peng.stato.fase !== 'colpito'); assert.equal(await p.evaluate(() => Peng.stato.vite), 2);
   }));
 
+  test('colori: le piattaforme che si rompono sono chiare, quelle fisse sono scure', () => conPagina({}, async (p) => {
+    const luci = await p.evaluate(() => Logica.LIVELLI.flatMap((_, l) => {
+      const s = Logica.nuovaPartita(), c = document.createElement('canvas'), k = c.getContext('2d'), visti = {}; c.width = 800; c.height = 450;
+      Logica.caricaLivello(s, l); s.fase = 'gioco'; s.gomitoli = []; s.piattaforme.filter((q) => q.aspetto === 'anta').forEach((q) => Object.assign(q, { chiusa: false, apertura: 1, conto: 3 })); Disegno.scena(k, s, 1, 1);
+      for (const q of s.piattaforme) { // luminosità mediana della fascia che si vede da sotto
+        const d = k.getImageData(q.x + q.w * 0.3, q.y + q.h * 0.45, q.w * 0.4, q.h * 0.4).data, v = [];
+        for (let i = 0; i < d.length; i += 4) v.push(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]);
+        visti[q.aspetto] = { l: l + 1, aspetto: q.aspetto, rompe: !!q.colpi, luce: Math.round(v.sort((a, b) => a - b)[v.length >> 1]) };
+      }
+      return Object.values(visti);
+    }));
+    assert.ok(luci.some((x) => x.rompe) && luci.some((x) => !x.rompe));
+    for (const x of luci) assert.ok(x.rompe ? x.luce > 165 : x.luce < 115, JSON.stringify(x));
+  }));
+
   test('un errore in un fotogramma non ferma il gioco', async () => {
     const ctx = await browser.newContext(), p = await ctx.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message));
     try {

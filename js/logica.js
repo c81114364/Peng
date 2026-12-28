@@ -73,6 +73,9 @@
   };
   const RITMO = { erba: 0.4, focus: 0 };   // velocità dei gomitoli: il gatto e i graffi non cambiano
   const CADUTA = { probabilita: 0.15, vuotiMax: 7, v: 95, aTerra: 6 };
+  // Oggetti e piattaforme: r = mezza larghezza, scansa = velocità con cui si scosta dai bordi per infilarsi in un buco,
+  // giuntura = fessure più strette del doppio non lo fanno passare.
+  const OGGETTO = { r: 15, scansa: 160, giuntura: 6 };
 
   const STATISTICHE = {
     gatto: { nome: 'Zampe veloci', testo: 'Velocità del gatto', passo: 0.04 },
@@ -280,7 +283,7 @@
 
   function lasciaOggetto(st, tipo, x, y) {
     if (tipo === 'vita') st.vitaCaduta = true;
-    st.oggetti.push({ id: ++contatore, tipo, x: limita(x, 18, CAMPO.w - 18), y, resta: CADUTA.aTerra, terra: false });
+    st.oggetti.push({ id: ++contatore, tipo, x: limita(x, 18, CAMPO.w - 18), y, resta: CADUTA.aTerra, terra: false, su: false, perso: false });
   }
 
   function forseOggetto(st, x, y) {
@@ -355,12 +358,13 @@
     else if (g.vy < 0 && incastrato(g.sotto)) g.vy = -g.vy;
   }
 
-  // Un'anta non si muove finché qualcosa la blocca: chiusa, un gomitolo o uno strappo che le passa davanti;
+  // Un'anta non si muove finché qualcosa la blocca: chiusa, un gomitolo, uno strappo o un oggetto che le passa davanti;
   // aperta, un artiglio appeso sotto. Così nessuno viene mai spostato di colpo.
   function bloccata(st, p) {
     const sotto = p.y + p.h, davanti = (a) => a.x >= p.x && a.x <= p.x + p.w;
     if (!p.chiusa) return st.graffi.some((a) => a.appeso > 0 && a.y === sotto && davanti(a));
     return st.graffi.some((a) => a.y < sotto && davanti(a))
+      || st.oggetti.some((o) => davanti(o) && o.y >= p.y && o.y - OGGETTO.r < sotto)
       || st.gomitoli.some((g) => Math.hypot(g.x - limita(g.x, p.x, p.x + p.w), g.y - limita(g.y, p.y, sotto)) < g.r + 1);
   }
 
@@ -650,12 +654,39 @@
     return a.y <= 0 ? aggancia(0) : true;
   }
 
+  // La piattaforma su cui si ferma l'oggetto che cade, se c'è. Conta dove ha il centro: rotto quel pezzo, cade.
+  // Può nascere un po' dentro, se il gomitolo colpito era appoggiato lì: basta che il centro sia sopra.
+  function appoggio(st, o, dt) {
+    const vicine = st.piattaforme.filter((p) => !p.chiusa && o.y < p.y && o.y + OGGETTO.r + CADUTA.v * dt >= p.y);
+    const regge = (x) => vicine.find((p) => x >= p.x && x <= p.x + p.w);
+    return regge(o.x) || (regge(o.x + OGGETTO.giuntura) && regge(o.x - OGGETTO.giuntura));
+  }
+
+  // Di lato non entra nelle piattaforme: se ne scosta, e in un buco stretto si mette al centro.
+  function scansa(st, o, dt) {
+    const r = OGGETTO.r; let da = r, a = CAMPO.w - r;
+    for (const p of st.piattaforme) {
+      if (p.chiusa || p.y >= (o.su ? o.y : o.y + r) || p.y + p.h <= o.y - r) continue;
+      if (p.x + p.w / 2 < o.x) da = Math.max(da, p.x + p.w + r); else a = Math.min(a, p.x - r);
+    }
+    o.x += limita((da <= a ? limita(o.x, da, a) : (da + a) / 2) - o.x, -OGGETTO.scansa * dt, OGGETTO.scansa * dt);
+  }
+
+  // Si appoggia alle piattaforme e cade quando si rompe o si apre quello che lo regge.
+  function cade(st, o, dt) {
+    const p = appoggio(st, o, dt);
+    o.su = !!p; o.perso = !!p && !p.colpi && p.aspetto !== 'anta';
+    scansa(st, o, dt);
+    if (p) { o.y = Math.max(p.y - OGGETTO.r, o.y - OGGETTO.scansa * dt); return; }
+    o.y += CADUTA.v * dt;
+    if (o.y >= CAMPO.pavimento - OGGETTO.r) { o.y = CAMPO.pavimento - OGGETTO.r; o.terra = true; }
+  }
+
+  // Scade a terra e su quello che non si può rompere, dove il gatto non arriva; altrove aspetta.
   function muoviOggetti(st, dt) {
     st.oggetti = st.oggetti.filter((o) => {
-      if (!o.terra) {
-        o.y += CADUTA.v * dt;
-        if (o.y >= CAMPO.pavimento - 15) { o.y = CAMPO.pavimento - 15; o.terra = true; }
-      } else if ((o.resta -= dt) <= 0) return false;
+      if (!o.terra) cade(st, o, dt);
+      if ((o.terra || o.perso) && (o.resta -= dt) <= 0) return false;
       // Durante pancia o soffio la scatola aspetta: ci entra quando si rialza.
       if (o.tipo === 'scatola' && bloccato(st.gatto)) return true;
       if (Math.abs(o.x - st.gatto.x) < 27 && o.y > CAMPO.pavimento - 64) { raccogli(st, o.tipo); return false; }
@@ -792,7 +823,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, arresto, effetto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

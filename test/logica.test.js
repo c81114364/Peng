@@ -400,6 +400,35 @@ test('ceste in contrappeso: un graffio non passa mai attraverso una cesta che gl
   }
 });
 
+// Un oggetto lasciato cadere in un livello senza gomitoli in giro; torna l'oggetto e lo stato.
+function conOggetto(n, x, y) {
+  const st = inGioco(n); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 790, 380, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 700; L.lasciaOggetto(st, 'scatto', x, y); return [st, st.oggetti[0]];
+}
+
+test('oggetti: si appoggiano a quello che si può rompere, non scadono, e cadono quando si rompe', () => {
+  for (const [n, x, y, piano] of [[6, 400, 30, 62], [6, 400, 150, 220], [13, 425, 60, 150], [8, 400, 100, 215]]) { // coperchio e fondo della cassa, assicelle, fioriera
+    const [st, o] = conOggetto(n, x, y); avanza(st, 8); assert.equal(o.y, piano - 15, `livello ${n + 1}`); assert.equal(o.resta, L.CADUTA.aTerra); assert.ok(st.oggetti.includes(o));
+    st.piattaforme = st.piattaforme.filter((p) => !(p.y === piano && x >= p.x && x <= p.x + p.w)); avanza(st, 5); assert.ok(o.terra || o.y > piano + 15, `livello ${n + 1}: cade`);
+  }
+  // nasce un po' dentro il ripiano, se il gomitolo colpito ci era appoggiato
+  const [st, o] = conOggetto(13, 425, 141); avanza(st, 1); assert.equal(o.y, 135);
+});
+
+test('oggetti: su una mensola che non si rompe restano fermi e scadono come a terra', () => {
+  for (const x of [335, 400, 465]) {
+    const [st, o] = conOggetto(3, x, 100); avanza(st, 2); assert.deepEqual([o.x, o.y, o.terra], [x, 175, false]);
+    avanza(st, L.CADUTA.aTerra - 2); assert.ok(st.oggetti.includes(o)); avanza(st, 1); assert.equal(st.oggetti.length, 0, 'perso');
+  }
+});
+
+test('oggetti: seguono la cesta, cadono quando l’anta si chiude e passano da un buco di un pezzo solo', () => {
+  let [st, o] = conOggetto(8, 170, 150); avanza(st, 2); const fondo = st.piattaforme.find((p) => p.corsa === 45 && p.w > 20);
+  for (let i = 0; i < 9 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); assert.ok(Math.abs(o.y + 15 - fondo.y) < 0.5, String(o.y + 15 - fondo.y)); }
+  [st, o] = conOggetto(11, 610, 100); const p = st.piattaforme.filter((q) => q.aspetto === 'anta')[1]; avanza(st, 1.5); assert.equal(o.y, 181); avanza(st, 5); assert.equal(o.terra, true);
+  [st, o] = conOggetto(11, 170, 175); const chiusa = st.piattaforme.find((q) => q.aspetto === 'anta'); chiusa.conto = 0.35; assert.ok(p); avanza(st, 0.4); assert.equal(chiusa.chiusa, true, 'non si apre dentro l’oggetto'); avanza(st, 0.6); assert.equal(chiusa.chiusa, false);
+  [st, o] = conOggetto(6, 405, 150); avanza(st, 1); st.piattaforme = st.piattaforme.filter((q) => !(q.y === 220 && q.x === 400)); avanza(st, 3); assert.equal(o.terra, true); assert.equal(o.x, 412, 'si è messo al centro del buco');
+});
+
 test('ante a ventaglio: in ogni pensile se ne chiude una alla volta, da sinistra a destra', () => {
   const st = inGioco(10), ante = st.piattaforme.filter((p) => p.aspetto === 'anta'), giro = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 20, 380, 1)]; st.gomitoli[0].vx = 0;
   for (let i = 0; i < 15 / L.PASSO; i++) {
