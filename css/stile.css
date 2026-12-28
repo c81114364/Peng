@@ -14,6 +14,7 @@ canvas { display: block; }
 #app[data-stanza="2"] { --fondo: #20254a; --piano: #151936; }
 #app[data-stanza="3"] { --fondo: #24503a; --piano: #163626; }
 #app[data-stanza="4"] { --fondo: #45335a; --piano: #2f2140; }
+#app[data-stanza="5"] { --fondo: #4b333a; --piano: #321f26; }
 /* Telefono tenuto in verticale: la scena resta orizzontale. */
 #app.ruotato { transform-origin: 0 0; transform: translateX(var(--giro)) rotate(90deg); }
 

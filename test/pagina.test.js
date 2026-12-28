@@ -158,13 +158,20 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
       const tela = document.createElement('canvas'); tela.width = 800; tela.height = 450;
       const c = tela.getContext('2d'), salva = c.save.bind(c), torna = c.restore.bind(c), guai = []; let aperti = 0;
       c.save = () => { aperti++; salva(); }; c.restore = () => { aperti--; torna(); };
-      Logica.LIVELLI.forEach((_, livello) => {
+      const controlla = (s, dove) => {
+        aperti = 0; try { Disegno.scena(c, s, 1, 1); } catch (e) { guai.push(`${dove}: ${e.message}`); }
+        if (aperti || c.globalAlpha !== 1 || c.getLineDash().length) guai.push(`${dove}: tela in disordine`);
+      };
+      Logica.LIVELLI.forEach((l, livello) => {
+        for (const chiusa of l.piattaforme.some((p) => p.aspetto === 'anta') ? [true, false] : []) for (const apertura of [0, 0.5, 1]) for (const conto of [2, 0.3, -1]) {
+          const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.piattaforme.forEach((p) => p.aspetto === 'anta' && Object.assign(p, { chiusa, apertura, conto }));
+          controlla(s, `${livello} anta ${chiusa} ${apertura} ${conto}`);
+        }
         for (const oggetto of [null, ...Object.keys(Logica.OGGETTI)]) for (const fase of ['pronti', 'gioco', 'colpito', 'ripulito', 'finita', 'vittoria']) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco';
           if (oggetto) { Logica.raccogli(s, oggetto); Logica.lasciaOggetto(s, oggetto, 300, 100); }
-          Logica.passo(s, { dir: 1, fuoco: true, difesa: true }, Logica.PASSO); s.fase = fase; aperti = 0;
-          try { Disegno.scena(c, s, 1, 1); } catch (e) { guai.push(`${livello} ${oggetto} ${fase}: ${e.message}`); }
-          if (aperti || c.globalAlpha !== 1 || c.getLineDash().length) guai.push(`${livello} ${oggetto} ${fase}: tela in disordine`);
+          Logica.passo(s, { dir: 1, fuoco: true, difesa: true }, Logica.PASSO); s.fase = fase;
+          controlla(s, `${livello} ${oggetto} ${fase}`);
         }
       });
       return guai;

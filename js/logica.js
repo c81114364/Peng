@@ -32,6 +32,10 @@
   // Soffio: area rotonda attorno al gatto. Ogni uso nello stesso livello allunga la ricarica di aggravio.
   const SOFFIO = { durata: 1, raggio: 58, centro: 24, spinta: 420, paura: 0.9, ricarica: 10, aggravio: 5, ricaricaMax: 30 };
 
+  // Ante a ribalta dei pensili: chiuse stanno contro il mobile e non fermano niente, aperte sono mensole.
+  // turno = secondi fra un movimento e l'altro, avviso = quanto tremano prima, giro = durata del movimento.
+  const ANTA = { turno: 3.5, avviso: 0.7, giro: 0.22, minimo: 1 };
+
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   const OGGETTI = {
     doppio: { nome: 'Doppio graffio', casella: 'graffio', peso: 14, testo: 'Due graffi insieme sul muro' },
@@ -63,6 +67,7 @@
     { nome: 'Solaio', materiale: 'legno', finale: 'Solaio in ordine!' },
     { nome: 'Giardino', materiale: 'legno', finale: 'Giardino in ordine!' },
     { nome: 'Cortile', materiale: 'stoffa', finale: 'Cortile in ordine!' },
+    { nome: 'Cucina', materiale: 'piastrelle', finale: 'Cucina in ordine!' },
   ];
 
   // Due livelli per stanza. Gomitoli: taglia, x, y, verso.
@@ -70,6 +75,7 @@
   const cartone = (x, y, w) => ({ x, y, w, h: 16, rompibile: true, aspetto: 'cartone' });
   const fioriera = (x, y) => ({ x, y, w: 120, h: 36, rompibile: false, aspetto: 'fioriera' });
   const cesta = (x, y) => ({ x, y, w: 88, h: 46, rompibile: true, aspetto: 'cesta' });
+  const anta = (x, w, aperta) => ({ x, y: 196, w, h: 14, alto: 104, rompibile: false, aspetto: 'anta', chiusa: !aperta, apertura: aperta ? 1 : 0, conto: ANTA.turno });
   const LIVELLI = [
     { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
     { stanza: 0, gomitoli: [['L', 140, 130, 1], ['M', 690, 170, -1]], piattaforme: [] },
@@ -88,6 +94,12 @@
     },
     { stanza: 4, gomitoli: [['L', 160, 110, -1], ['L', 640, 110, 1], ['M', 400, 110, 1]], piattaforme: [cesta(120, 210), fioriera(340, 175), cesta(592, 210)] },
     { stanza: 4, gomitoli: [['XL', 400, 80, 1], ['L', 640, 110, 1]], piattaforme: [fioriera(130, 220), cesta(370, 185), fioriera(570, 220)] },
+    { stanza: 5, gomitoli: [['L', 400, 90, 1], ['M', 60, 130, 1]], piattaforme: [anta(120, 150, true), anta(530, 150, false)] },
+    {
+      stanza: 5,
+      gomitoli: [['XL', 112, 90, 1], ['L', 690, 110, -1]],
+      piattaforme: [anta(48, 130, false), anta(182, 130, true), { x: 344, y: 138, w: 112, h: 60, rompibile: false, aspetto: 'cappa' }, anta(488, 130, true), anta(622, 130, false)],
+    },
   ];
 
   const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 1.6 };
@@ -200,6 +212,7 @@
   function urtaPiattaforme(st, g) {
     const r = g.r, vr = GOMITOLI[g.t].vr;
     for (const p of st.piattaforme) {
+      if (p.chiusa) continue;
       const cx = limita(g.x, p.x, p.x + p.w), cy = limita(g.y, p.y, p.y + p.h);
       const dx = g.x - cx, dy = g.y - cy, d2 = dx * dx + dy * dy;
       if (d2 >= r * r) continue;
@@ -214,6 +227,27 @@
         if (ny < 0 && g.vy > 0) g.vy = -limita(g.vy, VR_MIN, vr);
         else if (ny > 0 && g.vy < 0) g.vy = -g.vy;
       } else if (nx * g.vx < 0) g.vx = -g.vx;
+    }
+  }
+
+  // Un'anta non si muove finché qualcosa la blocca: chiusa, un gomitolo o uno strappo che le passa davanti;
+  // aperta, un artiglio appeso sotto. Così nessuno viene mai spostato di colpo.
+  function bloccata(st, p) {
+    const sotto = p.y + p.h, davanti = (a) => a.x >= p.x && a.x <= p.x + p.w;
+    if (!p.chiusa) return st.graffi.some((a) => a.appeso > 0 && a.y === sotto && davanti(a));
+    return st.graffi.some((a) => a.y < sotto && davanti(a))
+      || st.gomitoli.some((g) => Math.hypot(g.x - limita(g.x, p.x, p.x + p.w), g.y - limita(g.y, p.y, sotto)) < g.r + 1);
+  }
+
+  function muoviAnte(st, dt) {
+    for (const p of st.piattaforme) {
+      if (p.aspetto !== 'anta') continue;
+      p.apertura = limita(p.apertura + (p.chiusa ? -dt : dt) / ANTA.giro, 0, 1);
+      p.conto -= dt;
+      if (p.conto > 0 || bloccata(st, p)) continue;
+      p.chiusa = !p.chiusa;
+      p.conto = Math.max(ANTA.minimo, p.conto + ANTA.turno); // recupera l'attesa: il ritmo resta prevedibile
+      evento(st, 'anta', { chiusa: p.chiusa });
     }
   }
 
@@ -381,7 +415,7 @@
     };
     for (const p of st.piattaforme) {
       const sotto = p.y + p.h;
-      if (a.x < p.x || a.x > p.x + p.w || prima < sotto || a.y > sotto) continue;
+      if (p.chiusa || a.x < p.x || a.x > p.x + p.w || prima < sotto || a.y > sotto) continue;
       if (!p.rompibile) return aggancia(sotto);
       st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
       evento(st, 'rottura', { x: p.x, y: p.y, w: p.w, h: p.h });
@@ -457,8 +491,9 @@
     if (st.attesaSparo > 0 && !bloccato(st.gatto) && spara(st)) st.attesaSparo = 0;
     else if (fuoco) accorcia(st);
 
-    filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     const dtg = dt * ritmo(st);
+    if (dtg > 0) muoviAnte(st, dtg); // il tempo rallentato o fermo vale anche per le ante
+    filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
     for (const g of st.gomitoli) {
       g.paura = Math.max(0, g.paura - dt);
@@ -509,7 +544,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

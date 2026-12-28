@@ -23,7 +23,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, 400, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 20, 35, 31, 38, 37, 46].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 20, 35, 31, 38, 37, 46, 22, 46].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -54,7 +54,7 @@ function controlla(n) {
     L.passo(st, FERMO, L.PASSO);
     for (const g of st.gomitoli) {
       assert.ok(g.x >= g.r - 1e-6 && g.x <= L.CAMPO.w - g.r + 1e-6 && g.y >= g.r - 1e-6 && g.y <= L.CAMPO.pavimento - g.r + 1e-6);
-      for (const p of st.piattaforme) assert.ok(!(g.x > p.x && g.x < p.x + p.w && g.y > p.y && g.y < p.y + p.h));
+      for (const p of st.piattaforme) if (!p.chiusa) assert.ok(!(g.x > p.x && g.x < p.x + p.w && g.y > p.y && g.y < p.y + p.h));
     }
   }
 }
@@ -128,6 +128,46 @@ test('piattaforme: la fissa ferma il colpo, la distruttibile si rompe', () => {
   assert.equal(st.piattaforme.length, 2);
   st.gatto.x = 550; L.passo(st, FUOCO, L.PASSO); avanza(st, 1);
   assert.deepEqual(st.piattaforme.map((p) => p.rompibile), [false]);
+});
+
+// Una sola anta, sopra il gatto, e un gomitolo innocuo in un angolo.
+function conAnta(chiusa) {
+  const st = inGioco(10); st.invulnerabile = true;
+  st.gomitoli = [L.gomitolo('XS', 20, 380, 1)]; st.gomitoli[0].vx = 0;
+  Object.assign(st.piattaforme[0], { x: 325, chiusa, apertura: chiusa ? 0 : 1, conto: L.ANTA.turno }); st.piattaforme.length = 1;
+  return [st, st.piattaforme[0]];
+}
+
+test('ante: ogni turno si aprono o si chiudono; chiuse lasciano passare, aperte fermano', () => {
+  const [st, p] = conAnta(true), cambi = [];
+  for (let i = 0, era = true; i < 15 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); if (p.chiusa !== era) { cambi.push(Math.round(i * L.PASSO * 10) / 10); era = p.chiusa; } }
+  assert.deepEqual(cambi, [3.5, 7, 10.5, 14]);
+  const cima = (chiusa) => { const [s] = conAnta(chiusa); let min = 999; L.passo(s, FUOCO, L.PASSO); for (let i = 0; i < 1 / L.PASSO; i++) { if (s.graffi[0]) min = s.graffi[0].y; L.passo(s, FERMO, L.PASSO); } return min; };
+  assert.ok(cima(true) < 5, 'chiusa: il graffio arriva al soffitto'); assert.ok(cima(false) >= 210, 'aperta: si ferma sotto');
+  // un gomitolo che cade: attraversa l'anta chiusa, rimbalza su quella aperta
+  const caduta = (chiusa) => { const [s, q] = conAnta(chiusa); const g = L.gomitolo('S', 400, 120, 1); g.vx = 0; s.gomitoli.push(g); let giu = 0; for (let i = 0; i < 1 / L.PASSO; i++) { L.passo(s, FERMO, L.PASSO); giu = Math.max(giu, g.y); } return giu + g.r - q.y; };
+  assert.ok(caduta(true) > 100); assert.ok(caduta(false) < 1);
+});
+
+test('ante: quello che passa davanti le blocca, poi riprendono il ritmo', () => {
+  // un gomitolo fermo davanti
+  let [st, p] = conAnta(true); const g = L.gomitolo('M', 400, 200, 1); st.gomitoli.push(g);
+  const tieni = (s) => { for (let i = 0; i < s / L.PASSO; i++) { g.x = 400; g.y = 200; g.vx = g.vy = 0; L.passo(st, FERMO, L.PASSO); } };
+  tieni(4.5); assert.equal(p.chiusa, true, 'non si apre dentro il gomitolo');
+  st.gomitoli.pop(); avanza(st, 0.05); assert.equal(p.chiusa, false);
+  avanza(st, 2.3); assert.equal(p.chiusa, false); avanza(st, 0.3); assert.equal(p.chiusa, true, 'il ritmo torna quello di prima');
+  // l'artiglio al soffitto la tiene chiusa, quello appeso sotto la tiene aperta
+  for (const chiusa of [true, false]) {
+    [st, p] = conAnta(chiusa); L.raccogli(st, 'artiglio'); avanza(st, 2.5); L.passo(st, FUOCO, L.PASSO);
+    avanza(st, 2.5); assert.equal(st.graffi.length, 1); assert.equal(p.chiusa, chiusa);
+    avanza(st, 1.4); assert.equal(st.graffi.length, 0); assert.equal(p.chiusa, !chiusa);
+  }
+});
+
+test('ante: focus le ferma, erba gatta le rallenta', () => {
+  const [st, p] = conAnta(true);
+  L.raccogli(st, 'focus'); avanza(st, 3.9); assert.equal(p.conto, L.ANTA.turno);
+  L.raccogli(st, 'erba'); avanza(st, 2.5); assert.ok(Math.abs(p.conto - (L.ANTA.turno - 1)) < 0.02, String(p.conto));
 });
 
 test('le caselle si sovrascrivono, ognuna per conto suo', () => {

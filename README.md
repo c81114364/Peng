@@ -22,7 +22,8 @@ I miglioramenti scelti a fine livello restano fino a fine partita.
 
 ## Livelli
 
-Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile. Il secondo è a un'altra ora del giorno.
+Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina. Il secondo è a un'altra ora del giorno.
+In cucina i pensili hanno ante a ribalta: chiuse lasciano passare graffi e gomitoli, aperte li fermano. Tremano prima di muoversi e restano dove sono finché qualcosa le blocca (tempi in `ANTA`, dentro `js/logica.js`).
 Per aggiungerne uno basta una riga in `LIVELLI`, dentro `js/logica.js`; un ambiente nuovo va anche disegnato in `js/disegno.js`.
 
 ## File
