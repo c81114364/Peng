@@ -23,7 +23,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, 400, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 20, 35, 31, 38, 37, 46, 22, 46].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 20, 35, 31, 38, 37, 46, 22, 46, 22, 46].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -168,6 +168,39 @@ test('ante: focus le ferma, erba gatta le rallenta', () => {
   const [st, p] = conAnta(true);
   L.raccogli(st, 'focus'); avanza(st, 3.9); assert.equal(p.conto, L.ANTA.turno);
   L.raccogli(st, 'erba'); avanza(st, 2.5); assert.ok(Math.abs(p.conto - (L.ANTA.turno - 1)) < 0.02, String(p.conto));
+});
+
+// Primo livello della lavanderia, con un gomitolo solo che passa davanti all'oblò di sinistra.
+function conOblo(t = 'M') {
+  const st = inGioco(12); st.invulnerabile = true;
+  const g = L.gomitolo(t, st.oblo[0].x - 40, st.oblo[0].y - 10, 1); g.vy = -60; st.gomitoli = [g];
+  return [st, g];
+}
+
+test('lavatrici: chi entra in un oblò esce dall’altro, con lo stesso verso e un saltello', () => {
+  for (const t of L.TAGLIE) {
+    const [st, g] = conOblo(t); let s = 0;
+    while (!st.bucato.length && s < 1) { L.passo(st, FERMO, L.PASSO); s += L.PASSO; }
+    assert.equal(st.bucato.length, 1, t); assert.equal(st.gomitoli.length, 0); assert.equal(st.fase, 'gioco', 'il livello non finisce con un gomitolo nel tubo');
+    let viaggio = 0; while (st.bucato.length) { L.passo(st, FERMO, L.PASSO); viaggio += L.PASSO; }
+    assert.ok(Math.abs(viaggio - L.LAVATRICE.viaggio) < 0.02); assert.equal(st.gomitoli[0], g);
+    assert.equal(g.x, st.oblo[1].x); assert.equal(g.vx, 105); assert.ok(g.vy < -200);
+    avanza(st, 0.7); assert.equal(st.bucato.length, 0, 'non viene ripreso mentre si allontana'); assert.ok(g.x > st.oblo[1].x + 60);
+  }
+});
+
+test('lavatrici: nel tubo nessuno lo tocca; focus lo ferma, erba gatta lo rallenta', () => {
+  const [st] = conOblo(); while (!st.bucato.length) L.passo(st, FERMO, L.PASSO);
+  st.gatto.x = st.oblo[0].x; const colpi = st.colpi, b = st.bucato[0];
+  L.passo(st, FUOCO, L.PASSO); avanza(st, 0.9); assert.equal(st.colpi, colpi);
+  L.raccogli(st, 'focus'); const c = b.conto; avanza(st, 3); assert.equal(b.conto, c);
+  L.raccogli(st, 'erba'); avanza(st, 1); assert.ok(Math.abs(c - b.conto - 0.4) < 0.02);
+});
+
+test('lavatrici: due gomitoli appena divisi davanti a un oblò non vengono ripresi subito', () => {
+  const [st, g] = conOblo(); g.x = st.oblo[0].x; g.y = st.oblo[0].y; g.libero = false;
+  L.scoppia(st, g); avanza(st, 0.5);
+  assert.equal(st.gomitoli.length, 2); assert.equal(st.bucato.length, 0);
 });
 
 test('le caselle si sovrascrivono, ognuna per conto suo', () => {

@@ -138,18 +138,23 @@
       const x = e.tipo === 'rottura' ? e.x + e.w * i / n : e.x - 18 + 36 * i / n, y = e.tipo === 'rottura' ? e.y + 8 : L.CAMPO.pavimento - 18;
       fili.push({ x, y, vx: (Math.random() - 0.5) * 200, vy: -60 - Math.random() * 130, r: Math.random() * 6, vr: 8 - Math.random() * 16, l: 7 + Math.random() * 6, vita: 0.9, col: '#dfb47a', carta: true });
     }
+    if (e.tipo === 'risucchio' || e.tipo === 'sputo') for (let i = 0, n = calmo ? 3 : 10; i < n; i++) {
+      const a = Math.random() * 6.28, v = 30 + Math.random() * 90;
+      fili.push({ x: e.x + Math.cos(a) * 26, y: e.y + Math.sin(a) * 26, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, r: 0, vr: 0, l: 3 + Math.random() * 5, vita: 0.5 + Math.random() * 0.4, bolla: true });
+    }
     if (e.tipo === 'raccolto') scrivi(e.x, L.OGGETTI[e.oggetto].nome);
     if (e.tipo === 'scatolaRotta') scrivi(e.x, 'La scatola è andata!');
   }
   function muoviEffetti(dt) {
-    for (const f of fili) { f.vita -= dt; f.vy += 420 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; }
+    for (const f of fili) { f.vita -= dt; f.vy += (f.bolla ? -40 : 420) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; }
     for (const s of scritte) { s.vita -= dt; s.y -= 26 * dt; }
     fili = fili.filter((f) => f.vita > 0); scritte = scritte.filter((s) => s.vita > 0);
   }
   function disegnaEffetti(k) {
     for (const f of fili) {
       k.save(); k.globalAlpha = Math.min(1, f.vita * 2.5); k.translate(f.x, f.y); k.rotate(f.r);
-      if (f.carta) { k.fillStyle = D.NERO; k.fillRect(-f.l / 2 - 1, -4, f.l + 2, 8); k.fillStyle = f.col; k.fillRect(-f.l / 2, -3, f.l, 6); }
+      if (f.bolla) { k.fillStyle = 'rgba(225,246,250,.45)'; k.strokeStyle = '#f2fbfc'; k.lineWidth = 1.4; k.beginPath(); k.arc(0, 0, f.l, 0, 6.29); k.fill(); k.stroke(); }
+      else if (f.carta) { k.fillStyle = D.NERO; k.fillRect(-f.l / 2 - 1, -4, f.l + 2, 8); k.fillStyle = f.col; k.fillRect(-f.l / 2, -3, f.l, 6); }
       else { const g = () => { k.moveTo(-f.l, 0); k.bezierCurveTo(-f.l * 0.3, -f.l, f.l * 0.3, f.l, f.l, 0); }; D.tratto(k, D.NERO, 4, g); D.tratto(k, f.col, 2.4, g); }
       k.restore();
     }

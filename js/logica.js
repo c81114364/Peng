@@ -36,6 +36,10 @@
   // turno = secondi fra un movimento e l'altro, avviso = quanto tremano prima, giro = durata del movimento.
   const ANTA = { turno: 3.5, avviso: 0.7, giro: 0.22, minimo: 1 };
 
+  // Lavatrici collegate: il gomitolo che entra con il centro nella bocca di un oblò esce dall'altro.
+  // aspira e sputa sono la prima e l'ultima parte del viaggio, quando si vede entrare e uscire.
+  const LAVATRICE = { bocca: 30, viaggio: 1.6, aspira: 0.25, sputa: 0.3 };
+
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   const OGGETTI = {
     doppio: { nome: 'Doppio graffio', casella: 'graffio', peso: 14, testo: 'Due graffi insieme sul muro' },
@@ -68,6 +72,7 @@
     { nome: 'Giardino', materiale: 'legno', finale: 'Giardino in ordine!' },
     { nome: 'Cortile', materiale: 'stoffa', finale: 'Cortile in ordine!' },
     { nome: 'Cucina', materiale: 'piastrelle', finale: 'Cucina in ordine!' },
+    { nome: 'Lavanderia', materiale: 'piastrelle', finale: 'Bucato finito!' },
   ];
 
   // Due livelli per stanza. Gomitoli: taglia, x, y, verso.
@@ -100,6 +105,9 @@
       gomitoli: [['XL', 112, 90, 1], ['L', 690, 110, -1]],
       piattaforme: [anta(48, 130, false), anta(182, 130, true), { x: 344, y: 138, w: 112, h: 60, rompibile: false, aspetto: 'cappa' }, anta(488, 130, true), anta(622, 130, false)],
     },
+    // oblo: a due a due, ognuno porta all'altro. A 250 è l'asciugatrice in alto, a 354 la lavatrice a terra.
+    { stanza: 6, gomitoli: [['L', 400, 100, 1], ['M', 300, 130, -1]], piattaforme: [], oblo: [[150, 250], [650, 250]] },
+    { stanza: 6, gomitoli: [['XL', 300, 90, -1], ['L', 700, 110, -1]], piattaforme: [{ x: 250, y: 214, w: 140, h: 16, rompibile: false, aspetto: 'asse' }, cartone(440, 214, 110)], oblo: [[110, 354], [670, 250]] },
   ];
 
   const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 1.6 };
@@ -107,7 +115,7 @@
 
   let contatore = 0;
   function gomitolo(t, x, y, verso, vy) {
-    return { id: ++contatore, t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0 };
+    return { id: ++contatore, t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false };
   }
 
   function nuovaPartita(caso) {
@@ -118,6 +126,7 @@
       caselle: { graffio: null, difesa: null, tempo: null },
       scatola: false,              // addosso o no: si vede dal gatto, non dalle caselle
       vuoti: 0, vitaCaduta: false, invulnerabile: false,
+      mondo: 0,                    // orologio dei gomitoli e delle stanze: rallenta con l'erba gatta, si ferma con il focus
       tempoTotale: 0, lanci: 0, colpi: 0, morti: 0,
       eventi: [],
     };
@@ -131,6 +140,8 @@
     st.livello = n;
     st.gomitoli = l.gomitoli.map(([t, x, y, v]) => gomitolo(t, x, y, v));
     st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
+    st.oblo = (l.oblo || []).map(([x, y]) => ({ x, y }));
+    st.bucato = [];                // gomitoli in viaggio fra due oblò: nessuno li può toccare
     st.graffi = [];
     st.segni = [];                 // graffi finiti: restano sul muro, solo per bellezza
     st.oggetti = [];
@@ -206,7 +217,7 @@
       }
     }
     evento(st, 'scoppio', { x: g.x, y: g.y, t: g.t });
-    if (st.gomitoli.length) forseOggetto(st, g.x, g.y);
+    if (st.gomitoli.length || st.bucato.length) forseOggetto(st, g.x, g.y);
   }
 
   function urtaPiattaforme(st, g) {
@@ -264,6 +275,29 @@
     if (g.y < r) { g.y = r; g.vy = Math.abs(g.vy); }
     // Sul pavimento l'altezza del rimbalzo dipende solo dalla taglia.
     if (g.y > CAMPO.pavimento - r) { g.y = CAMPO.pavimento - r; g.vy = -vr; }
+  }
+
+  // Chi nasce o esce dentro un oblò diventa libero, cioè può essere aspirato, solo dopo essersi allontanato.
+  function aspirato(st, g) {
+    const da = st.oblo.findIndex((o) => Math.hypot(g.x - o.x, g.y - o.y) < LAVATRICE.bocca);
+    if (da < 0) { g.libero = true; return false; }
+    if (!g.libero) return false;
+    g.libero = false;
+    st.bucato.push({ g, da, a: da ^ 1, conto: LAVATRICE.viaggio });
+    evento(st, 'risucchio', { x: g.x, y: g.y, t: g.t });
+    return true;
+  }
+
+  function muoviBucato(st, dt) {
+    st.bucato = st.bucato.filter((b) => {
+      if ((b.conto -= dt) > 0) return true;
+      const g = b.g, o = st.oblo[b.a];
+      // Esce sempre allo stesso modo: verso di prima e un saltello, come i gomitoli appena divisi.
+      g.x = limita(o.x, g.r, CAMPO.w - g.r); g.y = o.y; g.vy = -SPINTA; g.paura = g.scampo = 0;
+      st.gomitoli.push(g);
+      evento(st, 'sputo', { x: o.x, y: o.y, t: g.t });
+      return false;
+    });
   }
 
   function toccaGatto(st, g) {
@@ -492,9 +526,11 @@
     else if (fuoco) accorcia(st);
 
     const dtg = dt * ritmo(st);
+    st.mondo += dtg;
     if (dtg > 0) muoviAnte(st, dtg); // il tempo rallentato o fermo vale anche per le ante
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
+    if (dtg > 0 && st.oblo.length) { muoviBucato(st, dtg); st.gomitoli = st.gomitoli.filter((g) => !aspirato(st, g)); }
     for (const g of st.gomitoli) {
       g.paura = Math.max(0, g.paura - dt);
       g.scampo = Math.max(0, g.scampo - (dtg > 0 ? dtg : dt * PANCIA.scampo / PANCIA.scampoFermo));
@@ -513,7 +549,7 @@
     }
     muoviOggetti(st, dt);
 
-    if (!st.gomitoli.length) {
+    if (!st.gomitoli.length && !st.bucato.length) {
       if (bloccato(st.gatto)) rialza(st);
       filtraGraffi(st, () => false);
       evento(st, 'ripulito');
@@ -544,7 +580,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, LAVATRICE, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

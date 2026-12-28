@@ -167,6 +167,11 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.piattaforme.forEach((p) => p.aspetto === 'anta' && Object.assign(p, { chiusa, apertura, conto }));
           controlla(s, `${livello} anta ${chiusa} ${apertura} ${conto}`);
         }
+        for (const da of l.oblo ? l.oblo.keys() : []) for (const t of Logica.TAGLIE) for (const conto of [1.6, 1.4, 1, 0.5, 0.2, 0.01]) {
+          const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello);
+          s.bucato = [{ g: Logica.gomitolo(t, l.oblo[da][0] + 20, l.oblo[da][1], 1), da, a: da ^ 1, conto }];
+          controlla(s, `${livello} oblò ${da} ${t} ${conto}`);
+        }
         for (const oggetto of [null, ...Object.keys(Logica.OGGETTI)]) for (const fase of ['pronti', 'gioco', 'colpito', 'ripulito', 'finita', 'vittoria']) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco';
           if (oggetto) { Logica.raccogli(s, oggetto); Logica.lasciaOggetto(s, oggetto, 300, 100); }
