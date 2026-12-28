@@ -24,12 +24,26 @@ I miglioramenti scelti a fine livello restano fino a fine partita.
 ## Livelli
 
 Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
-Alcuni livelli tengono chiusi o guidano i gomitoli: una cassa nel 7, due file di vasi a zigzag nel 10, tante XS sopra una fila di assicelle nel 14, due strisce di carta igienica nel 16, due quadri nel 17. Cassa e quadri sono fatti di pezzi piccoli, tutti da un colpo: si rompe solo quello che il graffio tocca (`riquadro`); della carta ogni graffio stacca lo strappo più basso (`rotolo`).
+Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
+
+- 5: tre scatoloni senza coperchio (`aperto`); dopo una ventina di secondi i gomitoli scavalcano da soli
+- 6: canna fumaria a piani sfalsati, le XS scendono una alla volta (`canna`)
+- 7 e 17: una cassa e due quadri chiusi su tutti i lati (`riquadro`)
+- 8: graticcio a celle (`graticcio`)
+- 9: due ceste in contrappeso sulla stessa corda (`cesta`, `CARRUCOLA`)
+- 10: due file di vasi a zigzag
+- 11: pavimento di ante con due varchi che scorrono (`ventaglio`)
+- 12: XL sopra una fila di piatti e ante
+- 13: gomitoli chiusi, l'uscita è la lavatrice
+- 14: tante XS sopra una fila di assicelle
+- 16: due strisce di carta igienica
+
+Tutto quello che chiude, tranne i vasi, è fatto di pezzi piccoli da un colpo: si rompe solo quello che il graffio tocca (`pezzi`). Un gomitolo passa solo da un buco più largo di lui. Della carta ogni graffio stacca lo strappo più basso (`rotolo`).
 In cucina i pensili hanno ante a ribalta: chiuse lasciano passare graffi e gomitoli, aperte li fermano. Tremano prima di muoversi e restano dove sono finché qualcosa le blocca (tempi in `ANTA`, dentro `js/logica.js`).
 In lavanderia due lavatrici sono collegate da un tubo: il gomitolo che entra in un oblò esce dall'altro dopo 1,6 secondi, e intanto l'oblò d'uscita è acceso. Ne passa uno alla volta, poi restano chiuse altri 3 secondi: l'anello che si riempie dice quanto manca (`LAVATRICE`).
 In bagno, sulle pozze, il gatto si ferma e si gira scivolando per circa 45 pixel; all'asciutto torna ad avere presa (`POZZA`).
 In camera, sui letti a molle, i gomitoli rimbalzano al doppio dell'altezza, sempre un po' sotto il soffitto (`LETTO`). Il gatto ci cammina sopra normalmente. Rotta una mensola con il cuscino, il cuscino cade: a terra, colpito al volo o addosso al gatto si rompe e ne escono due XS (`CUSCINO`).
-Le piattaforme con una crepa si possono rompere: cartone, assicelle, carta, mensole con il cuscino, pezzi di cassa e di quadro con un graffio; fioriere, vasi, cassetta, ceste e portasciugamani con due (`colpi`).
+Le piattaforme con una crepa si possono rompere: tutte con un graffio, tranne fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`).
 Per aggiungerne uno basta una riga in `LIVELLI`, dentro `js/logica.js`; un ambiente nuovo va anche disegnato in `js/disegno.js`.
 
 ## File
