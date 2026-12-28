@@ -40,6 +40,10 @@
   // aspira e sputa sono la prima e l'ultima parte del viaggio, quando si vede entrare e uscire.
   const LAVATRICE = { bocca: 30, viaggio: 1.6, aspira: 0.25, sputa: 0.3 };
 
+  // Pozze: secondi per fermarsi e per partire da piena velocità. Fermarsi o girarsi scivola, partire quasi no:
+  // un tocco breve sposta di poco e si riesce sempre a schivare.
+  const POZZA = { ferma: 0.45, parte: 0.18 };
+
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   const OGGETTI = {
     doppio: { nome: 'Doppio graffio', casella: 'graffio', peso: 14, testo: 'Due graffi insieme sul muro' },
@@ -73,6 +77,7 @@
     { nome: 'Cortile', materiale: 'stoffa', finale: 'Cortile in ordine!' },
     { nome: 'Cucina', materiale: 'piastrelle', finale: 'Cucina in ordine!' },
     { nome: 'Lavanderia', materiale: 'piastrelle', finale: 'Bucato finito!' },
+    { nome: 'Bagno', materiale: 'piastrelle', finale: 'Bagno in ordine!' },
   ];
 
   // Due livelli per stanza. Gomitoli: taglia, x, y, verso.
@@ -80,6 +85,7 @@
   const cartone = (x, y, w) => ({ x, y, w, h: 16, rompibile: true, aspetto: 'cartone' });
   const fioriera = (x, y) => ({ x, y, w: 120, h: 36, rompibile: false, aspetto: 'fioriera' });
   const cesta = (x, y) => ({ x, y, w: 88, h: 46, rompibile: true, aspetto: 'cesta' });
+  const telo = (x, y) => ({ x, y, w: 96, h: 44, rompibile: true, aspetto: 'telo' });
   const anta = (x, w, aperta) => ({ x, y: 196, w, h: 14, alto: 104, rompibile: false, aspetto: 'anta', chiusa: !aperta, apertura: aperta ? 1 : 0, conto: ANTA.turno });
   const LIVELLI = [
     { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
@@ -108,6 +114,14 @@
     // oblo: a due a due, ognuno porta all'altro. A 250 è l'asciugatrice in alto, a 354 la lavatrice a terra.
     { stanza: 6, gomitoli: [['L', 400, 100, 1], ['M', 300, 130, -1]], piattaforme: [], oblo: [[150, 250], [650, 250]] },
     { stanza: 6, gomitoli: [['XL', 300, 90, -1], ['L', 700, 110, -1]], piattaforme: [{ x: 250, y: 214, w: 140, h: 16, rompibile: false, aspetto: 'asse' }, cartone(440, 214, 110)], oblo: [[110, 354], [670, 250]] },
+    // pozze: inizio e larghezza
+    { stanza: 7, gomitoli: [['M', 150, 120, 1], ['M', 440, 90, -1], ['M', 680, 130, -1]], piattaforme: [], pozze: [[190, 130], [500, 130]] },
+    {
+      stanza: 7,
+      gomitoli: [['L', 150, 100, 1], ['L', 650, 100, -1], ['M', 400, 80, 1]],
+      piattaforme: [telo(150, 190), { x: 330, y: 206, w: 140, h: 14, rompibile: false, aspetto: 'vetro' }, telo(554, 190)],
+      pozze: [[80, 130], [440, 130], [630, 110]],
+    },
   ];
 
   const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 1.6 };
@@ -141,6 +155,7 @@
     st.gomitoli = l.gomitoli.map(([t, x, y, v]) => gomitolo(t, x, y, v));
     st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
     st.oblo = (l.oblo || []).map(([x, y]) => ({ x, y }));
+    st.pozze = (l.pozze || []).map(([x, w]) => ({ x, w }));
     st.bucato = [];                // gomitoli in viaggio fra due oblò: nessuno li può toccare
     st.graffi = [];
     st.segni = [];                 // graffi finiti: restano sul muro, solo per bellezza
@@ -148,7 +163,7 @@
     // Di livello in livello passa solo la Difesa, la mossa speciale: il resto si ritrova giocando.
     st.caselle.graffio = null; st.caselle.tempo = null; st.scatola = false;
     st.tempoResto = 0; st.tempoPieno = 1;
-    st.gatto = { x: CAMPO.w / 2, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
+    st.gatto = { x: CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
     st.attesaSparo = 0;
     fase(st, 'pronti');
   }
@@ -262,6 +277,8 @@
     }
   }
 
+  const pozza = (st, x) => st.pozze.find((p) => x >= p.x && x <= p.x + p.w);
+
   function muoviGomitolo(st, g, dt) {
     const r = g.r, vr = GOMITOLI[g.t].vr;
     g.x += g.vx * dt;
@@ -274,7 +291,10 @@
     if (g.x > CAMPO.w - r) { g.x = CAMPO.w - r; g.vx = -Math.abs(g.vx); }
     if (g.y < r) { g.y = r; g.vy = Math.abs(g.vy); }
     // Sul pavimento l'altezza del rimbalzo dipende solo dalla taglia.
-    if (g.y > CAMPO.pavimento - r) { g.y = CAMPO.pavimento - r; g.vy = -vr; }
+    if (g.y > CAMPO.pavimento - r) {
+      g.y = CAMPO.pavimento - r; g.vy = -vr;
+      if (pozza(st, g.x)) evento(st, 'schizzo', { x: g.x, r });
+    }
   }
 
   // Chi nasce o esce dentro un oblò diventa libero, cioè può essere aspirato, solo dopo essersi allontanato.
@@ -342,6 +362,7 @@
     k.ricarica = Math.max(0, k.ricarica - dt);
     if (carica && k.ricarica === 0 && ['pancia', 'soffio'].includes(st.caselle.difesa)) evento(st, 'pronta', { x: k.x });
     if (!bloccato(k)) {
+      k.scivola = false;
       if (comandi.dir) k.dir = comandi.dir;
       if (comandi.difesa) usaDifesa(st);
     }
@@ -352,20 +373,37 @@
       k.scatto = Math.max(0, k.scatto - dt);
       k.x += k.dir * SCATTO.v * dt;
       if (k.scatto === 0) k.protetto = Math.max(k.protetto, 0.08);
-      k.moto = 1;
-    } else {
-      k.moto = comandi.dir ? 1 : 0;
-      k.x += comandi.dir * velocitaGatto(st) * dt;
-      k.passo = k.moto ? k.passo + velocitaGatto(st) * dt * 0.075 : 0;
-    }
+      k.moto = 1; k.vx = k.dir * velocitaGatto(st);
+    } else corri(st, comandi.dir, dt);
     k.x = limita(k.x, GATTO.mezzo + 6, CAMPO.w - GATTO.mezzo - 6);
-    if (k.x === da) { k.moto = 0; k.passo = 0; } // contro la parete è fermo
+    if (k.x === da) { k.moto = 0; k.passo = 0; k.vx = 0; k.scivola = false; } // contro la parete è fermo
+  }
+
+  // All'asciutto il gatto parte e si ferma di colpo. Su una pozza rallenta scivolando, finché non torna all'asciutto.
+  function corri(st, dir, dt) {
+    const k = st.gatto, v = velocitaGatto(st), eraScivolato = k.scivola;
+    if (!pozza(st, k.x)) k.vx = dir * v;
+    else if (k.vx && dir !== Math.sign(k.vx)) {
+      k.vx = Math.sign(k.vx) * Math.max(0, Math.abs(k.vx) - v / POZZA.ferma * dt);
+      k.scivola = k.vx !== 0;
+      if (k.scivola && !eraScivolato && Math.abs(k.vx) > v * 0.6) evento(st, 'scivolata', { x: k.x });
+    } else k.vx = limita(k.vx + dir * v / POZZA.parte * dt, -v, v);
+    k.x += k.vx * dt;
+    k.moto = dir || k.vx ? 1 : 0;
+    // Se scivola senza comandi tiene le zampe ferme; se cerca di girarsi corre a vuoto.
+    k.passo = !k.moto ? 0 : k.scivola && !dir ? k.passo : k.passo + v * dt * (k.scivola ? 0.13 : 0.075);
+  }
+
+  // Dove si fermerebbe lasciando i comandi adesso: serve a chi lo guida verso un punto, come il dito sul telefono.
+  function arresto(st) {
+    const k = st.gatto, p = pozza(st, k.x);
+    return p ? limita(k.x + k.vx * Math.abs(k.vx) * POZZA.ferma / (2 * velocitaGatto(st)), p.x, p.x + p.w) : k.x;
   }
 
   function sdraiato(st, dt) {
     const k = st.gatto, prima = Math.ceil(k.pancia / PANCIA.ritmo);
     k.pancia = Math.max(0, k.pancia - dt);
-    k.moto = 0; k.passo = 0; k.sparo = 0;
+    k.moto = 0; k.passo = 0; k.sparo = 0; k.vx = 0; k.scivola = false;
     if (Math.ceil(k.pancia / PANCIA.ritmo) !== prima) evento(st, 'zampate', { x: k.x });
     if (k.pancia > 0) return;
     for (const d of [-20, 18]) st.segni.push({ id: ++contatore, x: k.x + d, y: CAMPO.pavimento - PANCIA.alto });
@@ -375,7 +413,7 @@
   function soffia(st, dt) {
     const k = st.gatto;
     k.soffio = Math.max(0, k.soffio - dt);
-    k.moto = 0; k.passo = 0; k.sparo = 0;
+    k.moto = 0; k.passo = 0; k.sparo = 0; k.vx = 0; k.scivola = false;
     if (k.soffio === 0) rialza(st);
   }
 
@@ -580,8 +618,8 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, LAVATRICE, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
-    nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, LAVATRICE, POZZA, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
+    nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, arresto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;
   else globale.Logica = Logica;

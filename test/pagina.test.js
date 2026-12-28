@@ -120,6 +120,18 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     }));
   }
 
+  test('tocco su una pozza: il gatto si ferma sotto il dito, senza andare avanti e indietro', () => conPagina({ viewport: { width: 940, height: 412 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
+    await inGioco(p, true);
+    await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, 14); s.fase = 'gioco'; s.gomitoli = [Logica.gomitolo('XS', 780, 380, 1)]; s.gomitoli[0].vx = 0; s.gatto.x = 120; });
+    const cdp = await ctx.newCDPSession(p), box = await p.locator('#campo').boundingBox();
+    for (const x of [250, 290, 215]) { // da lontano, poi due spostamenti corti già sul bagnato
+      await cdp.send('Input.dispatchTouchEvent', { type: x === 250 ? 'touchStart' : 'touchMove', touchPoints: [{ x: box.x + box.width * x / 800, y: box.y + box.height / 2 }] });
+      await p.waitForTimeout(1300);
+      const [min, max] = await p.evaluate(async () => { let a = 1e9, b = -1e9; for (let i = 0; i < 25; i++) { a = Math.min(a, Peng.stato.gatto.x); b = Math.max(b, Peng.stato.gatto.x); await new Promise(requestAnimationFrame); } return [a, b]; });
+      assert.ok(max - min < 1 && Math.abs(min - x) < 7, `dito a ${x}, gatto fra ${min} e ${max}`);
+    }
+  }));
+
   test('ritmo regolare: a 60 Hz sempre due passi per fotogramma, anche con orologi imprecisi', () => conPagina({
     prima: () => { window.requestAnimationFrame = (f) => { window.prossimo = f; return 1; }; },
   }, async (p) => {
@@ -171,6 +183,10 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello);
           s.bucato = [{ g: Logica.gomitolo(t, l.oblo[da][0] + 20, l.oblo[da][1], 1), da, a: da ^ 1, conto }];
           controlla(s, `${livello} oblò ${da} ${t} ${conto}`);
+        }
+        for (const p of l.pozze || []) for (const dir of [-1, 1]) for (const vx of [-150, 150]) for (const scatola of [false, true]) {
+          const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco'; s.scatola = scatola;
+          Object.assign(s.gatto, { x: p[0] + 40, dir, vx, moto: 1, passo: 2, scivola: true }); controlla(s, `${livello} scivola ${dir} ${vx}`);
         }
         for (const oggetto of [null, ...Object.keys(Logica.OGGETTI)]) for (const fase of ['pronti', 'gioco', 'colpito', 'ripulito', 'finita', 'vittoria']) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco';

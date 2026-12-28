@@ -32,6 +32,7 @@
     anta: (e) => { nota(e.chiusa ? 260 : 200, e.chiusa ? 150 : 95, 0.07, 'triangle', 0.13); fruscio(0.05, 1100, 0.22); },
     risucchio: (e) => { const f = ALTEZZA[e.t]; nota(f * 2, f * 0.7, 0.22, 'sine', 0.2); fruscio(0.2, 700, 0.3, 2600); },
     sputo: (e) => { const f = ALTEZZA[e.t]; nota(f * 0.7, f * 2.2, 0.16, 'sine', 0.22); fruscio(0.12, 1500, 0.25, 600); },
+    scivolata: () => { fruscio(0.22, 1500, 0.3, 600); nota(620, 980, 0.12, 'sine', 0.08); },
     accorciato: () => fruscio(0.07, 2200, 0.35, 1200),
     aggancio: () => nota(1200, 700, 0.06, 'square', 0.04),
     scoppio: (e) => { const f = ALTEZZA[e.t]; nota(f * 1.6, f * 0.6, 0.16, 'triangle', 0.24); fruscio(0.12, f * 4, 0.3); },

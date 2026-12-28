@@ -120,7 +120,7 @@
     const s = SINISTRA.some((k) => premuti.has(k)), d = DESTRA.some((k) => premuti.has(k));
     if (s || d) return s && d ? ultimaDir : s ? -1 : 1;
     const b = bersaglio(); if (b === null) return 0;
-    const diff = b - st.gatto.x;
+    const diff = b - L.arresto(st); // sulle pozze frena in anticipo, altrimenti andrebbe avanti e indietro
     return Math.abs(diff) < 4 ? 0 : Math.sign(diff);
   }
 
@@ -142,6 +142,9 @@
       const a = Math.random() * 6.28, v = 30 + Math.random() * 90;
       fili.push({ x: e.x + Math.cos(a) * 26, y: e.y + Math.sin(a) * 26, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, r: 0, vr: 0, l: 3 + Math.random() * 5, vita: 0.5 + Math.random() * 0.4, bolla: true });
     }
+    if (e.tipo === 'schizzo' || e.tipo === 'scivolata') for (let i = 0, n = calmo ? 2 : 7; i < n; i++) {
+      fili.push({ x: e.x + (Math.random() - 0.5) * (e.r || 20), y: 414, vx: (Math.random() - 0.5) * 170, vy: -50 - Math.random() * 110, r: 0, vr: 0, l: 1.6 + Math.random() * 2.2, vita: 0.45 + Math.random() * 0.2, goccia: true });
+    }
     if (e.tipo === 'raccolto') scrivi(e.x, L.OGGETTI[e.oggetto].nome);
     if (e.tipo === 'scatolaRotta') scrivi(e.x, 'La scatola è andata!');
   }
@@ -154,6 +157,7 @@
     for (const f of fili) {
       k.save(); k.globalAlpha = Math.min(1, f.vita * 2.5); k.translate(f.x, f.y); k.rotate(f.r);
       if (f.bolla) { k.fillStyle = 'rgba(225,246,250,.45)'; k.strokeStyle = '#f2fbfc'; k.lineWidth = 1.4; k.beginPath(); k.arc(0, 0, f.l, 0, 6.29); k.fill(); k.stroke(); }
+      else if (f.goccia) { k.fillStyle = '#25567c'; k.beginPath(); k.arc(0, 0, f.l + 1.1, 0, 6.29); k.fill(); k.fillStyle = '#9fdcf0'; k.beginPath(); k.arc(0, 0, f.l, 0, 6.29); k.fill(); }
       else if (f.carta) { k.fillStyle = D.NERO; k.fillRect(-f.l / 2 - 1, -4, f.l + 2, 8); k.fillStyle = f.col; k.fillRect(-f.l / 2, -3, f.l, 6); }
       else { const g = () => { k.moveTo(-f.l, 0); k.bezierCurveTo(-f.l * 0.3, -f.l, f.l * 0.3, f.l, f.l, 0); }; D.tratto(k, D.NERO, 4, g); D.tratto(k, f.col, 2.4, g); }
       k.restore();

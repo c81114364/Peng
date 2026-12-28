@@ -23,7 +23,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, 400, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 20, 35, 31, 38, 37, 46, 22, 46, 22, 46].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 20, 35, 31, 38, 37, 46, 22, 46, 22, 46, 21, 37].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -201,6 +201,45 @@ test('lavatrici: due gomitoli appena divisi davanti a un oblò non vengono ripre
   const [st, g] = conOblo(); g.x = st.oblo[0].x; g.y = st.oblo[0].y; g.libero = false;
   L.scoppia(st, g); avanza(st, 0.5);
   assert.equal(st.gomitoli.length, 2); assert.equal(st.bucato.length, 0);
+});
+
+// Primo livello del bagno, senza pericoli: il gatto parte a sinistra della prima pozza.
+function conPozza(x) {
+  const st = inGioco(14); st.invulnerabile = true;
+  st.gomitoli = [L.gomitolo('XS', 780, 300, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x;
+  return [st, st.gatto, st.pozze[0]];
+}
+const SX = { dir: -1 }, DX = { dir: 1 };
+
+test('pozze: all’asciutto ci si ferma di colpo, sul bagnato si scivola per circa 45 pixel', () => {
+  const [st, k, p] = conPozza(100);
+  avanza(st, 0.2, DX); let da = k.x; avanza(st, 0.5); assert.equal(k.x, da);
+  while (k.x < p.x + 10) L.passo(st, DX, L.PASSO);
+  da = k.x; L.passo(st, FERMO, L.PASSO); assert.ok(k.scivola); assert.equal(k.moto, 1);
+  assert.ok(Math.abs(L.arresto(st) - da - 45) < 2, 'sa dove si fermerà');
+  avanza(st, 0.5); assert.ok(Math.abs(k.x - da - 45) < 2, String(k.x - da)); assert.equal(k.moto, 0); assert.equal(k.scivola, false);
+});
+
+test('pozze: chi si gira scivola ancora un po’, chi parte no, e un tocco breve sposta di poco', () => {
+  let [st, k, p] = conPozza(250); let da = k.x;
+  avanza(st, 0.05, DX); avanza(st, 0.5); assert.ok(k.x - da > 2 && k.x - da < 8, `tocco breve: ${k.x - da}`);
+  [st, k, p] = conPozza(100); while (k.x < p.x + 20) L.passo(st, DX, L.PASSO);
+  da = k.x; avanza(st, 0.2, SX); assert.ok(k.x > da + 25, 'girandosi va ancora avanti'); assert.equal(k.dir, -1);
+  avanza(st, 0.7, SX); assert.ok(k.x < da, 'poi torna indietro');
+  // parte quasi subito: in 0,5 s fa almeno l'80% della strada che farebbe all'asciutto
+  [st, k] = conPozza(195); da = k.x; avanza(st, 0.5, DX); assert.ok(k.x - da > 80, String(k.x - da));
+});
+
+test('pozze: la scivolata finisce sul bordo, e pancia o soffio la fermano', () => {
+  let [st, k, p] = conPozza(100); while (k.x < p.x + p.w - 15) L.passo(st, DX, L.PASSO);
+  avanza(st, 0.6); assert.ok(k.x > p.x + p.w && k.x < p.x + p.w + 3, String(k.x));
+  for (const o of ['pancia', 'soffio']) {
+    [st, k, p] = conPozza(100); L.raccogli(st, o); while (k.x < p.x + 20) L.passo(st, DX, L.PASSO);
+    L.passo(st, { dir: 0, difesa: true }, L.PASSO); const da = k.x; avanza(st, 0.5); assert.equal(k.x, da, o); assert.equal(k.vx, 0);
+  }
+  // dopo lo scatto scivola come dopo una corsa, non a velocità di scatto
+  [st, k, p] = conPozza(110); L.raccogli(st, 'scatto'); L.passo(st, { dir: 1, difesa: true }, L.PASSO); while (k.scatto > 0) L.passo(st, FERMO, L.PASSO);
+  assert.ok(k.x > p.x); const da = k.x; avanza(st, 0.6); assert.ok(k.x - da < 47, String(k.x - da));
 });
 
 test('le caselle si sovrascrivono, ognuna per conto suo', () => {
