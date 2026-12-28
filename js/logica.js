@@ -57,6 +57,10 @@
   // altezza = di quante volte cresce il rimbalzo, dura = secondi in cui il materasso resta schiacciato (solo per il disegno).
   const LETTO = { altezza: 2, soffitto: 6, dura: 0.45 };
 
+  // Aspirapolvere: va avanti e indietro lungo il muro e mangia gli oggetti a terra. Se trova il gatto torna indietro,
+  // quindi stargli davanti protegge un oggetto. bocca = quanto deve essere vicino, gusto = secondi per mandarlo giù.
+  const ASPIRAPOLVERE = { v: 80, r: 24, bocca: 20, gusto: 0.4 };
+
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   // Fa eccezione tempo: focus ed erba gatta si sovrappongono, ognuno con il suo conto alla rovescia.
   const OGGETTI = {
@@ -96,6 +100,7 @@
     { nome: 'Lavanderia', materiale: 'piastrelle', finale: 'Bucato finito!' },
     { nome: 'Bagno', materiale: 'piastrelle', finale: 'Bagno in ordine!' },
     { nome: 'Camera da letto', materiale: 'carta', finale: 'Letto rifatto!' },
+    { nome: 'Corridoio', materiale: 'carta', finale: 'Corridoio in ordine!' },
   ];
 
   // Due livelli per stanza. Gomitoli: taglia, x, y, verso.
@@ -145,6 +150,13 @@
   const anta = (x, w, aperta, conto = ANTA.turno, turni = [ANTA.turno, ANTA.turno]) => ({ x, y: 196, w, h: 14, alto: 104, aspetto: 'anta', chiusa: !aperta, apertura: aperta ? 1 : 0, conto, turni });
   // Tre ante in fila: se ne chiude una alla volta, da sinistra a destra, e il varco sembra scorrere.
   const ventaglio = (x) => conta(3, (i) => anta(x + i * 104, 102, i > 0, (i || 1) * ANTA.varco, [ANTA.varco, 2 * ANTA.varco]));
+  // Tenda a fili di perline: corsie aperte in basso, dove i gomitoli rimbalzano da terra. fili = quanti pezzi ha ogni filo.
+  const tenda = (x, distanza, fili) => fili.flatMap((n, k) => conta(n, (i) => ({ x: x + k * distanza, y: i * 38, w: 12, h: 38, colpi: 1, aspetto: 'perline' })));
+  // Scarpiera: colonne fisse con uno sportellino in fondo a ognuna. Aprirne uno fa uscire solo quello che c'è lì dentro.
+  const scarpiera = (x, y, n, alto) => [
+    { x, y: y - 12, w: n * 50 + 10, h: 12, aspetto: 'montante', dentro: { x, y: y - 12, w: n * 50 + 10, h: alto + 12, s: 10 } }, ...conta(n + 1, (i) => ({ x: x + i * 50, y, w: 10, h: alto, aspetto: 'montante' })),
+    ...conta(n, (i) => ({ x: x + 10 + i * 50, y: y + alto - 14, w: 40, h: 14, colpi: 1, aspetto: 'sportello' })),
+  ];
   const LIVELLI = [
     { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
     { stanza: 0, gomitoli: [['L', 140, 130, 1], ['M', 690, 170, -1]], piattaforme: [] },
@@ -209,6 +221,21 @@
       piattaforme: [cuscino(118, 210), mensola(330, 170, 140), cuscino(578, 210)],
       letti: [[60, 220], [520, 220]],
     },
+    // robot: da dove parte l'aspirapolvere. Due tende di perline aperte sul portoncino: corsie strette piene di S e XS.
+    {
+      stanza: 9, robot: 40,
+      gomitoli: [
+        ...[25, 775, 143, 657, 201, 599].map((x, i) => ['S', x, 70 + (i * 47) % 110, x < 400 ? -1 : 1]),
+        ...[85, 715, 25, 775].flatMap((x, i) => [['XS', x - 8, 60 + i * 20, 1], ['XS', x + 8, 200 - i * 15, -1]]),
+      ],
+      piattaforme: [...tenda(50, 58, [9, 9, 9, 8, 7]), ...tenda(506, 58, [7, 8, 9, 9, 9])],
+    },
+    // Due XS per colonna: ogni sportellino rotto ne fa cadere due proprio lì sotto.
+    {
+      stanza: 9, robot: 760,
+      gomitoli: [...conta(20, (i) => ['XS', 168 + (i % 10) * 50 + (i < 10 ? 0 : 14), 90 + ((i % 10) * 23) % 40 + (i < 10 ? 0 : 60), i % 2 ? 1 : -1]), ['S', 70, 120, 1], ['S', 730, 120, -1]],
+      piattaforme: scarpiera(145, 60, 10, 180),
+    },
   ];
 
   const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 2 };
@@ -245,6 +272,7 @@
     st.oblo = (l.oblo || []).map(([x, y]) => ({ x, y, fermo: 0 }));
     st.pozze = (l.pozze || []).map(([x, w]) => ({ x, w }));
     st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
+    st.robot = l.robot ? { x: l.robot, dir: l.robot < CAMPO.w / 2 ? 1 : -1, base: l.robot, tipo: null, gusto: 0 } : null; // tipo e gusto: l'oggetto che sta mangiando
     st.corda = 0;                  // secondi di corsa delle ceste appese
     st.cuscini = [];               // cuscini che stanno cadendo
     st.bucato = [];                // gomitoli in viaggio fra due oblò: nessuno li può toccare
@@ -689,6 +717,20 @@
     });
   }
 
+  function muoviRobot(st, dt) {
+    const q = st.robot, k = st.gatto, r = ASPIRAPOLVERE.r, d = q.x - k.x;
+    q.gusto = Math.max(0, q.gusto - dt);
+    const verso = Math.abs(d) < r + GATTO.mezzo && Math.sign(d) === -q.dir;
+    if (verso) { q.dir = -q.dir; evento(st, 'urto', { x: q.x }); }
+    q.x += q.dir * ASPIRAPOLVERE.v * dt;
+    if (q.x < r || q.x > CAMPO.w - r) { q.x = limita(q.x, r, CAMPO.w - r); if (Math.abs(d) >= r + GATTO.mezzo) q.dir = -q.dir; } // fra il gatto e la parete aspetta
+    const o = st.oggetti.find((e) => e.terra && Math.abs(e.x - q.x) < ASPIRAPOLVERE.bocca);
+    if (!o) return;
+    st.oggetti.splice(st.oggetti.indexOf(o), 1);
+    q.tipo = o.tipo; q.gusto = ASPIRAPOLVERE.gusto;
+    evento(st, 'mangiato', { x: o.x, oggetto: o.tipo });
+  }
+
   function rompiScatola(st) {
     st.scatola = false;
     evento(st, 'scatolaRotta', { x: st.gatto.x });
@@ -789,6 +831,7 @@
       scoppia(st, g, false);
     }
     muoviOggetti(st, dt);
+    if (st.robot && dtg > 0) muoviRobot(st, dtg);
 
     if (finiti(st)) {
       concludi(st);
@@ -818,7 +861,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ASPIRAPOLVERE, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, effetto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

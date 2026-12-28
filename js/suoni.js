@@ -41,7 +41,9 @@
     crepa: (e) => { if (e.aspetto === 'telo') { [0, 0.05].forEach((r) => fruscio(0.2, 900, 0.5, 2600, r)); return; } fruscio(0.09, e.aspetto === 'fioriera' ? 2600 : 1300, 0.5); nota(e.aspetto === 'fioriera' ? 900 : 330, e.aspetto === 'fioriera' ? 500 : 160, 0.09, 'triangle', 0.16); },
     riaperta: () => { nota(880, 880, 0.07, 'sine', 0.1); fruscio(0.04, 1600, 0.2, undefined, 0.02); },
     piume: () => { fruscio(0.4, 480, 0.6, 180); nota(150, 60, 0.14, 'sine', 0.16); },
-    rottura: (e) => { if (e.aspetto === 'carta' || e.aspetto === 'asciugamano') { fruscio(0.16, e.aspetto === 'carta' ? 2600 : 1200, 0.45, 900); return; } if (e.aspetto === 'piatto') { fruscio(0.1, 4800, 0.4); [2300, 3100, 1850].forEach((f, i) => nota(f, f * 0.94, 0.1, 'triangle', 0.11, i * 0.045)); return; } fruscio(0.25, 900, 0.6); nota(180, 70, 0.2, 'triangle', 0.2); },
+    mangiato: () => { fruscio(0.35, 500, 0.5, 2400); nota(300, 900, 0.2, 'sine', 0.14); nota(520, 390, 0.12, 'triangle', 0.14, 0.26); },
+    urto: () => { nota(880, 880, 0.05, 'square', 0.03); nota(660, 660, 0.07, 'square', 0.03, 0.07); },
+    rottura: (e) => { if (e.aspetto === 'perline') { [2600, 3300, 2100, 2900, 1800].forEach((f, i) => nota(f, f * 0.97, 0.06, 'triangle', 0.09, i * 0.032)); fruscio(0.08, 4200, 0.2); return; } if (e.aspetto === 'carta' || e.aspetto === 'asciugamano') { fruscio(0.16, e.aspetto === 'carta' ? 2600 : 1200, 0.45, 900); return; } if (e.aspetto === 'piatto') { fruscio(0.1, 4800, 0.4); [2300, 3100, 1850].forEach((f, i) => nota(f, f * 0.94, 0.1, 'triangle', 0.11, i * 0.045)); return; } fruscio(0.25, 900, 0.6); nota(180, 70, 0.2, 'triangle', 0.2); },
     scatolaRotta: () => { fruscio(0.3, 600, 0.7); nota(240, 90, 0.22, 'triangle', 0.2); },
     scatto: () => fruscio(0.18, 1800, 0.35),
     pancia: () => { nota(420, 900, 0.14, 'sawtooth', 0.06); nota(900, 380, 0.22, 'sawtooth', 0.05, 0.13); }, // un miagolio di guerra

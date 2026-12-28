@@ -23,7 +23,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, 400, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 19, 30, 31, 27, 29, 24, 23, 45, 28, 28, 37, 21, 30, 45].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 19, 30, 31, 27, 29, 24, 23, 45, 28, 28, 37, 21, 30, 45, 26, 26].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -397,6 +397,39 @@ test('ceste in contrappeso: un graffio non passa mai attraverso una cesta che gl
     const prima = [...st.piattaforme]; L.passo(st, FUOCO, L.PASSO); avanza(st, 1); const rotti = prima.filter((p) => !st.piattaforme.includes(p));
     assert.equal(rotti.length, 1); assert.ok(rotti[0].w > 20 && rotti[0].x > 100, 'si rompe il fondo');
   }
+});
+
+// Aspirapolvere da solo: gomitolo innocuo in un angolo, gatto dove serve.
+function conRobot(gatto, robot, dir = 1) {
+  const st = inGioco(18); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 790, 380, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = gatto; Object.assign(st.robot, { x: robot, dir }); return st;
+}
+
+test('aspirapolvere: va da parete a parete, e se trova il gatto torna indietro', () => {
+  let st, max = 0; for (const [gatto, robot, dir, muro] of [[700, 120, -1, 24], [60, 680, 1, 776]]) {
+    st = conRobot(gatto, robot, dir); let vicino = 1e9; for (let i = 0; i < 2 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); vicino = Math.min(vicino, Math.abs(st.robot.x - muro)); } assert.ok(vicino < 1, String(vicino)); assert.equal(st.robot.dir, -dir);
+  }
+  st = conRobot(400, 200); for (let i = 0; i < 4 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); max = Math.max(max, st.robot.x); } assert.ok(max > 360 && max < 366, String(max)); assert.equal(st.robot.dir, -1);
+  st = conRobot(60, 30); for (let i = 0; i < 3 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); assert.ok(st.robot.x >= 24 && st.robot.x <= 60); } // stretto fra il gatto e la parete
+});
+
+test('aspirapolvere: mangia solo gli oggetti a terra, e il gatto li protegge standogli davanti', () => {
+  let st = conRobot(700, 100); L.lasciaOggetto(st, 'scatola', 200, 397); L.lasciaOggetto(st, 'focus', 260, 40); st.eventi = []; avanza(st, 1.2);
+  assert.deepEqual(st.oggetti.map((o) => o.tipo), ['focus'], 'quello in aria resta'); assert.deepEqual(st.eventi.filter((e) => e.tipo === 'mangiato').map((e) => e.oggetto), ['scatola']); assert.equal(st.scatola, false); assert.equal(st.robot.tipo, 'scatola'); assert.ok(st.robot.gusto > 0);
+  st = conRobot(300, 100); L.lasciaOggetto(st, 'vita', 340, 397); avanza(st, 5); assert.equal(st.oggetti.length, 1); assert.equal(st.robot.dir, -1);
+});
+
+test('aspirapolvere: fermo con il focus, lento con l’erba gatta, spento a livello finito', () => {
+  for (const [oggetto, strada] of [[null, 80], ['erba', 32], ['focus', 0]]) { const st = conRobot(700, 100); if (oggetto) L.raccogli(st, oggetto); avanza(st, 1); assert.ok(Math.abs(st.robot.x - 100 - strada) < 1, `${oggetto} ${st.robot.x}`); }
+  const st = conRobot(700, 100); L.lasciaOggetto(st, 'vita', 150, 397); st.gomitoli = []; L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'ripulito'); const x = st.robot.x; avanza(st, 1.8); assert.equal(st.robot.x, x); assert.equal(st.oggetti.length, 1);
+  L.caricaLivello(st, 0); assert.equal(st.robot, null); avanza(st, 2); // negli altri livelli non c'è
+});
+
+test('corridoio: da fermo c’è tempo, ogni graffio accorcia un filo, ogni sportello libera solo la sua colonna', () => {
+  for (const n of [18, 19]) { const st = inGioco(n); st.vuoti = -1e9; avanza(st, 3.5); assert.equal(st.fase, 'gioco', `livello ${n + 1}`); }
+  let st = inGioco(18); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 790, 380, 1)]; st.gomitoli[0].vx = 0; const filo = () => st.piattaforme.filter((p) => p.x === 108).length; st.gatto.x = 114;
+  for (const resta of [8, 7]) { L.passo(st, { dir: 0, fuoco: true }, L.PASSO); avanza(st, 0.6); assert.equal(filo(), resta); } assert.equal(st.piattaforme.length, 82);
+  st = inGioco(19); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = st.gomitoli.filter((g) => g.t === 'XS'); st.gatto.x = 375; L.passo(st, { dir: 0, fuoco: true }, L.PASSO); st.graffi[0].x = 375; avanza(st, 0.6); st.gatto.x = 60; avanza(st, 6);
+  assert.equal(st.piattaforme.filter((p) => p.aspetto === 'sportello').length, 9); assert.equal(st.gomitoli.filter((g) => g.y > 260).length, 2); assert.equal(st.gomitoli.filter((g) => g.y < 240).length, 18);
 });
 
 test('passo lento: 40% della corsa, anche in festa; sulle pozze ci arriva scivolando', () => {

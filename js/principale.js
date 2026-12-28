@@ -111,7 +111,7 @@
   /* ---------- effetti visivi ---------- */
   let fili = [], scritte = [];
   // colori dei pezzi che volano; con il 2 quelli del secondo colpo, se sono diversi
-  const COCCI = { cartone: ['#ecc795'], scatolone: ['#ecc795', '#c79a62'], mattone: ['#eeaa93', '#c67e68', '#fbcfbd'], graticcio: ['#efe5cc', '#c3b595'], vimini: ['#edc688', '#c29354'], piatto: ['#ffffff', '#cdd6d6', '#5f8fb8'], asciugamano: ['#f4a68f', '#f5e6c8', '#a3d8d2'], fioriera: ['#fbc9b0', '#eba383', '#5f9450'], telo: ['#f4a68f', '#fdcbb9', '#fff1dc'], telo2: ['#c3cbc6', '#8e9a96'], cuscino: ['#e8bb82', '#f8dcab'], piume: ['#f3ead9', '#7fa3bd'], vaso: ['#fbc9b0', '#eba383', '#5f9450'], assicella: ['#ecc795', '#c79a62'], cassa: ['#e8bb82', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa'], carta: ['#f7f4ec', '#dfe3e0'] };
+  const COCCI = { cartone: ['#ecc795'], scatolone: ['#ecc795', '#c79a62'], mattone: ['#eeaa93', '#c67e68', '#fbcfbd'], graticcio: ['#efe5cc', '#c3b595'], vimini: ['#edc688', '#c29354'], piatto: ['#ffffff', '#cdd6d6', '#5f8fb8'], asciugamano: ['#f4a68f', '#f5e6c8', '#a3d8d2'], fioriera: ['#fbc9b0', '#eba383', '#5f9450'], telo: ['#f4a68f', '#fdcbb9', '#fff1dc'], telo2: ['#c3cbc6', '#8e9a96'], cuscino: ['#e8bb82', '#f8dcab'], piume: ['#f3ead9', '#7fa3bd'], vaso: ['#fbc9b0', '#eba383', '#5f9450'], assicella: ['#ecc795', '#c79a62'], cassa: ['#e8bb82', '#bd8a50'], perline: ['#fff1d6', '#c6ebe3', '#f7e2a0'], sportello: ['#ecc795', '#c79a62'], quadro: ['#eecb6c', '#fdeaaa'], carta: ['#f7f4ec', '#dfe3e0'] };
   // Una scritta nuova prende il posto di quelle vicine, così non si accavallano.
   function scrivi(x, testo) { scritte = scritte.filter((s) => Math.abs(s.x - x) > 200); scritte.push({ x, y: 330, testo, vita: 1.3 }); }
   function reagisci(e) {
@@ -136,6 +136,7 @@
     if (e.tipo === 'schizzo' || e.tipo === 'scivolata') for (let i = 0, n = calmo ? 2 : 7; i < n; i++) {
       fili.push({ x: e.x + (Math.random() - 0.5) * (e.r || 20), y: 414, vx: (Math.random() - 0.5) * 170, vy: -50 - Math.random() * 110, r: 0, vr: 0, l: 1.6 + Math.random() * 2.2, vita: 0.45 + Math.random() * 0.2, goccia: true });
     }
+    if (e.tipo === 'mangiato') scrivi(e.x, 'Aspirato!');
     if (e.tipo === 'raccolto') scrivi(e.x, L.OGGETTI[e.oggetto].nome);
   }
   function muoviEffetti(dt) {
