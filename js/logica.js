@@ -102,12 +102,14 @@
   const cuscino = (x, y) => ({ x, y, w: 104, h: 38, colpi: 1, aspetto: 'cuscino' }); // mensola con un cuscino sopra: si rompe la mensola e lui cade
   const vaso = (x, y) => ({ x, y, w: 62, h: 38, colpi: 2, aspetto: 'vaso' });
   const assicella = (x, y) => ({ x, y, w: 50, h: 12, colpi: 1, aspetto: 'assicella' });
-  // Riquadro chiuso, con un gomitolo dentro: cede solo il lato sotto. s = spessore; dentro = altezza del fondale, solo per il disegno.
-  const riquadro = (aspetto, x, y, w, h, s) => [
-    { x, y, w, h: s, aspetto, parte: 'sopra', dentro: h },
-    { x, y: y + s, w: s, h: h - 2 * s, aspetto, parte: 'lato' }, { x: x + w - s, y: y + s, w: s, h: h - 2 * s, aspetto, parte: 'lato' },
-    { x, y: y + h - s, w, h: s, colpi: 2, aspetto, parte: 'sotto' },
-  ];
+  // Riquadro chiuso con un gomitolo dentro, fatto di pezzi piccoli: ogni graffio rompe solo quello che tocca.
+  // nx e ny = quanti pezzi in largo e in alto; dentro = il fondale, solo per il disegno.
+  const PEZZO = 24;
+  const riquadro = (aspetto, x, y, nx, ny, s = 14) => {
+    const w = nx * PEZZO, h = ny * PEZZO + 2 * s, dentro = { x, y, w, h, s }, p = (a, b, c, d) => ({ x: a, y: b, w: c, h: d, colpi: 1, aspetto, dentro });
+    const file = (n, f) => Array.from({ length: n }, (_, i) => f(i * PEZZO));
+    return [...file(nx, (d) => p(x + d, y, PEZZO, s)), ...file(ny, (d) => p(x, y + s + d, s, PEZZO)), ...file(ny, (d) => p(x + w - s, y + s + d, s, PEZZO)), ...file(nx, (d) => p(x + d, y + h - s, PEZZO, s))];
+  };
   // Carta igienica srotolata dal soffitto fino a due gatti da terra: ogni graffio ne stacca uno strappo.
   const rotolo = (x) => [{ x: x - 8, y: 4, w: 56, h: 36, aspetto: 'rotolo' }, ...Array.from({ length: 7 }, (_, i) => ({ x, y: 40 + i * 37, w: 40, h: 37, colpi: 1, aspetto: 'carta' }))];
   const anta = (x, w, aperta) => ({ x, y: 196, w, h: 14, alto: 104, aspetto: 'anta', chiusa: !aperta, apertura: aperta ? 1 : 0, conto: ANTA.turno });
@@ -118,7 +120,7 @@
     { stanza: 1, gomitoli: [['L', 400, 100, 1], ['M', 130, 120, 1], ['M', 700, 120, -1]], piattaforme: [cartone(110, 250, 120), mensola(330, 190, 140), cartone(570, 250, 120)] },
     { stanza: 2, gomitoli: [['M', 240, 170, -1], ['M', 560, 170, 1], ['S', 90, 240, 1], ['S', 710, 240, -1]], piattaforme: [] },
     { stanza: 2, gomitoli: [['L', 400, 80, -1], ['M', 150, 120, -1], ['M', 650, 120, 1], ['S', 60, 260, 1], ['S', 640, 330, 1]], piattaforme: [mensola(110, 230, 130), cartone(335, 170, 130), mensola(560, 230, 130)] },
-    { stanza: 3, gomitoli: [['XL', 400, 130, 1]], piattaforme: riquadro('cassa', 308, 64, 184, 170, 14) },
+    { stanza: 3, gomitoli: [['XL', 400, 130, 1]], piattaforme: riquadro('cassa', 304, 62, 8, 6) },
     {
       stanza: 3,
       gomitoli: [['XL', 90, 90, 1], ['M', 700, 140, -1]],
@@ -158,7 +160,7 @@
     // Gli M sono chiusi fra due strisce di carta, ma quando sono in basso ci passano sotto. Il gatto parte fuori.
     { stanza: 7, quale: 0, gatto: 90, gomitoli: [['M', 330, 110, 1], ['M', 400, 70, -1], ['M', 470, 130, 1]], piattaforme: [...rotolo(245), ...rotolo(515)], pozze: [[335, 130], [610, 120]] },
     // letti: inizio e larghezza
-    { stanza: 8, gomitoli: [['L', 131, 130, 1], ['L', 669, 130, -1]], piattaforme: [...riquadro('quadro', 52, 76, 158, 152, 13), ...riquadro('quadro', 590, 76, 158, 152, 13)], letti: [[250, 300]] },
+    { stanza: 8, gomitoli: [['L', 130, 150, 1], ['L', 670, 150, -1]], piattaforme: [...riquadro('quadro', 46, 92, 7, 5), ...riquadro('quadro', 586, 92, 7, 5)], letti: [[250, 300]] },
     {
       stanza: 8,
       gomitoli: [['XL', 130, 90, 1], ['M', 400, 90, 1], ['M', 700, 110, -1]],
@@ -172,7 +174,7 @@
 
   let contatore = 0;
   function gomitolo(t, x, y, verso, vy) {
-    return { id: ++contatore, t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false };
+    return { id: ++contatore, t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, bordoSinistro: -1, bordoDestro: -1 };
   }
 
   function nuovaPartita(caso) {
@@ -302,8 +304,13 @@
         // Sopra la piattaforma il gomitolo conserva l'energia che ha.
         if (ny < 0 && g.vy > 0) g.vy = -limita(g.vy, VR_MIN, vr);
         else if (ny > 0 && g.vy < 0) g.vy = -g.vy;
-      } else if (nx * g.vx < 0) g.vx = -g.vx;
+      } else {
+        if (nx * g.vx < 0) g.vx = -g.vx;
+        if (ny < 0) g[nx > 0 ? 'bordoSinistro' : 'bordoDestro'] = st.mondo; // quando ci si è appoggiato
+      }
     }
+    // Appoggiato quasi insieme sui due bordi di un buco più stretto di lui: rimbalza, altrimenti ci resterebbe incastrato.
+    if (g.vy > 0 && st.mondo - Math.min(g.bordoSinistro, g.bordoDestro) < 0.05) g.vy = -limita(g.vy, VR_MIN, vr);
   }
 
   // Un'anta non si muove finché qualcosa la blocca: chiusa, un gomitolo o uno strappo che le passa davanti;

@@ -240,4 +240,24 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     });
     assert.deepEqual(guai, []);
   }));
+
+  test('persa l’ultima vita, dal menu di prova si può ripartire da un livello e morire di nuovo senza bloccare il gioco', () => conPagina({}, async (p) => {
+    await p.click('#bGioca');
+    const muori = () => p.evaluate(() => { const s = Peng.stato; s.fase = 'gioco'; s.gomitoli = [Logica.gomitolo('XS', s.gatto.x, 380, 1)]; });
+    await p.evaluate(() => { Logica.caricaLivello(Peng.stato, 17); Peng.stato.vite = 1; }); await muori();
+    await quando(p, () => Peng.stato.fase === 'colpito'); assert.equal(await p.evaluate(() => Peng.stato.vite), 0);
+    await p.keyboard.press('t'); await quando(p, () => Peng.vista === 'prova'); await p.waitForTimeout(450); await p.click('[data-f="livello"][data-v="17"]');
+    assert.equal(await p.evaluate(() => Peng.stato.vite), 3); await muori(); await quando(p, () => Peng.stato.fase === 'colpito');
+    await quando(p, () => Peng.stato.fase !== 'colpito'); assert.equal(await p.evaluate(() => Peng.stato.vite), 2);
+  }));
+
+  test('un errore in un fotogramma non ferma il gioco', async () => {
+    const ctx = await browser.newContext(), p = await ctx.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message));
+    try {
+      await p.goto(PAGINA); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco');
+      await p.evaluate(() => { const vera = Disegno.scena; Disegno.scena = () => { Disegno.scena = vera; throw new Error('di prova'); }; });
+      await quando(p, () => Disegno.scena.length > 0); const t = await p.evaluate(() => Peng.stato.mondo); await quando(p, (da) => Peng.stato.mondo > da + 0.2, t);
+      assert.deepEqual(errori, ['di prova']);
+    } finally { await ctx.close(); }
+  });
 });

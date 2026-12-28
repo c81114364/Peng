@@ -233,7 +233,7 @@
     chiudi, nuova,
     scegli: (v) => { if (L.scegli(st, v)) chiudi(); },
     cade: (v, b) => { daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
-    livello: (v) => { L.caricaLivello(st, +v); chiudi(); },
+    livello: (v) => { if (st.vite <= 0) st.vite = L.VITE_INIZIALI; L.caricaLivello(st, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
     xl: () => { st.gomitoli.push(L.gomitolo('XL', st.gatto.x > 400 ? 90 : 710, 90, st.gatto.x > 400 ? 1 : -1)); chiudi(); },
     invulnerabile: () => { st.invulnerabile = !st.invulnerabile; riempi(); },
     grado: (v) => { st.gradi[v] = (st.gradi[v] + 1) % (L.GRADO_MAX + 1); riempi(); },
@@ -261,6 +261,7 @@
   /* ---------- ciclo ---------- */
   let prima = 0, resto = 0;
   function giro(ora) {
+    requestAnimationFrame(giro); // per primo: un errore in un fotogramma non deve fermare il gioco
     const dt = Math.min(0.1, (ora - prima) / 1000 || 0); prima = ora;
     if (vista === 'gioco') {
       orologio += dt; resto += dt;
@@ -276,7 +277,6 @@
       if (['scelta', 'finita', 'vittoria'].includes(st.fase)) apri(st.fase);
     }
     if (vista !== 'titolo') { D.scena(c, st, scala, orologio, disegnaEffetti); aggiornaStato(); }
-    requestAnimationFrame(giro);
   }
 
   function avvia(salvato) {
