@@ -46,6 +46,9 @@
   // un tocco breve sposta di poco e si riesce sempre a schivare.
   const POZZA = { ferma: 0.45, parte: 0.18 };
 
+  // Cuscino caduto dalla mensola: dentro ci sono due XS, che escono dovunque si rompa.
+  const CUSCINO = { w: 92, h: 26 };
+
   // Letto a molle: sul materasso i gomitoli rimbalzano molto più in alto, ma sempre un po' sotto il soffitto.
   // altezza = di quante volte cresce il rimbalzo, dura = secondi in cui il materasso resta schiacciato (solo per il disegno).
   const LETTO = { altezza: 2, soffitto: 6, dura: 0.45 };
@@ -96,7 +99,17 @@
   const fioriera = (x, y) => ({ x, y, w: 120, h: 36, colpi: 2, aspetto: 'fioriera' });
   const cesta = (x, y) => ({ x, y, w: 88, h: 46, colpi: 2, aspetto: 'cesta' });
   const telo = (x, y) => ({ x, y, w: 96, h: 44, colpi: 2, resto: { h: 7 }, aspetto: 'telo' });
-  const cuscino = (x, y) => ({ x, y, w: 104, h: 26, colpi: 2, resto: { h: 17 }, aspetto: 'cuscino' });
+  const cuscino = (x, y) => ({ x, y, w: 104, h: 38, colpi: 1, aspetto: 'cuscino' }); // mensola con un cuscino sopra: si rompe la mensola e lui cade
+  const vaso = (x, y) => ({ x, y, w: 62, h: 38, colpi: 2, aspetto: 'vaso' });
+  const assicella = (x, y) => ({ x, y, w: 50, h: 12, colpi: 1, aspetto: 'assicella' });
+  // Riquadro chiuso, con un gomitolo dentro: cede solo il lato sotto. s = spessore; dentro = altezza del fondale, solo per il disegno.
+  const riquadro = (aspetto, x, y, w, h, s) => [
+    { x, y, w, h: s, aspetto, parte: 'sopra', dentro: h },
+    { x, y: y + s, w: s, h: h - 2 * s, aspetto, parte: 'lato' }, { x: x + w - s, y: y + s, w: s, h: h - 2 * s, aspetto, parte: 'lato' },
+    { x, y: y + h - s, w, h: s, colpi: 2, aspetto, parte: 'sotto' },
+  ];
+  // Carta igienica srotolata dal soffitto fino a due gatti da terra: ogni graffio ne stacca uno strappo.
+  const rotolo = (x) => [{ x: x - 8, y: 4, w: 56, h: 36, aspetto: 'rotolo' }, ...Array.from({ length: 7 }, (_, i) => ({ x, y: 40 + i * 37, w: 40, h: 37, colpi: 1, aspetto: 'carta' }))];
   const anta = (x, w, aperta) => ({ x, y: 196, w, h: 14, alto: 104, aspetto: 'anta', chiusa: !aperta, apertura: aperta ? 1 : 0, conto: ANTA.turno });
   const LIVELLI = [
     { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
@@ -105,7 +118,7 @@
     { stanza: 1, gomitoli: [['L', 400, 100, 1], ['M', 130, 120, 1], ['M', 700, 120, -1]], piattaforme: [cartone(110, 250, 120), mensola(330, 190, 140), cartone(570, 250, 120)] },
     { stanza: 2, gomitoli: [['M', 240, 170, -1], ['M', 560, 170, 1], ['S', 90, 240, 1], ['S', 710, 240, -1]], piattaforme: [] },
     { stanza: 2, gomitoli: [['L', 400, 80, -1], ['M', 150, 120, -1], ['M', 650, 120, 1], ['S', 60, 260, 1], ['S', 640, 330, 1]], piattaforme: [mensola(110, 230, 130), cartone(335, 170, 130), mensola(560, 230, 130)] },
-    { stanza: 3, gomitoli: [['XL', 120, 110, 1]], piattaforme: [] },
+    { stanza: 3, gomitoli: [['XL', 400, 130, 1]], piattaforme: riquadro('cassa', 308, 64, 184, 170, 14) },
     {
       stanza: 3,
       gomitoli: [['XL', 90, 90, 1], ['M', 700, 140, -1]],
@@ -115,7 +128,12 @@
       ],
     },
     { stanza: 4, gomitoli: [['L', 160, 110, -1], ['L', 640, 110, 1], ['M', 400, 110, 1]], piattaforme: [cesta(120, 210), fioriera(340, 175), cesta(592, 210)] },
-    { stanza: 4, gomitoli: [['XL', 400, 80, 1], ['L', 640, 110, 1]], piattaforme: [fioriera(130, 220), cesta(370, 185), fioriera(570, 220)] },
+    // Due file di vasi a zigzag: gli S vanno a destra su quella in alto, cadono sull'altra, tornano indietro e scendono a terra.
+    {
+      stanza: 4,
+      gomitoli: [['S', 40, 50, 1], ['S', 118, 70, -1], ['S', 196, 46, 1], ['S', 280, 74, -1], ['S', 360, 60, 1], ['S', 446, 90, -1], ['S', 610, 150, 1], ['S', 700, 130, -1]],
+      piattaforme: [...[84, 106, 113, 117, 138].map((y, i) => vaso(2 + i * 84, y)), ...[273, 263, 242, 238, 206].map((y, i) => vaso(400 + i * 84, y))],
+    },
     { stanza: 5, gomitoli: [['L', 400, 90, 1], ['M', 60, 130, 1]], piattaforme: [anta(120, 150, true), anta(530, 150, false)] },
     {
       stanza: 5,
@@ -124,21 +142,27 @@
     },
     // oblo: a due a due, ognuno porta all'altro. A 250 è l'asciugatrice in alto, a 354 la lavatrice a terra.
     { stanza: 6, gomitoli: [['L', 400, 100, 1], ['M', 300, 130, -1]], piattaforme: [], oblo: [[150, 250], [650, 250]] },
-    { stanza: 6, gomitoli: [['XL', 300, 90, -1], ['L', 700, 110, -1]], piattaforme: [{ x: 250, y: 214, w: 140, h: 16, aspetto: 'asse' }, cartone(440, 214, 110)], oblo: [[110, 354], [670, 250]] },
-    // pozze: inizio e larghezza. Qui i gomitoli partono lontani dal gatto: più vicini lo chiudono in un secondo.
-    { stanza: 7, gomitoli: [['M', 60, 120, 1], ['M', 520, 90, 1], ['M', 740, 130, -1]], piattaforme: [], pozze: [[190, 130], [500, 130]] },
+    // Tante XS chiuse sopra una fila di assicelle da parete a parete: ogni assicella rotta è un buco da cui possono cadere.
     {
-      stanza: 7,
+      stanza: 6,
+      gomitoli: Array.from({ length: 28 }, (_, i) => ['XS', Math.round((i + 0.5) * 800 / 28), 58 + (i * 29) % 68, i % 3 ? 1 : -1]),
+      piattaforme: Array.from({ length: 16 }, (_, i) => assicella(i * 50, 150)), oblo: [[110, 354], [670, 250]],
+    },
+    // pozze: inizio e larghezza. quale = ambientazione, se non segue l'ordine: qui prima la sera, poi il giorno.
+    {
+      stanza: 7, quale: 1,
       gomitoli: [['L', 150, 100, 1], ['L', 650, 100, -1], ['M', 400, 80, 1]],
       piattaforme: [telo(150, 190), { x: 330, y: 206, w: 140, h: 14, aspetto: 'vetro' }, telo(554, 190)],
       pozze: [[80, 130], [440, 130], [630, 110]],
     },
+    // Gli M sono chiusi fra due strisce di carta, ma quando sono in basso ci passano sotto. Il gatto parte fuori.
+    { stanza: 7, quale: 0, gatto: 90, gomitoli: [['M', 330, 110, 1], ['M', 400, 70, -1], ['M', 470, 130, 1]], piattaforme: [...rotolo(245), ...rotolo(515)], pozze: [[335, 130], [610, 120]] },
     // letti: inizio e larghezza
-    { stanza: 8, gomitoli: [['L', 110, 110, -1], ['M', 650, 120, 1]], piattaforme: [], letti: [[250, 300]] },
+    { stanza: 8, gomitoli: [['L', 131, 130, 1], ['L', 669, 130, -1]], piattaforme: [...riquadro('quadro', 52, 76, 158, 152, 13), ...riquadro('quadro', 590, 76, 158, 152, 13)], letti: [[250, 300]] },
     {
       stanza: 8,
       gomitoli: [['XL', 130, 90, 1], ['M', 400, 90, 1], ['M', 700, 110, -1]],
-      piattaforme: [cuscino(118, 222), mensola(330, 170, 140), cuscino(578, 222)],
+      piattaforme: [cuscino(118, 210), mensola(330, 170, 140), cuscino(578, 210)],
       letti: [[60, 220], [520, 220]],
     },
   ];
@@ -177,13 +201,14 @@
     st.oblo = (l.oblo || []).map(([x, y]) => ({ x, y, fermo: 0 }));
     st.pozze = (l.pozze || []).map(([x, w]) => ({ x, w }));
     st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
+    st.cuscini = [];               // cuscini che stanno cadendo
     st.bucato = [];                // gomitoli in viaggio fra due oblò: nessuno li può toccare
     st.graffi = [];
     st.segni = [];                 // graffi finiti: restano sul muro, solo per bellezza
     st.oggetti = [];
     // Di livello in livello passa solo la Difesa, la mossa speciale: il resto si ritrova giocando.
     posaOggetti(st);
-    st.gatto = { x: CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
+    st.gatto = { x: l.gatto || CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
     st.attesaSparo = 0;
     fase(st, 'pronti');
   }
@@ -240,6 +265,9 @@
 
   /* ---------- gomitoli ---------- */
 
+  // Un cuscino in caduta conta: ha dentro due gomitoli.
+  const finiti = (st) => !st.gomitoli.length && !st.bucato.length && !st.cuscini.length;
+
   function scoppia(st, g, tiragraffi) {
     st.gomitoli.splice(st.gomitoli.indexOf(g), 1);
     st.colpi++;
@@ -254,7 +282,7 @@
       }
     }
     evento(st, 'scoppio', { x: g.x, y: g.y, t: g.t });
-    if (st.gomitoli.length || st.bucato.length) forseOggetto(st, g.x, g.y);
+    if (!finiti(st)) forseOggetto(st, g.x, g.y);
   }
 
   function urtaPiattaforme(st, g) {
@@ -329,6 +357,24 @@
         evento(st, 'molla', { x: g.x, t: g.t });
       }
     }
+  }
+
+  // Il cuscino si rompe a terra, su un graffio, sulle zampe del gatto sdraiato o addosso al gatto: lì le XS gli nascono sopra.
+  // Segue il tempo dei gomitoli. Chi in quel momento non può essere colpito lo attraversa.
+  function muoviCuscini(st, dt) {
+    const k = st.gatto;
+    st.cuscini = st.cuscini.filter((q) => {
+      q.vy += GRAVITA * dt; q.y += q.vy * dt;
+      const sotto = q.y + q.h, vicino = (mezzo) => Math.abs(q.x + q.w / 2 - k.x) < q.w / 2 + mezzo;
+      const a = st.graffi.find((g) => !g.appeso && g.x >= q.x && g.x <= q.x + q.w && g.y <= sotto);
+      const addosso = dt > 0 && k.scatto <= 0 && !k.riparo && k.protetto <= 0 && vicino(GATTO.mezzo) && sotto > CAMPO.pavimento - GATTO.alto;
+      if (!a && !addosso && sotto < CAMPO.pavimento && !(k.pancia > 0 && vicino(PANCIA.mezzo) && sotto > CAMPO.pavimento - PANCIA.alto)) return true;
+      if (a) filtraGraffi(st, (g) => g !== a);
+      const r = GOMITOLI.XS.r, x = addosso ? k.x : q.x + q.w / 2, y = Math.min(addosso ? CAMPO.pavimento - GATTO.alto : q.y + q.h / 2, CAMPO.pavimento - r);
+      for (const v of [-1, 1]) st.gomitoli.push(Object.assign(gomitolo('XS', limita(x + v * r * 0.7, r, CAMPO.w - r), y, v, -SPINTA), { scampo: PANCIA.scampo }));
+      evento(st, 'piume', { x: q.x, y: q.y, w: q.w, h: q.h });
+      return false;
+    });
   }
 
   // Chi nasce o esce dentro un oblò diventa libero, cioè può essere aspirato, solo dopo essersi allontanato.
@@ -532,7 +578,10 @@
       if (!p.colpi) return aggancia(sotto);
       evento(st, p.colpi > 1 ? 'crepa' : 'rottura', { x: p.x, y: p.y, w: p.w, h: p.h, aspetto: p.aspetto, rovinata: !!p.rovinata });
       if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);
-      else st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
+      else {
+        st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
+        if (p.aspetto === 'cuscino') st.cuscini.push({ x: p.x + (p.w - CUSCINO.w) / 2, y: p.y, vy: 0, ...CUSCINO });
+      }
       return false;
     }
     return a.y <= 0 ? aggancia(0) : true;
@@ -632,6 +681,7 @@
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     for (const l of st.letti) l.colpo = Math.max(0, l.colpo - dtg);
     if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
+    if (st.cuscini.length) muoviCuscini(st, dtg);
     if (dtg > 0 && st.oblo.length) { muoviBucato(st, dtg); st.gomitoli = st.gomitoli.filter((g) => !aspirato(st, g)); }
     for (const g of st.gomitoli) {
       g.paura = Math.max(0, g.paura - dt);
@@ -651,7 +701,7 @@
     }
     muoviOggetti(st, dt);
 
-    if (!st.gomitoli.length && !st.bucato.length) {
+    if (finiti(st)) {
       concludi(st);
       return;
     }
@@ -679,7 +729,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, LAVATRICE, POZZA, LETTO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, LAVATRICE, POZZA, LETTO, CUSCINO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, arresto, effetto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

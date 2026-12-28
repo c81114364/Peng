@@ -90,6 +90,12 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.keyboard.up('ArrowRight'); await quando(p, () => Peng.vista === 'scelta');
   }));
 
+  test('cuscino che cade nella pagina vera: colpito al volo lascia due XS e il gatto resta vivo', () => conPagina({}, async (p) => {
+    await inGioco(p); await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, 17); s.fase = 'gioco'; s.gatto.x = 170; s.gomitoli = [Logica.gomitolo('XS', 790, 300, 1)]; s.gomitoli[0].vx = 0; });
+    await p.keyboard.press('Space'); await quando(p, () => Peng.stato.cuscini.length === 1); await p.keyboard.press('Space');
+    await quando(p, () => Peng.stato.gomitoli.length === 3); assert.equal(await p.evaluate(() => Peng.stato.fase), 'gioco');
+  }));
+
   test('menu di prova: gli oggetti scelti restano evidenziati e cadono alla chiusura', () => conPagina({}, async (p) => {
     await inGioco(p); await p.keyboard.press('KeyT'); await pannelloPronto(p);
     await p.click('[data-f="cade"][data-v="focus"]'); await p.click('[data-f="grado"][data-v="gatto"]');
@@ -216,6 +222,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
         }
         for (const fermo of l.oblo ? [4.6, 2, 0.01] : []) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.oblo.forEach((o) => { o.fermo = fermo; }); controlla(s, `${livello} oblò chiuso ${fermo}`); }
         { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.piattaforme.forEach((q) => { if (q.colpi > 1) Object.assign(q, { rovinata: true, colpi: 1 }, q.resto); }); controlla(s, `${livello} piattaforme rovinate`); }
+        for (const y of [60, 250, 380]) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.cuscini = [{ x: 200, y, vy: y, w: 92, h: 26 }]; s.piattaforme = s.piattaforme.filter((q) => !q.colpi); controlla(s, `${livello} cuscino ${y}`); }
         for (const [i, da] of (l.letti || []).entries()) for (const colpo of [0.45, 0.2, 0.01]) for (const fase of ['gioco', 'ripulito']) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = fase; Object.assign(s.letti[i], { colpo, dove: da[0] + 5, peso: 50 }); s.gatto.x = da[0] + 40; controlla(s, `${livello} letto ${i} ${colpo}`); }
         for (const p of l.pozze || []) for (const dir of [-1, 1]) for (const vx of [-150, 150]) for (const scatola of [false, true]) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco'; s.scatola = scatola;

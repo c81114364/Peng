@@ -690,9 +690,9 @@
     }
     c.fillStyle = 'rgba(40,14,34,.22)'; c.fillRect(0, 380, w, 6);
   }
-  // Insegna luminosa, una maglietta fra le bolle: va sopra il velo della sera, altrimenti sembra spenta.
+  // Insegna luminosa, una maglietta fra le bolle: va sopra il velo della sera, altrimenti sembra spenta. Di sera è viola: rosa si confonde con le XS.
   function insegna(c, ora) {
-    const luce = ora.sera ? '#ff9ec4' : '#c98aa2';
+    const luce = ora.sera ? '#9d97f2' : '#c98aa2';
     for (const [lw, a] of [[9, 0.16], [2.6, 1]]) { c.globalAlpha = a; tratto(c, luce, lw, () => { c.moveTo(380, 62); c.lineTo(362, 72); c.lineTo(370, 88); c.lineTo(379, 84); c.lineTo(379, 122); c.lineTo(421, 122); c.lineTo(421, 84); c.lineTo(430, 88); c.lineTo(438, 72); c.lineTo(420, 62); c.quadraticCurveTo(400, 76, 380, 62); c.closePath(); }); tratto(c, ora.sera ? '#8fe3ee' : '#c9a2b2', lw, () => { for (const [x, y, r] of [[340, 112, 9], [326, 88, 5], [462, 74, 8], [474, 104, 5], [452, 122, 4]]) { c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } }); } c.globalAlpha = 1;
   }
   function graniglia(c, ora, w) {
@@ -836,11 +836,11 @@
       finestra(c, 304, 58, 192, 142, ora.cielo, () => { disco(c, 452, 92, 15, undefined, '#fff8df'); disco(c, 352, 100, 26, 8, '#fff'); disco(c, 370, 94, 18, 9, '#fff'); tetti(c, 304, 58, 192, 142, ['#cf8b6c', '#b97a64', '#f0d5ae', '#e8c496', '#8a6a5a']); });
       tratto(c, d, 5, () => { c.moveTo(280, 46); c.lineTo(520, 46); }); for (const v of [-1, 1]) { const x = 400 + v * 122; c.fillStyle = '#7391a5'; c.beginPath(); c.moveTo(x, 48); c.lineTo(x - v * 46, 48); c.quadraticCurveTo(x - v * 40, 140, x - v * 16, 168); c.quadraticCurveTo(x - v * 24, 206, x - v * 28, 230); c.lineTo(x + v * 8, 230); c.closePath(); c.fill(); tratto(c, l, 2, () => { for (const q of [12, 26]) { c.moveTo(x - v * q, 50); c.quadraticCurveTo(x - v * q, 130, x - v * 8, 164); } }); }
       testata(254, 292, 296); guanciale(290, 372); guanciale(432, 372);
-      // armadio socchiuso: ne esce una manica
-      rett(c, 40, 118, 158, 270, 5, m); c.fillStyle = d; c.fillRect(50, 130, 138, 246); for (const [x, h, col] of [[76, 128, '#5c7f93'], [98, 150, '#6d7fa0'], [120, 118, '#5c7f93'], [140, 140, '#56758a']]) { rett(c, x - 9, 158, 19, h, 6, col); tratto(c, chiaro, 1.8, () => { c.moveTo(x, 158); c.lineTo(x, 146); }); } tratto(c, chiaro, 3, () => { c.moveTo(52, 146); c.lineTo(186, 146); });
-      poli(c, [[40, 122], [66, 130], [66, 392], [40, 384]], l); poli(c, [[152, 122], [198, 122], [198, 384], [152, 384]], l); disco(c, 160, 256, 3.4, undefined, d); disco(c, 60, 260, 3.2, undefined, d); tratto(c, '#6d7fa0', 12, () => { c.moveTo(142, 300); c.quadraticCurveTo(158, 320, 152, 344); });
+      // cassettiera sotto il quadro, con un cassetto aperto da cui esce una manica
+      rett(c, 56, 286, 150, 104, 5, m); for (const y of [294, 326, 358]) { rett(c, 64, y, 134, 27, 3, l); for (const x of [98, 164]) disco(c, x, y + 13, 3, undefined, d); }
+      c.fillStyle = d; c.fillRect(64, 322, 134, 8); rett(c, 60, 330, 142, 30, 3, '#6d8ea4'); for (const x of [98, 164]) disco(c, x, 345, 3, undefined, d); tratto(c, '#6d7fa0', 12, () => { c.moveTo(122, 326); c.quadraticCurveTo(140, 328, 138, 352); }); rett(c, 50, 280, 162, 9, 4, l);
+      rett(c, 74, 256, 26, 24, 4, d); poli(c, [[78, 256], [70, 236], [84, 246], [87, 230], [92, 246], [104, 238], [96, 256]], '#567a90'); // piantina
       comodino(620); abatjour(620);
-      rett(c, 672, 96, 92, 112, 3, d); c.fillStyle = l; c.fillRect(680, 104, 76, 96); disco(c, 718, 164, 21, 19, d); poli(c, [[700, 152], [702, 130], [714, 145]], d); poli(c, [[736, 152], [734, 130], [722, 145]], d); // ritratto di famiglia
       for (const x of [676, 706]) { disco(c, x, 379, 14, 5, m); disco(c, x + 5, 375, 8, 5, l); } // ciabatte
     } else {
       finestra(c, 336, 62, 128, 84, ora.cielo, () => { disco(c, 432, 88, 13, undefined, '#fbf1cf'); disco(c, 438, 84, 11, 11, '#27306a'); for (const [x, y] of [[352, 82], [374, 100], [392, 78], [410, 118], [366, 124]]) disco(c, x, y, 1.5, 1.5, '#fbf1cf'); });
@@ -930,9 +930,38 @@
   // Una crepa sola: si può rompere. Dopo il primo colpo le piattaforme complesse mostrano il danno.
   const crepa = (c, ...linee) => tratto(c, NERO, 1.7, () => { for (const l of linee) l.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); });
   function buco(c, punti, col) { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = NERO; poli(c, punti); c.stroke(); poli(c, punti, col); }
+  // Il cuscino a righe, sulla mensola e mentre cade: angolo in alto a sinistra in (0, 0).
+  function cuscino(c, w, h) {
+    const m = w / 2, forma = () => { c.beginPath(); c.moveTo(1, 3); c.bezierCurveTo(16, 5, 22, -6, m, -6); c.bezierCurveTo(w - 22, -6, w - 16, 5, w - 1, 3); c.quadraticCurveTo(w - 9, h / 2 + 2, w - 1, h); c.lineTo(1, h); c.quadraticCurveTo(9, h / 2 + 2, 1, 3); c.closePath(); };
+    forma(); c.lineJoin = 'round'; c.lineWidth = 3.2; c.strokeStyle = NERO; c.stroke(); c.fillStyle = '#f3ead9'; c.fill();
+    c.save(); forma(); c.clip(); for (let x = 12; x < w - 8; x += 14) { const u = (x + 2 - m) / m; poli(c, [[x + u * 3, -8], [x + 4 + u * 3, -8], [x + 4 - u * 2, h + 2], [x - u * 2, h + 2]], '#7fa3bd'); }
+    c.fillStyle = 'rgba(40,30,50,.14)'; c.fillRect(0, h - 6, w, 8); c.restore();
+  }
+  // Cassa e quadri: il fondale va dietro ai gomitoli, i quattro lati davanti.
+  function fondale(c, p) {
+    const w = p.w, h = p.dentro; c.save(); c.translate(p.x, p.y); c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(7, 8, w, h);
+    if (p.aspetto === 'cassa') { c.fillStyle = '#6a4a2e'; c.fillRect(0, 0, w, h); for (let x = p.h; x < w - p.h; x += 26) { c.fillStyle = '#7a5736'; c.fillRect(x + 1, 0, 23, h); } tratto(c, '#5a3d25', 1.4, () => { for (let x = p.h + 12; x < w - p.h; x += 26) { c.moveTo(x, 18); c.lineTo(x + 2, h / 2); c.lineTo(x - 1, h - 18); } }); }
+    else { // un quadro di mare e uno di campagna, tono su tono: il gomitolo deve staccare
+      tratto(c, '#2b3a49', 2, () => { c.moveTo(26, 4); c.lineTo(w / 2, -20); c.lineTo(w - 26, 4); }); disco(c, w / 2, -21, 4, 4, '#2b3a49');
+      const mare = p.x > W / 2; c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = mare ? '#8fb0b4' : '#a3b8ae'; c.fillRect(0, 0, w, h); disco(c, mare ? 112 : 46, 42, 12, undefined, mare ? '#b9cdc6' : '#c6d0b8');
+      if (mare) { c.fillStyle = '#6d94a2'; c.fillRect(0, 88, w, h); poli(c, [[42, 86], [42, 52], [66, 82]], '#c5d3cc'); poli(c, [[38, 84], [38, 60], [24, 82]], '#b2c4c0'); poli(c, [[20, 88], [70, 88], [62, 98], [28, 98]], '#5a7480'); tratto(c, '#82a5ae', 2, () => { for (const [x, y] of [[84, 104], [24, 114], [106, 120], [60, 128]]) { c.moveTo(x, y); c.quadraticCurveTo(x + 8, y - 5, x + 16, y); c.quadraticCurveTo(x + 24, y - 5, x + 32, y); } }); }
+      else { disco(c, 40, 132, 74, 50, '#87a184'); disco(c, 128, 136, 66, 44, '#7a9679'); poli(c, [[96, 98], [122, 98], [122, 78], [109, 66], [96, 78]], '#93998a'); disco(c, 36, 76, 15, 18, '#6f8b70'); c.fillStyle = '#6d7768'; c.fillRect(34, 90, 4, 16); }
+      c.restore();
+    }
+    c.restore();
+  }
+  function latoRiquadro(c, p) {
+    const cassa = p.aspetto === 'cassa', [base, luce, ombra] = cassa ? ['#c98d52', '#e2b073', '#9a6534'] : ['#cf9f43', '#f0cd7c', '#94692a'], piano = p.w > p.h, { w, h } = p;
+    rett(c, -1.6, -1.6, w + 3.2, h + 3.2, 3, NERO); c.fillStyle = base; c.fillRect(0, 0, w, h); c.fillStyle = luce; if (piano) c.fillRect(0, 0, w, 4); else c.fillRect(0, 0, 4, h); c.fillStyle = ombra; if (piano) c.fillRect(0, h - 3, w, 3); else c.fillRect(w - 3, 0, 3, h);
+    if (cassa) { if (piano) for (const x of [7, w - 7]) disco(c, x, h / 2, 2, undefined, '#5a3d25'); else tratto(c, '#a56d39', 1.2, () => { c.moveTo(w / 2, 10); c.lineTo(w / 2 + 1, h - 12); }); }
+    else if (piano) { for (let x = 22; x < w - 12; x += 14) disco(c, x, h / 2, 2.6, undefined, ombra); for (const x of [6.5, w - 6.5]) { disco(c, x, h / 2, 5, 5, ombra); disco(c, x, h / 2, 3, 3, luce); } } else for (let y = 10; y < h - 6; y += 14) disco(c, w / 2, y, 2.6, undefined, ombra);
+    if (p.parte !== 'sotto') return;
+    if (p.rovinata) { buco(c, [[w / 2 - 26, -2], [w / 2 - 19, 6], [w / 2 - 24, h + 2], [w / 2 + 14, h + 2], [w / 2 + 21, 7], [w / 2 + 28, -2]], cassa ? '#4a3020' : '#5a4a3a'); crepa(c, [[30, 0], [36, 6], [31, h]], [[w - 30, 0], [w - 37, 7], [w - 32, h]], [[w / 2 - 24, 6], [w / 2 - 36, 8]], [[w / 2 + 21, 7], [w / 2 + 35, 5]]); }
+    else crepa(c, [[w / 2 + 6, h], [w / 2 + 1, h - 6], [w / 2 + 8, 0]]);
+  }
   function piattaforma(c, p) {
     c.save(); c.translate(p.x, p.y);
-    c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9);
+    if (!p.parte && !['carta', 'rotolo', 'assicella'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
     if (p.aspetto === 'casetta') {
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 4, NERO); rett(c, 0, 0, p.w, p.h, 3, '#c98d52');
       tratto(c, '#a56d39', 1.3, () => { for (let y = 26; y < p.h - 4; y += 12) { c.moveTo(3, y); c.lineTo(p.w - 3, y); } });
@@ -975,19 +1004,35 @@
       for (const x of [14, p.w - 22]) { rett(c, x - 1.4, p.h - 2, 10.8, 13, 2, NERO); rett(c, x, p.h - 2, 8, 11.4, 1, '#b9c4c4'); }
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 4, NERO); rett(c, 0, 0, p.w, p.h, 3, '#8fd0d2'); c.fillStyle = '#c9eeee'; c.fillRect(1, 0, p.w - 2, 4); c.fillStyle = '#5fa3a8'; c.fillRect(1, p.h - 4, p.w - 2, 4);
       for (const x of [34, 88]) poli(c, [[x, 4], [x + 12, 4], [x + 6, p.h - 4], [x - 6, p.h - 4]], 'rgba(255,255,255,.4)');
-    } else if (p.aspetto === 'cuscino') { // appeso a un gancio: il colpo arriva sulla fodera, da sotto
-      const m = p.w / 2, giu = p.rovinata ? 3 : 0, sotto = p.h;
-      tratto(c, '#2b3a49', 2.4, () => { for (const x of [5, p.w - 5]) { c.moveTo(x, 3); c.lineTo(m, -46); } }); disco(c, m, -47, 5, 5, NERO); disco(c, m, -47, 3.4, 3.4, '#c9a45c');
-      const forma = () => { c.beginPath(); c.moveTo(-2, 0); c.bezierCurveTo(14, 3, 24, giu - 3, m, giu - 3); c.bezierCurveTo(p.w - 24, giu - 3, p.w - 14, 3, p.w + 2, 0); c.quadraticCurveTo(p.w - 6, sotto / 2, p.w + 1, sotto - 3); c.bezierCurveTo(p.w - 16, sotto - 3, p.w - 24, sotto, m, sotto); c.bezierCurveTo(24, sotto, 16, sotto - 3, -1, sotto - 3); c.quadraticCurveTo(6, sotto / 2, -2, 0); c.closePath(); };
-      if (p.rovinata) for (const [x, y, r] of [[36, 1, 7], [45, 6, 8], [56, 4, 8.5], [65, 0, 6.5]]) disco(c, x, sotto + y, r + 1.6, r * 0.8 + 1.6, NERO); // imbottitura che esce dallo strappo
-      forma(); c.lineJoin = 'round'; c.lineWidth = 3.4; c.strokeStyle = NERO; c.stroke(); c.fillStyle = '#f3ead9'; c.fill();
-      c.save(); forma(); c.clip();
-      for (let x = 11; x < p.w - 8; x += 14) { const u = (x + 2 - m) / m; poli(c, [[x + u * 3, -6], [x + 4 + u * 3, -6], [x + 4 - u * 2, sotto + 3], [x - u * 2, sotto + 3]], '#7fa3bd'); }
-      c.fillStyle = 'rgba(40,30,50,.16)'; c.fillRect(-4, sotto - 7, p.w + 8, 9); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(m, giu, m - 16, 2.4, 0, 0, TAU); c.fill();
-      if (p.rovinata) { tratto(c, 'rgba(40,30,50,.35)', 1.6, () => { for (const [a, b] of [[20, 34], [p.w - 20, 70]]) { c.moveTo(a, 5); c.quadraticCurveTo((a + b) / 2, 7, b, sotto - 4); } }); buco(c, [[27, sotto + 3], [33, sotto - 6], [40, sotto - 3], [48, sotto - 9], [57, sotto - 4], [66, sotto - 8], [75, sotto + 3]], '#4a4a5c'); }
-      c.restore();
-      if (p.rovinata) { for (const [x, y, r] of [[36, 1, 7], [65, 0, 6.5], [45, 6, 8], [56, 4, 8.5]]) disco(c, x, sotto + y, r, r * 0.8, '#fdf8ec'); tratto(c, '#d5cbb8', 1.3, () => { c.moveTo(40, sotto + 8); c.quadraticCurveTo(45, sotto + 10, 50, sotto + 7); c.moveTo(56, sotto + 7); c.quadraticCurveTo(60, sotto + 8, 63, sotto + 4); }); }
-      else { crepa(c, [[m - 9, sotto], [m - 3, sotto - 8], [m + 3, sotto - 5], [m + 9, sotto - 13]]); tratto(c, '#fdf8ec', 2.4, () => { c.moveTo(m - 2, sotto - 3); c.lineTo(m + 1, sotto - 1.6); }); } // una cucitura che cede
+    } else if (p.aspetto === 'cuscino') { // si rompe la mensola: il cuscino sopra è intero, e cade
+      for (const x of [18, p.w - 26]) { rett(c, x - 1.4, 36, 10.8, 14, 2, NERO); rett(c, x, 36, 8, 12.4, 1, '#8d96a6'); }
+      rett(c, -1.6, 24.4, p.w + 3.2, 15.2, 4, NERO); rett(c, 0, 26, p.w, 12, 3, '#8a4f2a'); c.fillStyle = '#b87443'; c.fillRect(1, 26, p.w - 2, 4); c.fillStyle = '#6b3a1d'; c.fillRect(1, 35, p.w - 2, 3);
+      crepa(c, [[p.w - 34, 38], [p.w - 39, 32], [p.w - 32, 26]]);
+      c.translate((p.w - 92) / 2, -1); cuscino(c, 92, 26);
+    } else if (p.aspetto === 'vaso') {
+      const m = p.w / 2, fiore = ['#e58ba6', '#f6f2e4', '#e9b93a', '#a9a0e0'][Math.round(p.x / 42) % 4];
+      rett(c, 5, 22, p.w - 10, 9, 3, NERO); rett(c, m - 5, p.h - 3, 10, 8, 2, NERO); // anello che lo regge
+      for (const [x, y, r] of [[9, 8, 9], [21, 5, 10], [32, 4, 10], [44, 5, 10], [53, 8, 9]]) disco(c, x, y, r + 1.6, r * 0.8 + 1.6, NERO);
+      for (const [x, y, r, col] of [[9, 8, 9, '#4f8245'], [21, 5, 10, '#5f9450'], [32, 4, 10, '#4f8245'], [44, 5, 10, '#5f9450'], [53, 8, 9, '#4f8245']]) disco(c, x, y, r, r * 0.8, col);
+      for (const [x, y] of [[10, 5], [24, 1], [36, 6], [49, 3]]) { disco(c, x, y, 3.6, undefined, fiore); disco(c, x, y, 1.3, undefined, fiore === '#e9b93a' ? '#a8713a' : '#e9b93a'); }
+      const corpo = [[4, 18], [p.w - 4, 18], [p.w - 11, p.h], [11, p.h]]; c.lineJoin = 'round'; c.lineWidth = 3.2; c.strokeStyle = NERO; poli(c, corpo); c.stroke(); poli(c, corpo, '#b8603f');
+      poli(c, [[p.w - 16, 18], [p.w - 4, 18], [p.w - 11, p.h], [p.w - 20, p.h]], '#93492f');
+      rett(c, -1.6, 9.4, p.w + 3.2, 12.2, 4, NERO); rett(c, 0, 11, p.w, 9, 3, '#d58560'); c.fillStyle = '#b8603f'; c.fillRect(2, 17, p.w - 4, 3);
+      if (p.rovinata) { buco(c, [[24, 20], [41, 20], [38, 27], [42, 32], [35, p.h + 1], [27, p.h + 1], [29, 31], [22, 27]], '#4a2f22'); crepa(c, [[14, 20], [18, 28], [15, p.h]], [[p.w - 12, 20], [p.w - 16, 29]], [[9, 11], [13, 16], [10, 20]]); disco(c, 31, p.h + 3, 7, 3.4, NERO); disco(c, 31, p.h + 2.4, 5.6, 2.2, '#5d3c2b'); }
+      else crepa(c, [[24, p.h], [20, p.h - 7], [26, p.h - 13]]);
+    } else if (p.aspetto === 'assicella') {
+      rett(c, p.w / 2 - 5.4, p.h - 2, 10.8, 11, 2, NERO); rett(c, p.w / 2 - 4, p.h - 2, 8, 9.4, 1, '#8d96a6');
+      rett(c, -0.4, -1.6, p.w + 0.8, p.h + 3.2, 3, NERO); rett(c, 1, 0, p.w - 2, p.h, 2, '#dcae74'); c.fillStyle = '#efcb96'; c.fillRect(2, 0, p.w - 4, 3.4); c.fillStyle = '#b5834b'; c.fillRect(2, p.h - 3, p.w - 4, 3);
+      crepa(c, [[p.w - 15, p.h], [p.w - 18, p.h - 5], [p.w - 13, p.h - 9]]);
+    } else if (p.aspetto === 'cassa' || p.aspetto === 'quadro') latoRiquadro(c, p);
+    else if (p.aspetto === 'rotolo') { // il rotolo appeso al soffitto, da cui scende la carta
+      rett(c, -9, p.h / 2 - 5, p.w + 18, 10, 4, NERO); rett(c, -7.4, p.h / 2 - 3.4, p.w + 14.8, 6.8, 3, '#c3cbc6');
+      rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 11, NERO); rett(c, 0, 0, p.w, p.h, 10, '#f7f4ec'); c.fillStyle = '#dfe3e0'; c.fillRect(3, p.h - 10, p.w - 6, 7); tratto(c, '#cfd4d2', 1.4, () => { for (const y of [9, 17, 25]) { c.moveTo(5, y); c.lineTo(p.w - 5, y); } });
+    } else if (p.aspetto === 'carta') { // ogni strappo copre il bordo di quello sopra: solo l'ultimo resta sfrangiato
+      const orlo = [[p.w, p.h], [p.w - 6, p.h - 3], [p.w - 12, p.h + 1], [p.w - 20, p.h - 3], [12, p.h + 1], [5, p.h - 3], [0, p.h]];
+      c.lineJoin = 'round'; tratto(c, NERO, 3.2, () => { c.moveTo(p.w, 0); for (const q of orlo) c.lineTo(...q); c.lineTo(0, 0); }); poli(c, [[0, -5], [p.w, -5], ...orlo], '#f7f4ec');
+      c.fillStyle = '#e3e7e4'; c.fillRect(p.w - 8, -5, 7, p.h + 1); c.setLineDash([3, 3]); tratto(c, '#b9c0be', 1.3, () => { c.moveTo(2, 0); c.lineTo(p.w - 2, 0); }); c.setLineDash([]);
+      disco(c, 17, 21, 3.6, 3, '#dfe6ea'); for (const [x, y] of [[12, 16], [17, 14.4], [22, 16]]) disco(c, x, y, 1.6, 1.8, '#dfe6ea'); // zampine in rilievo
     } else if (p.aspetto === 'telo') {
       rett(c, -9.6, -3.6, p.w + 19.2, 11.2, 5, NERO); rett(c, -8, -2, p.w + 16, 8, 3.5, '#c3cbc6');
       if (p.rovinata) { // resta il portasciugamani, con due brandelli di telo
@@ -1078,7 +1123,7 @@
   let fondo = null, chiaveFondo = '', segniFatti = null, quantiSegni = 0;
   function scena(c, st, k, t, fx) {
     preparaSprite(k);
-    const n = LIVELLI[st.livello].stanza, quale = LIVELLI[st.livello - 1] && LIVELLI[st.livello - 1].stanza === n ? 1 : 0;
+    const livello = LIVELLI[st.livello], n = livello.stanza, quale = livello.quale ?? (LIVELLI[st.livello - 1] && LIVELLI[st.livello - 1].stanza === n ? 1 : 0);
     const chiave = st.livello + ':' + k, ora = ORE[n][quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
     if (chiave !== chiaveFondo || segniFatti !== st.segni) { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); stanza(f, n, quale); for (const p of ante) pensile(f, p, ora); for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora); chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0; }
     if (quantiSegni < st.segni.length) { const f = fondo.getContext('2d'); while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++], STANZE_NOMI[n].materiale); }
@@ -1095,6 +1140,7 @@
     if (fermo) { c.fillStyle = 'rgba(150,215,255,.16)'; c.fillRect(0, 0, W, H); }
 
     for (const g of st.gomitoli) { const v = 1 - (PAV - g.y) / 460; disco(c, g.x, PAV + 6, g.r * (0.55 + 0.4 * v), 3 + g.r * 0.05, `rgba(30,12,24,${0.12 + 0.22 * v})`); }
+    for (const p of st.piattaforme) if (p.dentro) fondale(c, p);
     for (const a of st.graffi) graffio(c, a, t, STANZE_NOMI[n].materiale);
     for (const p of st.piattaforme) if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, fermo);
     // Fermi e innocui: semitrasparenti, e lampeggiano quando il tempo sta per ripartire.
@@ -1103,6 +1149,7 @@
     for (const g of st.gomitoli) gomitolo(c, g, t, fermo);
     inViaggio(c, st, t, false);
     c.globalAlpha = 1;
+    for (const q of st.cuscini) { disco(c, q.x + q.w / 2, PAV + 5, 30 + 14 * q.y / PAV, 4, 'rgba(30,12,24,.32)'); c.save(); c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(Math.sin(q.vy * 0.016) * 0.13); c.translate(-q.w / 2, -q.h / 2); cuscino(c, q.w, q.h); c.restore(); }
     if (innocui) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
 
     for (const o of st.oggetti) {

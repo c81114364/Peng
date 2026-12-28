@@ -33,7 +33,7 @@ const copia = (st) => senzaCaso({
   ...st, eventi: [], segni: [], oggetti: [],
   gatto: { ...st.gatto }, caselle: { ...st.caselle },
   gomitoli: st.gomitoli.map((g) => ({ ...g })), graffi: st.graffi.map((a) => ({ ...a })),
-  tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })), letti: st.letti.map((l) => ({ ...l })),
+  tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })), letti: st.letti.map((l) => ({ ...l })), cuscini: st.cuscini.map((q) => ({ ...q })),
   piattaforme: st.piattaforme.map((p) => ({ ...p })), bucato: st.bucato.map((b) => ({ ...b, g: { ...b.g } })),
 });
 
