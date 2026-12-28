@@ -127,7 +127,7 @@
   /* ---------- effetti visivi ---------- */
   let fili = [], scritte = [];
   // colori dei pezzi che volano; con il 2 quelli del secondo colpo, se sono diversi
-  const COCCI = { cartone: ['#dfb47a'], cassetta: ['#e3bb7c', '#bd8f52'], cesta: ['#d9a861', '#a8713a'], fioriera: ['#d58560', '#b8603f', '#5f9450'], telo: ['#e2785f', '#f09a80', '#f7e4cb'], telo2: ['#c3cbc6', '#8e9a96'], cuscino2: ['#8a4f2a', '#b87443'] };
+  const COCCI = { cartone: ['#dfb47a'], cassetta: ['#e3bb7c', '#bd8f52'], cesta: ['#d9a861', '#a8713a'], fioriera: ['#d58560', '#b8603f', '#5f9450'], telo: ['#e2785f', '#f09a80', '#f7e4cb'], telo2: ['#c3cbc6', '#8e9a96'], cuscino: ['#f3ead9', '#7fa3bd'] };
   // Una scritta nuova prende il posto di quelle vicine, così non si accavallano.
   function scrivi(x, testo) { scritte = scritte.filter((s) => Math.abs(s.x - x) > 200); scritte.push({ x, y: 330, testo, vita: 1.3 }); }
   function reagisci(e) {
@@ -137,10 +137,12 @@
       fili.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: Math.random() * 6, vr: 4 - Math.random() * 8, l: 5 + L.GOMITOLI[e.t].r * 0.22, vita: 0.7, col: D.LANA[e.t][i % 2 ? 0 : 2] });
     }
     const cocci = (e.rovinata && COCCI[e.aspetto + '2']) || COCCI[e.aspetto] || COCCI.cartone, pezzi = e.tipo === 'crepa' ? 7 : 12;
-    if (e.tipo === 'crepa' && e.aspetto === 'cuscino') for (let i = 0, n = calmo ? 5 : 20; i < n; i++) {
-      const a = Math.random() * 6.28, v = 40 + Math.random() * 120;
-      fili.push({ x: e.x + e.w * Math.random(), y: e.y + 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, r: Math.random() * 6, vr: 3 - Math.random() * 6, l: 4 + Math.random() * 4, vita: 1.1 + Math.random() * 0.8, piuma: true });
-    } else if (['crepa', 'rottura', 'scatolaRotta'].includes(e.tipo) || (e.tipo === 'ripulito' && e.scatola)) for (let i = 0, n = calmo ? 4 : pezzi; i < n; i++) {
+    // dal cuscino escono piume: dallo strappo verso il basso, poi da tutte le parti
+    if (e.aspetto === 'cuscino') for (let i = 0, n = calmo ? 5 : e.tipo === 'crepa' ? 14 : 28; i < n; i++) {
+      const a = e.tipo === 'crepa' ? 0.5 + Math.random() * 2.1 : Math.random() * 6.28, v = 40 + Math.random() * 120, dove = e.tipo === 'crepa' ? 0.35 + Math.random() * 0.3 : Math.random();
+      fili.push({ x: e.x + e.w * dove, y: e.y + (e.tipo === 'crepa' ? e.h : 10), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - (e.tipo === 'crepa' ? 0 : 30), r: Math.random() * 6, vr: 3 - Math.random() * 6, l: 4 + Math.random() * 4, vita: 1.1 + Math.random() * 0.8, piuma: true });
+    }
+    if ((['crepa', 'rottura', 'scatolaRotta'].includes(e.tipo) || (e.tipo === 'ripulito' && e.scatola)) && !(e.tipo === 'crepa' && e.aspetto === 'cuscino')) for (let i = 0, n = calmo ? 4 : pezzi; i < n; i++) {
       const x = e.w ? e.x + e.w * i / n : e.x - 18 + 36 * i / n, y = e.w ? e.y + 8 : L.CAMPO.pavimento - 18;
       fili.push({ x, y, vx: (Math.random() - 0.5) * 200, vy: -60 - Math.random() * 130, r: Math.random() * 6, vr: 8 - Math.random() * 16, l: 7 + Math.random() * 6, vita: 0.9, col: cocci[i % cocci.length], carta: true });
     }
@@ -152,7 +154,6 @@
       fili.push({ x: e.x + (Math.random() - 0.5) * (e.r || 20), y: 414, vx: (Math.random() - 0.5) * 170, vy: -50 - Math.random() * 110, r: 0, vr: 0, l: 1.6 + Math.random() * 2.2, vita: 0.45 + Math.random() * 0.2, goccia: true });
     }
     if (e.tipo === 'raccolto') scrivi(e.x, L.OGGETTI[e.oggetto].nome);
-    if (e.tipo === 'scatolaRotta') scrivi(e.x, 'La scatola è andata!');
   }
   function muoviEffetti(dt) {
     for (const f of fili) { f.vita -= dt; f.vy += (f.bolla ? -40 : f.piuma ? 70 : 420) * dt; if (f.piuma) { const freno = Math.exp(-2.6 * dt); f.vx *= freno; f.vy *= freno; } f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; }

@@ -40,7 +40,7 @@
     molla: (e) => { const f = ALTEZZA[e.t]; nota(f * 0.6, f * 1.7, 0.13, 'sine', 0.2); nota(f * 1.7, f * 1.05, 0.12, 'sine', 0.1, 0.12); nota(f * 1.05, f * 1.4, 0.12, 'sine', 0.05, 0.23); },
     crepa: (e) => { if (e.aspetto === 'cuscino') { fruscio(0.28, 620, 0.6, 240); return; } if (e.aspetto === 'telo') { [0, 0.05].forEach((r) => fruscio(0.2, 900, 0.5, 2600, r)); return; } fruscio(0.09, e.aspetto === 'fioriera' ? 2600 : 1300, 0.5); nota(e.aspetto === 'fioriera' ? 900 : 330, e.aspetto === 'fioriera' ? 500 : 160, 0.09, 'triangle', 0.16); },
     riaperta: () => { nota(880, 880, 0.07, 'sine', 0.1); fruscio(0.04, 1600, 0.2, undefined, 0.02); },
-    rottura: () => { fruscio(0.25, 900, 0.6); nota(180, 70, 0.2, 'triangle', 0.2); },
+    rottura: (e) => { if (e.aspetto === 'cuscino') { fruscio(0.4, 480, 0.6, 180); nota(150, 60, 0.14, 'sine', 0.16); return; } fruscio(0.25, 900, 0.6); nota(180, 70, 0.2, 'triangle', 0.2); },
     scatolaRotta: () => { fruscio(0.3, 600, 0.7); nota(240, 90, 0.22, 'triangle', 0.2); },
     scatto: () => fruscio(0.18, 1800, 0.35),
     pancia: () => { nota(420, 900, 0.14, 'sawtooth', 0.06); nota(900, 380, 0.22, 'sawtooth', 0.05, 0.13); }, // un miagolio di guerra

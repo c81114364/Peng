@@ -96,7 +96,7 @@
   const fioriera = (x, y) => ({ x, y, w: 120, h: 36, colpi: 2, aspetto: 'fioriera' });
   const cesta = (x, y) => ({ x, y, w: 88, h: 46, colpi: 2, aspetto: 'cesta' });
   const telo = (x, y) => ({ x, y, w: 96, h: 44, colpi: 2, resto: { h: 7 }, aspetto: 'telo' });
-  const cuscino = (x, y) => ({ x, y, w: 104, h: 38, colpi: 2, resto: { y: y + 26, h: 12 }, aspetto: 'cuscino' });
+  const cuscino = (x, y) => ({ x, y, w: 104, h: 26, colpi: 2, resto: { h: 17 }, aspetto: 'cuscino' });
   const anta = (x, w, aperta) => ({ x, y: 196, w, h: 14, alto: 104, aspetto: 'anta', chiusa: !aperta, apertura: aperta ? 1 : 0, conto: ANTA.turno });
   const LIVELLI = [
     { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
@@ -138,13 +138,12 @@
     {
       stanza: 8,
       gomitoli: [['XL', 130, 90, 1], ['M', 400, 90, 1], ['M', 700, 110, -1]],
-      piattaforme: [cuscino(118, 210), mensola(330, 170, 140), cuscino(578, 210)],
+      piattaforme: [cuscino(118, 222), mensola(330, 170, 140), cuscino(578, 222)],
       letti: [[60, 220], [520, 220]],
     },
   ];
 
-  const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 1.9 };
-  const FESTA = { attesa: 4.5 };  // se resta da prendere qualcosa che si conserva, la festa dura fino a tanto
+  const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 2 };
   const limita = (v, a, b) => Math.max(a, Math.min(b, v));
 
   let contatore = 0;
@@ -224,12 +223,10 @@
     } else st.vuoti++;
   }
 
-  const siConserva = (tipo) => tipo === 'vita' || OGGETTI[tipo].casella === 'difesa'; // passa al livello dopo
-
   function raccogli(st, tipo) {
     const o = OGGETTI[tipo];
-    if (st.fase === 'ripulito' && !siConserva(tipo)) { /* a livello finito gli effetti non partono più */ }
-    else if (tipo === 'vita') st.vite++;
+    if (tipo === 'vita') st.vite++;
+    else if (st.fase === 'ripulito' && o.casella !== 'difesa') { /* a livello finito gli effetti non partono più */ }
     else if (tipo === 'scatola') st.scatola = true;
     else {
       if (o.casella === 'tempo') {
@@ -585,7 +582,7 @@
     fase(st, 'ripulito');
   }
 
-  // Il giocatore muove ancora il gatto, che esulta, per raccogliere quello che è rimasto. Niente graffi né Difesa.
+  // Il gatto festeggia e intanto lo si può muovere, anche per raccogliere quello che è rimasto. Niente graffi né Difesa.
   function festeggia(st, comandi, dt) {
     const k = st.gatto, da = k.x, v = velocitaGatto(st);
     for (const p of st.piattaforme) if (p.aspetto === 'anta') { p.chiusa = true; p.conto = ANTA.turno; p.apertura = Math.max(0, p.apertura - dt / ANTA.giro); }
@@ -610,7 +607,7 @@
     }
     if (st.fase === 'ripulito') {
       festeggia(st, comandi, dt);
-      if (st.tFase >= (st.oggetti.some((o) => siConserva(o.tipo)) ? FESTA.attesa : FASI.ripulito)) fase(st, st.livello < LIVELLI.length - 1 ? 'scelta' : 'vittoria');
+      if (st.tFase >= FASI.ripulito) fase(st, st.livello < LIVELLI.length - 1 ? 'scelta' : 'vittoria');
       return;
     }
     if (st.fase !== 'gioco') return;
@@ -682,7 +679,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, FESTA, SCATTO, PANCIA, SOFFIO, ANTA, LAVATRICE, POZZA, LETTO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, LAVATRICE, POZZA, LETTO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, arresto, effetto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;
