@@ -33,7 +33,7 @@ const copia = (st) => senzaCaso({
   ...st, eventi: [], segni: [], oggetti: [],
   gatto: { ...st.gatto }, caselle: { ...st.caselle },
   gomitoli: st.gomitoli.map((g) => ({ ...g })), graffi: st.graffi.map((a) => ({ ...a })),
-  tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })),
+  tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })), letti: st.letti.map((l) => ({ ...l })),
   piattaforme: st.piattaforme.map((p) => ({ ...p })), bucato: st.bucato.map((b) => ({ ...b, g: { ...b.g } })),
 });
 
@@ -122,7 +122,7 @@ function decidi(vista, oggetti, margine) {
 }
 
 // Gioca un livello con una vita sola. Opzioni: livello (da 0), giocatore, gradi, difesa, graffio, scatola,
-// senza (lista fra ante, oblo, pozze), cadute (true = restano gli oggetti a caso).
+// senza (lista fra ante, oblo, pozze, letti), cadute (true = restano gli oggetti a caso).
 function gioca(o, numero) {
   const caso = seme(numero * 7919 + 17), { errore, reazione } = GIOCATORI[o.giocatore || 'pronto'], margine = errore * 1.5;
   const st = L.nuovaPartita(seme(numero * 104729 + 5)), sbagli = new Map(), senza = o.senza || [];
@@ -133,6 +133,7 @@ function gioca(o, numero) {
   if (senza.includes('ante')) st.piattaforme = st.piattaforme.filter((p) => p.aspetto !== 'anta');
   if (senza.includes('oblo')) st.oblo = [];
   if (senza.includes('pozze')) st.pozze = [];
+  if (senza.includes('letti')) st.letti = [];
   st.caselle.difesa = o.difesa || null; st.caselle.graffio = o.graffio || null; st.scatola = !!o.scatola;
 
   const FERMO = { dir: 0, fuoco: false, difesa: false }, ritardo = Math.round(reazione / L.PASSO), coda = [];

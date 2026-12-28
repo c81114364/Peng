@@ -23,11 +23,12 @@ I miglioramenti scelti a fine livello restano fino a fine partita.
 
 ## Livelli
 
-Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno. Il secondo è a un'altra ora del giorno.
+Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto. Il secondo è a un'altra ora del giorno.
 In cucina i pensili hanno ante a ribalta: chiuse lasciano passare graffi e gomitoli, aperte li fermano. Tremano prima di muoversi e restano dove sono finché qualcosa le blocca (tempi in `ANTA`, dentro `js/logica.js`).
 In lavanderia due lavatrici sono collegate da un tubo: il gomitolo che entra in un oblò esce dall'altro dopo 1,6 secondi, e intanto l'oblò d'uscita è acceso. Ne passa uno alla volta, poi restano chiuse altri 3 secondi: l'anello che si riempie dice quanto manca (`LAVATRICE`).
 In bagno, sulle pozze, il gatto si ferma e si gira scivolando per circa 45 pixel; all'asciutto torna ad avere presa (`POZZA`).
-Le piattaforme con una crepa si possono rompere: il cartone con un graffio, fioriere, cassetta, ceste e portasciugamani con due (`colpi`).
+In camera, sui letti a molle, i gomitoli rimbalzano al doppio dell'altezza, sempre un po' sotto il soffitto (`LETTO`). Il gatto ci cammina sopra normalmente.
+Le piattaforme con una crepa si possono rompere: il cartone con un graffio, fioriere, cassetta, ceste, portasciugamani e cuscini con due (`colpi`).
 Per aggiungerne uno basta una riga in `LIVELLI`, dentro `js/logica.js`; un ambiente nuovo va anche disegnato in `js/disegno.js`.
 
 ## File

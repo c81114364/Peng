@@ -46,6 +46,10 @@
   // un tocco breve sposta di poco e si riesce sempre a schivare.
   const POZZA = { ferma: 0.45, parte: 0.18 };
 
+  // Letto a molle: sul materasso i gomitoli rimbalzano molto più in alto, ma sempre un po' sotto il soffitto.
+  // altezza = di quante volte cresce il rimbalzo, dura = secondi in cui il materasso resta schiacciato (solo per il disegno).
+  const LETTO = { altezza: 2, soffitto: 6, dura: 0.45 };
+
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   // Fa eccezione tempo: focus ed erba gatta si sovrappongono, ognuno con il suo conto alla rovescia.
   const OGGETTI = {
@@ -81,6 +85,7 @@
     { nome: 'Cucina', materiale: 'piastrelle', finale: 'Cucina in ordine!' },
     { nome: 'Lavanderia', materiale: 'piastrelle', finale: 'Bucato finito!' },
     { nome: 'Bagno', materiale: 'piastrelle', finale: 'Bagno in ordine!' },
+    { nome: 'Camera da letto', materiale: 'carta', finale: 'Letto rifatto!' },
   ];
 
   // Due livelli per stanza. Gomitoli: taglia, x, y, verso.
@@ -91,6 +96,7 @@
   const fioriera = (x, y) => ({ x, y, w: 120, h: 36, colpi: 2, aspetto: 'fioriera' });
   const cesta = (x, y) => ({ x, y, w: 88, h: 46, colpi: 2, aspetto: 'cesta' });
   const telo = (x, y) => ({ x, y, w: 96, h: 44, colpi: 2, resto: { h: 7 }, aspetto: 'telo' });
+  const cuscino = (x, y) => ({ x, y, w: 104, h: 38, colpi: 2, resto: { y: y + 26, h: 12 }, aspetto: 'cuscino' });
   const anta = (x, w, aperta) => ({ x, y: 196, w, h: 14, alto: 104, aspetto: 'anta', chiusa: !aperta, apertura: aperta ? 1 : 0, conto: ANTA.turno });
   const LIVELLI = [
     { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
@@ -126,6 +132,14 @@
       gomitoli: [['L', 150, 100, 1], ['L', 650, 100, -1], ['M', 400, 80, 1]],
       piattaforme: [telo(150, 190), { x: 330, y: 206, w: 140, h: 14, aspetto: 'vetro' }, telo(554, 190)],
       pozze: [[80, 130], [440, 130], [630, 110]],
+    },
+    // letti: inizio e larghezza
+    { stanza: 8, gomitoli: [['L', 110, 110, -1], ['M', 650, 120, 1]], piattaforme: [], letti: [[250, 300]] },
+    {
+      stanza: 8,
+      gomitoli: [['XL', 130, 90, 1], ['M', 400, 90, 1], ['M', 700, 110, -1]],
+      piattaforme: [cuscino(118, 210), mensola(330, 170, 140), cuscino(578, 210)],
+      letti: [[60, 220], [520, 220]],
     },
   ];
 
@@ -163,6 +177,7 @@
     st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
     st.oblo = (l.oblo || []).map(([x, y]) => ({ x, y, fermo: 0 }));
     st.pozze = (l.pozze || []).map(([x, w]) => ({ x, w }));
+    st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
     st.bucato = [];                // gomitoli in viaggio fra due oblò: nessuno li può toccare
     st.graffi = [];
     st.segni = [];                 // graffi finiti: restano sul muro, solo per bellezza
@@ -288,7 +303,9 @@
     }
   }
 
-  const pozza = (st, x) => st.pozze.find((p) => x >= p.x && x <= p.x + p.w);
+  const qui = (zone, x) => zone.find((p) => x >= p.x && x <= p.x + p.w);
+  const pozza = (st, x) => qui(st.pozze, x);
+  const spintaLetto = (r, vr) => Math.sqrt(Math.min(vr * vr * LETTO.altezza, 2 * GRAVITA * (CAMPO.pavimento - 2 * r - LETTO.soffitto)));
 
   function muoviGomitolo(st, g, dt) {
     const r = g.r, vr = GOMITOLI[g.t].vr;
@@ -301,10 +318,16 @@
     if (g.x < r) { g.x = r; g.vx = Math.abs(g.vx); }
     if (g.x > CAMPO.w - r) { g.x = CAMPO.w - r; g.vx = -Math.abs(g.vx); }
     if (g.y < r) { g.y = r; g.vy = Math.abs(g.vy); }
-    // Sul pavimento l'altezza del rimbalzo dipende solo dalla taglia.
+    // Sul pavimento l'altezza del rimbalzo dipende solo dalla taglia, e dal letto se c'è.
     if (g.y > CAMPO.pavimento - r) {
       g.y = CAMPO.pavimento - r; g.vy = -vr;
       if (pozza(st, g.x)) evento(st, 'schizzo', { x: g.x, r });
+      const l = qui(st.letti, g.x);
+      if (l) {
+        g.vy = -spintaLetto(r, vr);
+        Object.assign(l, { colpo: LETTO.dura, dove: g.x, peso: r });
+        evento(st, 'molla', { x: g.x, t: g.t });
+      }
     }
   }
 
@@ -606,6 +629,7 @@
     st.mondo += dtg;
     if (dtg > 0) muoviAnte(st, dtg); // il tempo rallentato o fermo vale anche per le ante
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
+    for (const l of st.letti) l.colpo = Math.max(0, l.colpo - dtg);
     if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
     if (dtg > 0 && st.oblo.length) { muoviBucato(st, dtg); st.gomitoli = st.gomitoli.filter((g) => !aspirato(st, g)); }
     for (const g of st.gomitoli) {
@@ -654,7 +678,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, FESTA, SCATTO, PANCIA, SOFFIO, ANTA, LAVATRICE, POZZA, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, FESTA, SCATTO, PANCIA, SOFFIO, ANTA, LAVATRICE, POZZA, LETTO, ZAMPATA, CADUTA, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, arresto, effetto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

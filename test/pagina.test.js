@@ -209,6 +209,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
         }
         for (const fermo of l.oblo ? [4.6, 2, 0.01] : []) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.oblo.forEach((o) => { o.fermo = fermo; }); controlla(s, `${livello} oblò chiuso ${fermo}`); }
         { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.piattaforme.forEach((q) => { if (q.colpi > 1) Object.assign(q, { rovinata: true, colpi: 1 }, q.resto); }); controlla(s, `${livello} piattaforme rovinate`); }
+        for (const [i, da] of (l.letti || []).entries()) for (const colpo of [0.45, 0.2, 0.01]) for (const fase of ['gioco', 'ripulito']) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = fase; Object.assign(s.letti[i], { colpo, dove: da[0] + 5, peso: 50 }); s.gatto.x = da[0] + 40; controlla(s, `${livello} letto ${i} ${colpo}`); }
         for (const p of l.pozze || []) for (const dir of [-1, 1]) for (const vx of [-150, 150]) for (const scatola of [false, true]) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco'; s.scatola = scatola;
           Object.assign(s.gatto, { x: p[0] + 40, dir, vx, moto: 1, passo: 2, scivola: true }); controlla(s, `${livello} scivola ${dir} ${vx}`);
