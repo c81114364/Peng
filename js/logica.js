@@ -115,8 +115,8 @@
     // oblo: a due a due, ognuno porta all'altro. A 250 è l'asciugatrice in alto, a 354 la lavatrice a terra.
     { stanza: 6, gomitoli: [['L', 400, 100, 1], ['M', 300, 130, -1]], piattaforme: [], oblo: [[150, 250], [650, 250]] },
     { stanza: 6, gomitoli: [['XL', 300, 90, -1], ['L', 700, 110, -1]], piattaforme: [{ x: 250, y: 214, w: 140, h: 16, rompibile: false, aspetto: 'asse' }, cartone(440, 214, 110)], oblo: [[110, 354], [670, 250]] },
-    // pozze: inizio e larghezza
-    { stanza: 7, gomitoli: [['M', 150, 120, 1], ['M', 440, 90, -1], ['M', 680, 130, -1]], piattaforme: [], pozze: [[190, 130], [500, 130]] },
+    // pozze: inizio e larghezza. Qui i gomitoli partono lontani dal gatto: più vicini lo chiudono in un secondo.
+    { stanza: 7, gomitoli: [['M', 60, 120, 1], ['M', 520, 90, 1], ['M', 740, 130, -1]], piattaforme: [], pozze: [[190, 130], [500, 130]] },
     {
       stanza: 7,
       gomitoli: [['L', 150, 100, 1], ['L', 650, 100, -1], ['M', 400, 80, 1]],

@@ -36,5 +36,24 @@ Per aggiungerne uno basta una riga in `LIVELLI`, dentro `js/logica.js`; un ambie
 - `js/suoni.js`: effetti sonori sintetizzati.
 - `test/logica.test.js`: prove delle regole.
 - `test/pagina.test.js`: prove della pagina vera (tastiera, tocco, pannelli, disegno di ogni livello).
+- `test/banco.test.js`: prove del banco di bilanciamento.
+- `strumenti/banco.js` e `strumenti/giocatore.js`: banco di bilanciamento, vedi sotto. Il gioco non li usa.
 
 Le prove si eseguono con `node --test` dalla cartella del progetto. Quelle della pagina usano Playwright con Chromium e, se non c'è, vengono saltate.
+
+## Misurare il bilanciamento
+
+`node strumenti/banco.js` fa giocare ogni livello 40 volte a un giocatore automatico e dice quanto spesso vince, quanto dura e quali gomitoli lo toccano. Per tutti i livelli serve circa un minuto. Qualche esempio:
+
+```bash
+node strumenti/banco.js --livelli 11-16 --partite 120
+node strumenti/banco.js --livelli 8,12 --difesa scatto --gradi gatto=10
+node strumenti/banco.js --livelli 15,16 --senza pozze
+node strumenti/banco.js --intera gatto,graffio
+```
+
+`--aiuto` elenca tutte le opzioni. Per leggere bene i risultati:
+
+- Gioca con una vita sola. Gli oggetti che cadono a caso sono spenti, salvo con `--cadute`; quelli che trova va a prenderli.
+- Fra parentesi c'è il margine: se due margini si sovrappongono molto, la differenza può essere un caso. Più partite lo stringono.
+- Serve a confrontare livelli e meccaniche fra loro, non a prevedere come andrà a una persona: stima male le posizioni, ma non si distrae e non si fa sorprendere.
