@@ -172,7 +172,7 @@
     k.textAlign = 'center'; k.lineJoin = 'round'; k.font = '20px "Lilita One", sans-serif';
     for (const s of scritte) { const x = Math.max(110, Math.min(L.CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = D.NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
     k.globalAlpha = 1;
-    const b = vista === 'gioco' && st.fase !== 'ripulito' ? bersaglio() : null;
+    const b = vista === 'gioco' ? bersaglio() : null;
     if (b !== null) { k.globalAlpha = 0.85; k.fillStyle = '#fff4dc'; k.strokeStyle = D.NERO; k.lineWidth = 2; k.beginPath(); k.moveTo(b, 424); k.lineTo(b - 9, 439); k.lineTo(b + 9, 439); k.closePath(); k.fill(); k.stroke(); k.globalAlpha = 1; }
   }
 

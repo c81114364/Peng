@@ -450,19 +450,25 @@ test('pancia all’aria: divide come un graffio, una taglia per volta, senza fer
   L.passo(b, DIFESA, L.PASSO); avanza(b, 1); assert.deepEqual(b.gomitoli.map((g) => g.t), ['M']);
 });
 
-test('fine livello: gli effetti si spengono subito e il gatto esulta e cammina da solo, senza comandi', () => {
-  for (const x of [30, 300, 500, 770]) {
+test('fine livello: gli effetti si spengono subito; il gatto si muove ancora per raccogliere, ma non graffia e non usa la Difesa', () => {
+  const finito = (x, ...aTerra) => {
     const st = inGioco(14); for (const o of ['scatto', 'doppio', 'scatola', 'focus', 'erba']) L.raccogli(st, o);
-    const tutto = { dir: x < 400 ? -1 : 1, fuoco: true, difesa: true }; st.gatto.x = x; L.passo(st, { ...tutto, fuoco: false }, L.PASSO); L.lasciaOggetto(st, 'vita', x, 390);
-    st.gomitoli = []; L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'ripulito');
-    assert.deepEqual([st.caselle, st.tempi, st.scatola, st.gatto.scatto, st.gatto.vx, st.graffi.length], [{ graffio: null, difesa: 'scatto' }, [], false, 0, 0, 0]);
-    const da = st.gatto.x, vite = st.vite, lanci = st.lanci; avanza(st, L.FESTA.posa - 0.05, tutto); assert.equal(st.gatto.x, da, 'prima esulta sul posto');
-    avanza(st, L.FASI.ripulito - L.FESTA.posa, tutto); const via = st.gatto.x - da;
-    assert.ok(Math.abs(via) > 100 && Math.sign(via) === (da < 400 ? 1 : -1), `da ${da} di ${via}`);
-    assert.deepEqual([st.vite, st.lanci, st.graffi.length, st.gatto.scatto], [vite, lanci, 0, 0]);
-    avanza(st, 0.1, tutto); assert.equal(st.fase, 'scelta');
-  }
-  const [st, p] = conAnta(false); st.gomitoli = []; avanza(st, 0.5); assert.equal(p.apertura, 0, 'le ante si richiudono');
+    st.gatto.x = x; L.passo(st, { dir: 1, difesa: true }, L.PASSO); for (const [o, dove] of aTerra) L.lasciaOggetto(st, o, dove, 397);
+    st.gomitoli = []; L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'ripulito'); return st;
+  }, spento = (st, difesa = 'scatto') => assert.deepEqual([st.caselle, st.tempi, st.scatola, st.gatto.scatto, st.graffi.length], [{ graffio: null, difesa }, [], false, 0, 0]);
+  let st = finito(200); spento(st);
+  let da = st.gatto.x; const lanci = st.lanci; avanza(st, 0.5, { dir: 1, fuoco: true, difesa: true });
+  assert.ok(Math.abs(st.gatto.x - da - 100) < 3, 'cammina normale, anche dove c’era la pozza'); assert.equal(st.gatto.moto, 1); assert.equal(st.lanci, lanci); spento(st);
+  da = st.gatto.x; avanza(st, 0.5); assert.equal(st.gatto.x, da, 'non scivola più'); assert.equal(st.gatto.moto, 0);
+  avanza(st, L.FASI.ripulito - 0.9); assert.equal(st.fase, 'scelta');
+  // vita e Difesa si prendono; quello che non passa al livello dopo si prende senza effetto
+  st = finito(200, ['erba', 260], ['tiragraffi', 290], ['scatola', 320], ['vita', 350], ['soffio', 380]); avanza(st, 1.2, { dir: 1 });
+  assert.equal(st.oggetti.length, 0); assert.equal(st.vite, 4); spento(st, 'soffio');
+  // la festa aspetta solo per vita e Difesa, e non per sempre
+  st = finito(200, ['erba', 700]); avanza(st, L.FASI.ripulito + 0.1); assert.equal(st.fase, 'scelta');
+  st = finito(200, ['vita', 380]); avanza(st, L.FASI.ripulito + 0.1); assert.equal(st.fase, 'ripulito'); avanza(st, 1, { dir: 1 }); assert.equal(st.vite, 4); assert.equal(st.fase, 'scelta', 'presa la vita si va avanti');
+  st = finito(200, ['vita', 700]); avanza(st, L.FESTA.attesa + 0.1); assert.equal(st.fase, 'scelta'); assert.equal(st.vite, 3);
+  const [conPensile, p] = conAnta(false); conPensile.gomitoli = []; avanza(conPensile, 0.5); assert.equal(p.apertura, 0, 'le ante si richiudono');
 });
 
 test('pancia all’aria: rompe la scatola, finisce il livello e protegge mentre ci si rialza', () => {

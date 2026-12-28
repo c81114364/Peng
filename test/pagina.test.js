@@ -83,6 +83,13 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello]), ['gioco', 2]);
   }));
 
+  test('livello finito: il gatto risponde ancora ai comandi e raccoglie una vita rimasta a terra', () => conPagina({}, async (p) => {
+    await inGioco(p); await p.evaluate(() => { const s = Peng.stato; s.gatto.x = 300; Logica.lasciaOggetto(s, 'vita', 480, 397); s.gomitoli = []; });
+    await quando(p, () => Peng.stato.fase === 'ripulito'); await p.keyboard.down('ArrowRight'); await quando(p, () => Peng.stato.vite === 4);
+    await p.keyboard.press('Space'); await p.waitForTimeout(60); assert.equal(await p.evaluate(() => Peng.stato.graffi.length), 0);
+    await p.keyboard.up('ArrowRight'); await quando(p, () => Peng.vista === 'scelta');
+  }));
+
   test('menu di prova: gli oggetti scelti restano evidenziati e cadono alla chiusura', () => conPagina({}, async (p) => {
     await inGioco(p); await p.keyboard.press('KeyT'); await pannelloPronto(p);
     await p.click('[data-f="cade"][data-v="focus"]'); await p.click('[data-f="grado"][data-v="gatto"]');

@@ -144,7 +144,7 @@
   ];
 
   const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 1.9 };
-  const FESTA = { posa: 0.7, v: 125 };  // a livello finito esulta sul posto, poi si allontana fiero
+  const FESTA = { attesa: 4.5 };  // se resta da prendere qualcosa che si conserva, la festa dura fino a tanto
   const limita = (v, a, b) => Math.max(a, Math.min(b, v));
 
   let contatore = 0;
@@ -224,9 +224,12 @@
     } else st.vuoti++;
   }
 
+  const siConserva = (tipo) => tipo === 'vita' || OGGETTI[tipo].casella === 'difesa'; // passa al livello dopo
+
   function raccogli(st, tipo) {
     const o = OGGETTI[tipo];
-    if (tipo === 'vita') st.vite++;
+    if (st.fase === 'ripulito' && !siConserva(tipo)) { /* a livello finito gli effetti non partono più */ }
+    else if (tipo === 'vita') st.vite++;
     else if (tipo === 'scatola') st.scatola = true;
     else {
       if (o.casella === 'tempo') {
@@ -582,14 +585,15 @@
     fase(st, 'ripulito');
   }
 
-  // Niente comandi: prima esulta, poi cammina verso il lato dove c'è più spazio.
-  function festeggia(st, dt) {
-    const k = st.gatto;
+  // Il giocatore muove ancora il gatto, che esulta, per raccogliere quello che è rimasto. Niente graffi né Difesa.
+  function festeggia(st, comandi, dt) {
+    const k = st.gatto, da = k.x, v = velocitaGatto(st);
     for (const p of st.piattaforme) if (p.aspetto === 'anta') { p.chiusa = true; p.conto = ANTA.turno; p.apertura = Math.max(0, p.apertura - dt / ANTA.giro); }
-    if (st.tFase < FESTA.posa) return;
-    if (!k.moto) { k.moto = 1; k.dir = k.x < CAMPO.w / 2 ? 1 : -1; }
-    k.x += k.dir * FESTA.v * dt;
-    k.passo += FESTA.v * dt * 0.1;
+    if (comandi.dir) k.dir = comandi.dir;
+    k.x = limita(k.x + comandi.dir * v * dt, GATTO.mezzo + 6, CAMPO.w - GATTO.mezzo - 6);
+    k.moto = k.x === da ? 0 : 1;
+    k.passo = k.moto ? k.passo + v * dt * 0.075 : 0;
+    muoviOggetti(st, dt);
   }
 
   function passo(st, comandi, dt) {
@@ -605,8 +609,8 @@
       return;
     }
     if (st.fase === 'ripulito') {
-      festeggia(st, dt);
-      if (st.tFase >= FASI.ripulito) fase(st, st.livello < LIVELLI.length - 1 ? 'scelta' : 'vittoria');
+      festeggia(st, comandi, dt);
+      if (st.tFase >= (st.oggetti.some((o) => siConserva(o.tipo)) ? FESTA.attesa : FASI.ripulito)) fase(st, st.livello < LIVELLI.length - 1 ? 'scelta' : 'vittoria');
       return;
     }
     if (st.fase !== 'gioco') return;

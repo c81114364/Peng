@@ -1085,7 +1085,7 @@
     c.setTransform(k, 0, 0, k, 0, 0);
     c.drawImage(fondo, 0, 0, W, H);
     const gk = st.gatto, focus = globale.Logica.effetto(st, 'focus'), erba = !!globale.Logica.effetto(st, 'erba'), fermo = !!focus;
-    // A livello finito la stanza si spegne: pozze asciutte, lavatrici ferme, oggetti che svaniscono.
+    // A livello finito la stanza si spegne: pozze asciutte e lavatrici ferme.
     const finito = ['ripulito', 'scelta', 'vittoria'].includes(st.fase), resta = !finito ? 1 : st.fase === 'ripulito' ? Math.max(0, 1 - st.tFase / 0.6) : 0;
     for (const p of ante) { const q = quantoAperta(p, t, fermo); if (q > 0) { interno(c, p, ora); if (p.chiusa) ribalta(c, p, k, t, fermo); } }
     if (st.oblo.length) { inViaggio(c, st, t, true); st.oblo.forEach((_, i) => oblo(c, st, i, k, t, fermo, finito)); }
@@ -1105,23 +1105,22 @@
     c.globalAlpha = 1;
     if (innocui) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
 
-    if (resta > 0) for (const o of st.oggetti) {
-      c.globalAlpha = resta;
+    for (const o of st.oggetti) {
       if (o.terra && o.resta < 2 && Math.sin(t * 20) > 0.2) continue;
       disco(c, o.x, PAV + 5, 14, 3, 'rgba(30,12,24,.25)');
       c.save(); c.translate(o.x, o.y + (o.terra ? Math.sin(t * 5) * 1.5 - 2 : 0)); if (!o.terra) c.rotate(Math.sin(t * 5 + o.id) * 0.16); gettone(c, o.tipo, 31); c.restore();
     }
-    c.globalAlpha = 1;
 
     // gatto
     const ko = st.fase === 'colpito' || st.fase === 'finita', furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
     if (!(st.fase === 'gioco' && gk.riparo && !furia && !soffio && !fermo && Math.sin(t * 40) > 0.3)) {
       let x = gk.x, y = PAV + 4, rot = 0;
+      const muro = gk.dir > 0 ? gk.x > W - 32 : gk.x < 32;
       if (ko) { const q = st.fase === 'finita' ? 1.3 : st.tFase; x += gk.dir * -46 * Math.min(q, 0.9); y -= Math.max(0, 260 * q - 420 * q * q); rot = gk.dir * -Math.min(1, q / 0.62) * 1.45; }
       disco(c, x, PAV + 5, furia || soffio ? 32 : 17, 4, 'rgba(30,12,24,.3)');
       if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t, inGioco: true, slancio: true }); c.restore(); } c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.rotate(rot);
-      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito && !(st.fase === 'ripulito' && gk.moto), fiero: finito, furia, soffio, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro: gk.dir > 0 ? gk.x > W - 32 : gk.x < 32, erba });
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito && !(st.fase === 'ripulito' && gk.moto && !muro), fiero: finito, furia, soffio, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }

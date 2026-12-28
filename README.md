@@ -17,7 +17,7 @@ Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova.
 
 ## Oggetti e miglioramenti
 
-Gli oggetti cadono a caso dai gomitoli colpiti. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella.
+Gli oggetti cadono a caso dai gomitoli colpiti. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella. Prima della scelta il gatto esulta e si può ancora muovere, per raccogliere una vita o una Difesa rimaste in giro.
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
 I miglioramenti scelti a fine livello restano fino a fine partita.
 
