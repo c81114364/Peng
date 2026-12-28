@@ -8,11 +8,12 @@ Non serve installare nulla: basta aprire `index.html`.
 
 | | Tastiera | Telefono (sempre in orizzontale) |
 |---|---|---|
-| Muoversi | `←` `→` oppure `A` `D` | Tieni premuto: il gatto corre verso il dito |
-| Graffiare | `Spazio`, `↑` o `W` | Rilascia (un tocco breve graffia da fermo) |
-| Usare la Difesa | `↓`, `X` o `S` | Scorri rapidamente verso l'alto |
+| Muoversi | `←` `→` oppure `A` `D` | Metà sinistra dello schermo: appoggia il pollice e spostalo. Poco, il gatto cammina; tanto, corre |
+| Graffiare | `Spazio`, `↑` o `W` | Pulsante grande a destra; tenerlo premuto non ripete |
+| Usare la Difesa | `↓`, `X` o `S` | Pulsante piccolo a destra: c'è solo se hai l'oggetto, l'anello mostra la ricarica |
 | Pausa / menu di prova | `P` / `T` | Pulsanti |
 
+La levetta nasce dove si appoggia il pollice; distanze in `LEVA`, dentro `js/principale.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/logica.js`.
 Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova.
 
 ## Oggetti e miglioramenti

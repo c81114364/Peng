@@ -253,7 +253,6 @@ test('pozze: all’asciutto ci si ferma di colpo, sul bagnato si scivola per cir
   avanza(st, 0.2, DX); let da = k.x; avanza(st, 0.5); assert.equal(k.x, da);
   while (k.x < p.x + 10) L.passo(st, DX, L.PASSO);
   da = k.x; L.passo(st, FERMO, L.PASSO); assert.ok(k.scivola); assert.equal(k.moto, 1);
-  assert.ok(Math.abs(L.arresto(st) - da - 45) < 2, 'sa dove si fermerà');
   avanza(st, 0.5); assert.equal(st.eventi.filter((e) => e.tipo === 'scivolata').length, 1, 'un suono solo per scivolata');
   assert.ok(Math.abs(k.x - da - 45) < 2, String(k.x - da)); assert.equal(k.moto, 0); assert.equal(k.scivola, false);
 });
@@ -398,6 +397,15 @@ test('ceste in contrappeso: un graffio non passa mai attraverso una cesta che gl
     const prima = [...st.piattaforme]; L.passo(st, FUOCO, L.PASSO); avanza(st, 1); const rotti = prima.filter((p) => !st.piattaforme.includes(p));
     assert.equal(rotti.length, 1); assert.ok(rotti[0].w > 20 && rotti[0].x > 100, 'si rompe il fondo');
   }
+});
+
+test('passo lento: 40% della corsa, anche in festa; sulle pozze ci arriva scivolando', () => {
+  const PIANO = { dir: 1, piano: true };
+  let st = inGioco(0); st.invulnerabile = true; st.gatto.x = 100; avanza(st, 1, PIANO); assert.ok(Math.abs(st.gatto.x - 180) < 1, String(st.gatto.x)); assert.equal(st.gatto.moto, 1);
+  avanza(st, 0.1, { dir: 0, piano: true }); assert.equal(st.gatto.moto, 0); const fermo = st.gatto.x; st.gomitoli = []; L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'ripulito'); avanza(st, 0.5, PIANO); assert.ok(Math.abs(st.gatto.x - fermo - 40) < 1);
+  st = inGioco(14); st.invulnerabile = true; st.gatto.x = st.pozze[0].x + 3; st.gatto.vx = 200; const v = [];
+  for (let i = 0; i < 40; i++) { L.passo(st, PIANO, L.PASSO); v.push(st.gatto.vx); }
+  assert.ok(v[0] > 190, 'non frena di colpo'); assert.ok(v.every((x, i) => !i || x <= v[i - 1] + 1e-9)); assert.ok(Math.abs(v.at(-1) - 80) < 1e-6, String(v.at(-1))); assert.equal(st.gatto.scivola, false);
 });
 
 // Un oggetto lasciato cadere in un livello senza gomitoli in giro; torna l'oggetto e lo stato.

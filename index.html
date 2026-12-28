@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Peng, gatto e gomitoli</title>
-<meta name="claude:search" content="Gioco arcade in stile Pang: un gatto siamese graffia il muro dal basso verso il soffitto e divide i gomitoli che rimbalzano in gomitoli sempre più piccoli. Dieci livelli fra soggiorno, libreria, solaio, giardino e cortile, oggetti che cadono, tre miglioramenti da scegliere a fine livello. Si gioca con la tastiera o con un dito, in orizzontale. Stanze illustrate dai colori pieni, simile a Buster Bros.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="Gioco arcade in stile Pang: un gatto siamese graffia il muro dal basso verso il soffitto e divide i gomitoli che rimbalzano in gomitoli sempre più piccoli. Diciotto livelli fra soggiorno, libreria, solaio, giardino, cortile, cucina, lavanderia, bagno e camera, oggetti che cadono, tre miglioramenti da scegliere a fine livello. Si gioca con la tastiera o con i pollici, in orizzontale. Stanze illustrate dai colori pieni, simile a Buster Bros.">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@500;700;800&display=swap">
@@ -29,6 +29,11 @@
     <button id="bProva" aria-label="Menu di prova"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </nav>
   <main id="cornice"><canvas id="campo" aria-label="Campo di gioco"></canvas></main>
+  <div id="azioni" aria-label="Azioni">
+    <button id="bDifesa" class="azione" tabindex="-1" data-a="difesa" hidden><span><canvas width="240" height="240"></canvas></span></button>
+    <button id="bGraffio" class="azione" tabindex="-1" data-a="fuoco"><span><canvas width="240" height="240"></canvas></span></button>
+  </div>
+  <div id="leva" aria-hidden="true" hidden><i></i></div>
   <p id="legenda"><kbd>←</kbd><kbd>→</kbd> muovi <kbd>Spazio</kbd> graffia <kbd>↓</kbd> difesa <kbd>P</kbd> pausa <kbd>T</kbd> menu di prova</p>
 
   <div id="titolo">
@@ -37,7 +42,7 @@
       <h1>Peng</h1>
       <p>Ogni gomitolo colpito si divide in due. Svuota la stanza senza farti toccare.</p>
       <button id="bGioca" class="forte">Gioca</button>
-      <ul class="comandi tocco"><li>Tieni premuto: il gatto corre verso il dito</li><li>Rilascia: graffia</li><li>Scorri in su: usa l’oggetto Difesa, se ce l’hai</li></ul>
+      <ul class="comandi tocco"><li>Sposta il pollice sinistro: poco cammina, tanto corre</li><li>Pulsante grande: graffia</li><li>Pulsante piccolo: usa l’oggetto Difesa, se ce l’hai</li></ul>
       <ul class="comandi tastiera"><li><kbd>←</kbd> <kbd>→</kbd> per muoverti</li><li><kbd>Spazio</kbd> per graffiare</li><li><kbd>↓</kbd> per usare l’oggetto Difesa, se ce l’hai</li></ul>
     </div>
   </div>

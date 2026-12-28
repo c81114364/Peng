@@ -16,11 +16,11 @@
   function misura() {
     const vw = innerWidth, vh = innerHeight;
     ruotato = touch && vh > vw;
-    const w = ruotato ? vh : vw, h = ruotato ? vw : vh, largo = w / h > 1.85, stretto = !largo && w < 760;
+    const w = ruotato ? vh : vw, h = ruotato ? vw : vh, largo = w / h > (touch ? 1.6 : 1.85), stretto = !largo && w < 760;
     app.style.width = w + 'px'; app.style.height = h + 'px'; app.style.setProperty('--giro', vw + 'px');
     for (const [k, v] of Object.entries({ ruotato, touch, largo, stretto, alto: !largo && w < h })) app.classList.toggle(k, v);
     const spazioW = largo ? w - 2 * 96 - 36 - 8 : w - 32 - 12;
-    const spazioH = largo ? h - 12 - 8 : h - (stretto ? 128 : 70) - (touch ? 0 : 40) - 40;
+    const spazioH = largo ? h - 12 - 8 : h - (stretto ? 128 : 70) - (touch ? (stretto ? 0 : 104) : 40) - 40; // sotto il campo: i pulsanti col tocco, la legenda con la tastiera
     const fw = Math.max(240, Math.floor(Math.min(spazioW, spazioH * L.CAMPO.w / L.CAMPO.h))), dpr = Math.min(devicePixelRatio || 1, 3);
     campo.style.width = fw + 'px'; campo.style.height = fw * L.CAMPO.h / L.CAMPO.w + 'px';
     campo.width = Math.round(fw * dpr); campo.height = Math.round(fw * L.CAMPO.h / L.CAMPO.w * dpr);
@@ -33,14 +33,10 @@
 
   // Dal punto toccato alle coordinate della scena, anche quando è ruotata.
   function locale(e) { return ruotato ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }
-  function xCampo(x) {
-    let s = 0; for (let n = campo; n && n !== app; n = n.offsetParent) s += n.offsetLeft + (n === campo ? 0 : n.clientLeft);
-    return (x - s) / campo.offsetWidth * L.CAMPO.w;
-  }
 
   /* ---------- tastiera ---------- */
   const premuti = new Set();
-  const comandi = { dir: 0, fuoco: false, difesa: false };
+  const comandi = { dir: 0, piano: false, fuoco: false, difesa: false };
   const SINISTRA = ['ArrowLeft', 'KeyA'], DESTRA = ['ArrowRight', 'KeyD'], FUOCO = ['Space', 'ArrowUp', 'KeyW'], DIFESA = ['ArrowDown', 'KeyX', 'KeyS'];
   let ultimaDir = 0;
   addEventListener('keydown', (e) => {
@@ -73,55 +69,43 @@
   addEventListener('keyup', (e) => premuti.delete(e.code));
 
   /* ---------- tocco ----------
-     Tenere premuto fa correre il gatto verso il dito, rilasciare spara,
-     uno scorrimento rapido verso l'alto usa l'oggetto della casella Difesa. */
-  const ATTESA = 100;          // sotto questa durata è un tocco breve: sparo da fermo
-  const SCORRI = { px: 32, ms: 150 };
-  let dito = null;
+     Metà sinistra: levetta che nasce dove si appoggia il pollice. Poca inclinazione = passo lento, tanta = corsa.
+     A destra i pulsanti: agiscono appena premuti, e tenerli giù non ripete (accorcerebbe da solo l'artiglio appeso). */
+  const LEVA = { morto: 7, corsa: 25, torna: 21, raggio: 36 }; // pixel dal centro; torna = sotto, chi correva cammina
+  let leva = null;             // { id, x, y, dir, piano }: x e y sono il centro
+  function inclina(x) {
+    if (Math.abs(x - leva.x) > LEVA.raggio) leva.x = x - Math.sign(x - leva.x) * LEVA.raggio; // il centro segue il pollice: invertire è subito
+    let d = x - leva.x;
+    if (d < 0) d /= Math.max(0.25, Math.min(1, leva.x / (LEVA.corsa + 10))); // vicino al bordo dello schermo basta uno spostamento più corto
+    const verso = Math.abs(d) < LEVA.morto ? 0 : Math.sign(d), correva = verso !== 0 && verso === leva.dir && !leva.piano;
+    leva.dir = verso; leva.piano = Math.abs(d) < (correva ? LEVA.torna : LEVA.corsa);
+    const el = $('leva'); el.style.transform = `translate(${leva.x}px, ${leva.y}px)`; el.classList.toggle('corsa', verso !== 0 && !leva.piano);
+    el.firstElementChild.style.transform = `translateX(${x - leva.x}px)`;
+  }
+  function lasciaLeva() { leva = null; $('leva').hidden = true; }
   app.addEventListener('pointerdown', (e) => {
     S.sveglia();
     if (e.pointerType === 'mouse') return;
     if (!touch) { touch = true; misura(); }
-    if (vista !== 'gioco' || dito || e.target.closest('button')) return;
+    if (vista !== 'gioco' || e.target.closest('button')) return;
     e.preventDefault();
     const p = locale(e);
-    dito = { id: e.pointerId, da: performance.now(), x: p.x, scia: [{ t: performance.now(), ...p }], fermoDa: null, scorso: -1e9, tieni: false };
+    if (p.x > app.offsetWidth / 2) return;
+    leva = { id: e.pointerId, x: p.x, y: p.y, dir: 0, piano: true }; $('leva').hidden = false; inclina(p.x); // vale l'ultimo dito appoggiato
     try { app.setPointerCapture(e.pointerId); } catch (x) { /* il tocco funziona anche senza */ }
   });
-  app.addEventListener('pointermove', (e) => {
-    if (!dito || e.pointerId !== dito.id) return;
-    const ora = performance.now(), p = locale(e);
-    if (Math.abs(p.x - dito.scia[0].x) > 10) dito.tieni = true;
-    dito.x = p.x;
-    if (dito.fermoDa !== null && Math.abs(p.x - dito.fermoDa) > 12) dito.fermoDa = null;
-    dito.scia.push({ t: ora, ...p });
-    while (dito.scia.length > 1 && ora - dito.scia[0].t > SCORRI.ms) dito.scia.shift();
-    const a = dito.scia[0], su = a.y - p.y, lato = p.x - a.x;
-    if (su > SCORRI.px && su > Math.abs(lato) * 1.1 && st.caselle.difesa && ora - dito.scorso > 300) {
-      comandi.difesa = true;
-      comandi.versoScatto = Math.abs(lato) > 10 ? Math.sign(lato) : st.gatto.dir;
-      dito.scorso = ora; dito.fermoDa = p.x; dito.scia = [{ t: ora, ...p }];
-    }
-  });
-  function rilascia(e, spara) {
-    if (!dito || e.pointerId !== dito.id) return;
-    if (spara && vista === 'gioco' && performance.now() - dito.scorso > 300) comandi.fuoco = true;
-    dito = null;
+  app.addEventListener('pointermove', (e) => { if (leva && e.pointerId === leva.id) inclina(locale(e).x); });
+  for (const fine of ['pointerup', 'pointercancel']) app.addEventListener(fine, (e) => { if (leva && e.pointerId === leva.id) lasciaLeva(); });
+  for (const b of document.querySelectorAll('.azione')) {
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (vista !== 'gioco') return; comandi[b.dataset.a] = true; b.classList.add('giu'); });
+    for (const fine of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(fine, () => b.classList.remove('giu'));
   }
-  app.addEventListener('pointerup', (e) => rilascia(e, true));
-  app.addEventListener('pointercancel', (e) => rilascia(e, false));
   app.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  function bersaglio() {       // dove sta andando il gatto, in unità del campo
-    if (!dito || dito.fermoDa !== null || (!dito.tieni && performance.now() - dito.da < ATTESA)) return null;
-    return Math.max(18, Math.min(L.CAMPO.w - 18, xCampo(dito.x)));
-  }
   function leggiDirezione() {
     const s = SINISTRA.some((k) => premuti.has(k)), d = DESTRA.some((k) => premuti.has(k));
-    if (s || d) return s && d ? ultimaDir : s ? -1 : 1;
-    const b = bersaglio(); if (b === null) return 0;
-    const diff = b - L.arresto(st); // sulle pozze frena in anticipo, altrimenti andrebbe avanti e indietro
-    return Math.abs(diff) < 4 ? 0 : Math.sign(diff);
+    if (s || d) { comandi.dir = s && d ? ultimaDir : s ? -1 : 1; comandi.piano = false; return; }
+    comandi.dir = leva ? leva.dir : 0; comandi.piano = !!leva && leva.piano;
   }
 
   /* ---------- effetti visivi ---------- */
@@ -172,8 +156,6 @@
     k.textAlign = 'center'; k.lineJoin = 'round'; k.font = '20px "Lilita One", sans-serif';
     for (const s of scritte) { const x = Math.max(110, Math.min(L.CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = D.NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
     k.globalAlpha = 1;
-    const b = vista === 'gioco' ? bersaglio() : null;
-    if (b !== null) { k.globalAlpha = 0.85; k.fillStyle = '#fff4dc'; k.strokeStyle = D.NERO; k.lineWidth = 2; k.beginPath(); k.moveTo(b, 424); k.lineTo(b - 9, 439); k.lineTo(b + 9, 439); k.closePath(); k.fill(); k.stroke(); k.globalAlpha = 1; }
   }
 
   /* ---------- barra di stato ---------- */
@@ -190,11 +172,15 @@
       seCambia(k, o, () => {
         el.classList.toggle('vuota', !o); el.querySelector('span').textContent = o ? L.OGGETTI[o].nome : VUOTE[k];
         const t = el.querySelector('canvas'); icona(t, o);
+        const b = { graffio: $('bGraffio'), difesa: $('bDifesa') }[k]; // col tocco sono i pulsanti a dire che cosa si ha
+        if (b) { b.hidden = k === 'difesa' && !o; b.setAttribute('aria-label', o ? `${VUOTE[k]}: ${L.OGGETTI[o].nome}` : VUOTE[k]); icona(b.querySelector('canvas'), o || k); }
         if (!o) { const g = t.getContext('2d'); g.strokeStyle = 'rgba(255,244,220,.5)'; g.lineWidth = 4; g.setLineDash([9, 8]); g.beginPath(); g.roundRect(-0 + 6, 6, 84, 84, 22); g.stroke(); g.setLineDash([]); }
       });
-      if (k === 'difesa') seCambia('scarica', !!o && o !== 'scatto' && st.gatto.ricarica > 0, (v) => el.classList.toggle('scarica', v));
+      if (k === 'difesa') seCambia('scarica', !!o && o !== 'scatto' && st.gatto.ricarica > 0, (v) => { el.classList.toggle('scarica', v); $('bDifesa').classList.toggle('scarica', v); });
       const barra = el.querySelector('i');
-      if (barra) barra.style.transform = `scaleX(${k === 'tempo' ? (o ? primo.resto / primo.pieno : 0) : k === 'difesa' && o ? 1 - st.gatto.ricarica / st.gatto.ricaricaPiena : 0})`;
+      if (!barra) continue;
+      const quanto = !o ? 0 : k === 'tempo' ? primo.resto / primo.pieno : 1 - st.gatto.ricarica / st.gatto.ricaricaPiena;
+      barra.style.transform = `scaleX(${quanto})`; if (k === 'difesa') $('bDifesa').style.setProperty('--carica', quanto);
     }
   }
 
@@ -215,7 +201,7 @@
   const scelte = () => `<div class="scelte">${Object.entries(L.STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${st.gradi[k] >= L.GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`;
   const gradi = (k) => `<div class="gradi">${Array.from({ length: L.GRADO_MAX }, (_, i) => `<i class="${i < st.gradi[k] ? 'si' : ''}"></i>`).join('')}</div>`;
   function riempi() { pannello.innerHTML = PANNELLI[vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i)); }
-  function cambiaVista(v) { vista = v; app.dataset.vista = v; $('tasti').inert = v !== 'gioco'; dito = null; comandi.fuoco = comandi.difesa = false; }
+  function cambiaVista(v) { vista = v; app.dataset.vista = v; $('tasti').inert = $('azioni').inert = v !== 'gioco'; lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
   function apri(v) {
     if ((v === 'pausa' || v === 'prova') && (vista !== 'gioco' || !inGioco())) return;
     cambiaVista(v); riempi(); velo.hidden = false; apertoA = performance.now();
@@ -268,9 +254,9 @@
       // Al passo più vicino, non per difetto: a 60 Hz sono sempre 2 per fotogramma, invece di 1, 2 o 3 a caso.
       while (resto >= L.PASSO / 2) {
         resto -= L.PASSO;
-        comandi.dir = comandi.difesa && comandi.versoScatto ? comandi.versoScatto : leggiDirezione();
+        leggiDirezione();
         L.passo(st, comandi, L.PASSO);
-        comandi.fuoco = comandi.difesa = false; comandi.versoScatto = 0;
+        comandi.fuoco = comandi.difesa = false;
       }
       for (const e of st.eventi.splice(0)) reagisci(e);
       muoviEffetti(dt);
@@ -292,7 +278,7 @@
       if (salvato.scelta) { st.gomitoli = []; st.fase = 'scelta'; } // livello già finito: si riparte dalla scelta
       if (salvato.livello || salvato.scelta || salvato.vite !== L.VITE_INIZIALI) $('bGioca').textContent = 'Continua dal livello ' + (salvato.livello + (salvato.scelta ? 2 : 1));
     }
-    $('tasti').inert = true; mostraAudio(); misura(); aggiornaStato(); requestAnimationFrame(giro);
+    $('tasti').inert = $('azioni').inert = true; mostraAudio(); misura(); aggiornaStato(); requestAnimationFrame(giro);
     if (document.fonts) document.fonts.ready.then(misura);
   }
   addEventListener('resize', misura);

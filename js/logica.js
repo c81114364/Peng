@@ -21,7 +21,7 @@
   for (const t of TAGLIE) GOMITOLI[t].vr = Math.sqrt(2 * GRAVITA * GOMITOLI[t].rimbalzo);
   const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
 
-  const GATTO = { mezzo: 12, alto: 45, v: 200 };
+  const GATTO = { mezzo: 12, alto: 45, v: 200, piano: 0.4 }; // piano = quanta velocità resta al passo lento della levetta
   const GRAFFIO = { v: 480, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
   const ZAMPATA = 0.3;     // durata del gesto, solo per il disegno
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
@@ -526,31 +526,26 @@
       k.x += k.dir * SCATTO.v * dt;
       if (k.scatto === 0) k.protetto = Math.max(k.protetto, 0.08);
       k.moto = 1; k.vx = k.dir * velocitaGatto(st); k.scivola = false;
-    } else corri(st, comandi.dir, dt);
+    } else corri(st, comandi, dt);
     k.x = limita(k.x, GATTO.mezzo + 6, CAMPO.w - GATTO.mezzo - 6);
     if (k.x === da) { k.moto = 0; k.passo = 0; k.vx = 0; k.scivola = false; } // contro la parete è fermo
   }
 
   // All'asciutto il gatto parte e si ferma di colpo. Su una pozza rallenta scivolando, finché non torna all'asciutto.
-  function corri(st, dir, dt) {
-    const k = st.gatto, v = velocitaGatto(st), eraScivolato = k.scivola;
+  function corri(st, { dir, piano }, dt) {
+    const k = st.gatto, v = velocitaGatto(st), voluta = Math.abs(dir) * v * (piano ? GATTO.piano : 1), eraScivolato = k.scivola;
     k.scivola = false;
-    if (!pozza(st, k.x)) k.vx = dir * v;
-    else if (k.vx && dir !== Math.sign(k.vx)) {
-      k.vx = Math.sign(k.vx) * Math.max(0, Math.abs(k.vx) - v / POZZA.ferma * dt);
-      k.scivola = k.vx !== 0;
+    if (!pozza(st, k.x)) k.vx = dir * voluta;
+    else if (k.vx && (dir !== Math.sign(k.vx) || Math.abs(k.vx) > voluta)) {
+      const minima = dir === Math.sign(k.vx) ? voluta : 0;
+      k.vx = Math.sign(k.vx) * Math.max(minima, Math.abs(k.vx) - v / POZZA.ferma * dt);
+      k.scivola = Math.abs(k.vx) > minima;
       if (k.scivola && !eraScivolato && Math.abs(k.vx) > v * 0.6) evento(st, 'scivolata', { x: k.x });
-    } else k.vx = limita(k.vx + dir * v / POZZA.parte * dt, -v, v);
+    } else k.vx = limita(k.vx + dir * v / POZZA.parte * dt, -voluta, voluta);
     k.x += k.vx * dt;
     k.moto = dir || k.vx ? 1 : 0;
     // Se scivola senza comandi tiene le zampe ferme; se cerca di girarsi corre a vuoto.
-    k.passo = !k.moto ? 0 : k.scivola && !dir ? k.passo : k.passo + v * dt * (k.scivola ? 0.13 : 0.075);
-  }
-
-  // Dove si fermerebbe lasciando i comandi adesso: serve a chi lo guida verso un punto, come il dito sul telefono.
-  function arresto(st) {
-    const k = st.gatto, p = pozza(st, k.x);
-    return p ? limita(k.x + k.vx * Math.abs(k.vx) * POZZA.ferma / (2 * velocitaGatto(st)), p.x, p.x + p.w) : k.x;
+    k.passo = !k.moto ? 0 : k.scivola && !dir ? k.passo : k.passo + (k.scivola ? v * 0.13 : voluta * 0.075) * dt;
   }
 
   function sdraiato(st, dt) {
@@ -727,7 +722,7 @@
 
   // Il gatto festeggia e intanto lo si può muovere, anche per raccogliere quello che è rimasto. Niente graffi né Difesa.
   function festeggia(st, comandi, dt) {
-    const k = st.gatto, da = k.x, v = velocitaGatto(st);
+    const k = st.gatto, da = k.x, v = velocitaGatto(st) * (comandi.piano ? GATTO.piano : 1);
     for (const p of st.piattaforme) if (p.aspetto === 'anta') { p.chiusa = true; p.conto = ANTA.turno; p.apertura = Math.max(0, p.apertura - dt / ANTA.giro); }
     if (comandi.dir) k.dir = comandi.dir;
     k.x = limita(k.x + comandi.dir * v * dt, GATTO.mezzo + 6, CAMPO.w - GATTO.mezzo - 6);
@@ -824,7 +819,7 @@
 
   const Logica = {
     CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
-    nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, arresto, effetto,
+    nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, effetto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;
   else globale.Logica = Logica;

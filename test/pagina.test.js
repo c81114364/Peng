@@ -104,44 +104,56 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.deepEqual(await p.evaluate(() => Peng.stato.oggetti.map((o) => o.tipo)), ['focus']);
   }));
 
-  for (const [nome, viewport] of [['orizzontale', { width: 940, height: 412 }], ['verticale', { width: 412, height: 860 }]]) {
-    test(`tocco, telefono ${nome}: corre al dito, graffia al rilascio, scorrendo in su usa la Difesa`, () => conPagina({ viewport, hasTouch: true, isMobile: true }, async (p, ctx) => {
-      await inGioco(p, true);
-      const cdp = await ctx.newCDPSession(p), box = await p.locator('#campo').boundingBox(), giu = nome === 'verticale';
-      // dalle coordinate della scena (da 0 a 1) a quelle dello schermo
-      const xy = (u, v) => (giu ? { x: box.x + box.width * (1 - v), y: box.y + box.height * u } : { x: box.x + box.width * u, y: box.y + box.height * v });
-      const tocca = (type, u, v) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [xy(u, v)] });
-      const libero = () => quando(p, () => !Peng.stato.graffi.length);
-      const scorri = async (lato) => { await tocca('touchStart', 0.25, 0.8); for (let i = 1; i <= 6; i++) await tocca('touchMove', 0.25 + i * lato, 0.8 - i * 0.05); await tocca('touchEnd'); };
+  // Dita vere, anche due insieme, in coordinate della scena: giu(id, x, y), muovi(id, x, y), su(id).
+  async function dita(p, ctx) {
+    const cdp = await ctx.newCDPSession(p), v = p.viewportSize(), girato = v.height > v.width, punti = new Map();
+    const manda = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...punti].map(([id, [x, y]]) => (girato ? { id, x: v.width - y, y: x } : { id, x, y })) });
+    const centro = async (sel) => { const r = await p.locator(sel).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; return girato ? [y, v.width - x] : [x, y]; };
+    return { centro, giu: (id, x, y) => { punti.set(id, [x, y]); return manda('touchStart'); }, muovi: (id, x, y) => { punti.set(id, [x, y]); return manda('touchMove'); }, su: (id) => { punti.delete(id); return manda('touchEnd'); } };
+  }
+  const velocita = (p) => p.evaluate(() => Math.round(Peng.stato.gatto.vx));
 
-      let a = await stato(p);
-      await tocca('touchStart', 0.9, 0.5); await tocca('touchEnd'); await quando(p, (n) => Peng.stato.lanci === n + 1, a.lanci);
-      assert.ok(Math.abs((await stato(p)).x - a.x) < 6, 'un tocco breve graffia da fermo');
-      await libero(); a = await stato(p);
-      await tocca('touchStart', 0.8, 0.5); await quando(p, () => Math.abs(Peng.stato.gatto.x - 640) < 8);
-      await tocca('touchMove', 0.25, 0.5); await quando(p, () => Math.abs(Peng.stato.gatto.x - 200) < 8);
-      assert.equal((await stato(p)).lanci, a.lanci, 'finché si tiene premuto non graffia');
-      await tocca('touchEnd'); await quando(p, (n) => Peng.stato.lanci === n + 1, a.lanci);
-      await libero(); await p.evaluate(() => Logica.raccogli(Peng.stato, 'scatto')); a = await stato(p);
-      await scorri(0.004); await quando(p, (x) => Peng.stato.gatto.x < x - 100, a.x); // dritto: scatta dove guarda
-      await quando(p, () => Peng.stato.gatto.ricarica === 0); const b = await stato(p);
-      await scorri(0.022); await quando(p, (x) => Peng.stato.gatto.x > x + 100, b.x); // in diagonale: scatta di là
-      assert.equal((await stato(p)).lanci, a.lanci, 'la Difesa non fa partire un graffio');
-      await p.waitForTimeout(300); // subito dopo uno scorrimento Chromium scarta il clic
-      await p.tap('#bPausa'); await quando(p, () => Peng.vista === 'pausa');
-      await pannelloPronto(p); await p.tap('[data-f="chiudi"]'); await quando(p, () => Peng.vista === 'gioco');
+  for (const [nome, viewport] of [['orizzontale', { width: 915, height: 412 }], ['verticale', { width: 412, height: 780 }]]) {
+    test(`tocco, telefono ${nome}: levetta a due velocità e pulsanti, anche insieme`, () => conPagina({ viewport, hasTouch: true, isMobile: true }, async (p, ctx) => {
+      await inGioco(p, true); const d = await dita(p, ctx), grande = await d.centro('#bGraffio'), libero = () => quando(p, () => !Peng.stato.graffi.length);
+      const va = (v) => quando(p, (n) => Math.round(Peng.stato.gatto.vx) === n, v), a = await stato(p);
+      assert.equal(await p.locator('#leva').isVisible(), false, 'finché non si tocca non si vede');
+      await d.giu(1, 90, 300); assert.equal(await p.locator('#leva').isVisible(), true); await p.waitForTimeout(60); assert.equal(await velocita(p), 0, 'appena appoggiato sta fermo');
+      await d.muovi(1, 104, 300); await va(80); await d.muovi(1, 122, 290); await va(200); await d.muovi(1, 113, 290); await va(200); await d.muovi(1, 106, 290); await va(80);
+      await d.muovi(1, 150, 300); await va(200); await d.muovi(1, 80, 300); await va(-200); // il centro ha seguito il pollice: inverte subito
+      assert.equal((await stato(p)).lanci, a.lanci, 'muovendosi non graffia');
+      await d.giu(2, ...grande); await quando(p, (n) => Peng.stato.lanci === n + 1, a.lanci); assert.equal(await velocita(p), -200, 'graffia di corsa');
+      await libero(); await p.waitForTimeout(150); assert.equal((await stato(p)).lanci, a.lanci + 1, 'tenendo premuto non ripete'); await d.su(2);
+      await p.evaluate(() => { Peng.stato.gatto.x = 500; }); await d.su(1); await va(0); assert.equal(await p.locator('#leva').isVisible(), false); assert.equal((await stato(p)).lanci, a.lanci + 1, 'rilasciando non graffia');
+
+      assert.equal(await p.locator('#bDifesa').isVisible(), false); await p.evaluate(() => Logica.raccogli(Peng.stato, 'scatto')); await p.locator('#bDifesa').waitFor(); const piccolo = await d.centro('#bDifesa');
+      for (const verso of [1, -1]) {
+        await quando(p, () => Peng.stato.gatto.ricarica === 0); const b = await stato(p);
+        await d.giu(1, 90, 300); await d.muovi(1, 90 + verso * 12, 300); await d.giu(2, ...piccolo); await quando(p, ([x, w]) => (Peng.stato.gatto.x - x) * w > 100, [b.x, verso]); await d.su(2); await d.su(1);
+      }
+      assert.equal((await stato(p)).lanci, a.lanci + 1, 'la Difesa non graffia');
+      await d.giu(1, 700, 200); await p.waitForTimeout(60); assert.equal(await p.locator('#leva').isVisible(), false, 'la levetta sta solo a sinistra'); await d.su(1);
+      await d.giu(1, 90, 300); await d.muovi(1, 140, 300); await va(200); await p.tap('#bPausa'); await quando(p, () => Peng.vista === 'pausa'); assert.equal(await p.locator('#leva').isVisible(), false);
+      await pannelloPronto(p); await p.tap('[data-f="chiudi"]'); await quando(p, () => Peng.vista === 'gioco'); await va(0);
     }));
   }
 
-  test('tocco su una pozza: il gatto si ferma sotto il dito, senza andare avanti e indietro', () => conPagina({ viewport: { width: 940, height: 412 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
-    await inGioco(p, true);
-    await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, 14); s.fase = 'gioco'; s.gomitoli = [Logica.gomitolo('XS', 780, 380, 1)]; s.gomitoli[0].vx = 0; s.gatto.x = 120; });
-    const cdp = await ctx.newCDPSession(p), box = await p.locator('#campo').boundingBox();
-    for (const x of [250, 290, 215]) { // da lontano, poi due spostamenti corti già sul bagnato
-      await cdp.send('Input.dispatchTouchEvent', { type: x === 250 ? 'touchStart' : 'touchMove', touchPoints: [{ x: box.x + box.width * x / 800, y: box.y + box.height / 2 }] });
-      await p.waitForTimeout(1300);
-      const [min, max] = await p.evaluate(async () => { let a = 1e9, b = -1e9; for (let i = 0; i < 25; i++) { a = Math.min(a, Peng.stato.gatto.x); b = Math.max(b, Peng.stato.gatto.x); await new Promise(requestAnimationFrame); } return [a, b]; });
-      assert.ok(max - min < 1 && Math.abs(min - x) < 7, `dito a ${x}, gatto fra ${min} e ${max}`);
+  test('tocco: vicino al bordo sinistro si riesce a correre anche verso il bordo', () => conPagina({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
+    await inGioco(p, true); const d = await dita(p, ctx);
+    for (const x of [12, 20, 30]) { await d.giu(1, x, 300); await d.muovi(1, 2, 300); await quando(p, () => Peng.stato.gatto.vx === -200); await d.su(1); await p.evaluate(() => { Peng.stato.gatto.x = 500; }); }
+  }));
+
+  test('tocco: i pulsanti mostrano l’oggetto e la ricarica, e niente si sovrappone', () => conPagina({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true }, async (p) => {
+    await inGioco(p, true); const nomi = () => p.evaluate(() => ['bGraffio', 'bDifesa'].map((id) => document.getElementById(id).ariaLabel));
+    assert.equal((await nomi())[0], 'Graffio'); const vuoto = await p.evaluate(() => document.querySelector('#bGraffio canvas').toDataURL());
+    await p.evaluate(() => { const s = Peng.stato; Logica.raccogli(s, 'doppio'); Logica.raccogli(s, 'soffio'); }); await p.locator('#bDifesa').waitFor();
+    assert.deepEqual(await nomi(), ['Graffio: Doppio graffio', 'Difesa: Soffio']); assert.notEqual(await p.evaluate(() => document.querySelector('#bGraffio canvas').toDataURL()), vuoto);
+    await p.evaluate(() => Object.assign(Peng.stato.gatto, { ricarica: 5, ricaricaPiena: 10 })); await quando(p, () => { const b = document.getElementById('bDifesa'), q = +b.style.getPropertyValue('--carica'); return b.classList.contains('scarica') && q >= 0.5 && q < 0.6; });
+    for (const [width, height] of [[915, 412], [844, 390], [740, 360], [915, 330], [640, 360], [1024, 768], [1280, 800], [412, 780], [360, 640]]) {
+      await p.setViewportSize({ width, height }); await p.waitForTimeout(80);
+      const r = await p.evaluate(() => ['#cornice', '#bGraffio', '#bDifesa', '#tasti', '#stato', '.casella[data-c="tempo"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [q, b.left, b.top, b.right, b.bottom]; }));
+      for (const [q, a, b, c, e] of r) assert.ok(a >= -0.5 && b >= -0.5 && c <= width + 0.5 && e <= height + 0.5, `${width}x${height}: ${q} esce dallo schermo (${[a, b, c, e]})`);
+      for (const x of r) for (const y of r) if (x[0] < y[0]) assert.ok(x[3] <= y[1] + 0.5 || y[3] <= x[1] + 0.5 || x[4] <= y[2] + 0.5 || y[4] <= x[2] + 0.5, `${width}x${height}: ${x[0]} sopra ${y[0]}`);
     }
   }));
 
