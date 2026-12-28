@@ -76,7 +76,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.match(await p.textContent('#pannello'), /Porti con te: Soffio/);
     assert.equal(await p.locator('.scelte button').count(), 3);
     await pannelloPronto(p); await p.click('[data-v="graffio"]');
-    assert.deepEqual(await p.evaluate(() => [Peng.stato.caselle, Peng.stato.scatola]), [{ graffio: null, difesa: 'soffio', tempo: null }, false]);
+    assert.deepEqual(await p.evaluate(() => [Peng.stato.caselle, Peng.stato.scatola]), [{ graffio: null, difesa: 'soffio' }, false]);
     await p.evaluate(() => { for (const g in Peng.stato.gradi) Peng.stato.gradi[g] = Logica.GRADO_MAX; });
     await quando(p, () => Peng.stato.fase === 'gioco'); await svuota(p); await quando(p, () => Peng.vista === 'scelta'); await pannelloPronto(p);
     await p.click('#pannello .forte');
@@ -149,7 +149,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     dati: { livello: 2, vite: 2, gradi: { gatto: 99, graffio: 1 }, caselle: { difesa: 'inesistente', graffio: 'doppio', tempo: 'focus' }, scatola: true },
   }, async (p) => {
     assert.deepEqual(await p.evaluate(() => { const s = Peng.stato; return [s.livello, s.vite, s.gradi, s.caselle, s.scatola]; }),
-      [2, 2, { gatto: 10, graffio: 1, durata: 0 }, { graffio: 'doppio', difesa: null, tempo: null }, true]);
+      [2, 2, { gatto: 10, graffio: 1, durata: 0 }, { graffio: 'doppio', difesa: null }, true]);
     assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 3');
   }));
 
@@ -178,6 +178,16 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     }), [1, 2]);
   }));
 
+  test('focus ed erba gatta insieme: si vede prima quello preso per primo, poi l’altro', () => conPagina({}, async (p) => {
+    await inGioco(p);
+    const casella = () => p.evaluate(() => { const e = document.querySelector('.casella[data-c="tempo"]'); return [e.querySelector('span').textContent, +e.querySelector('i').style.transform.slice(7, -1)]; });
+    await p.evaluate(() => { Peng.stato.invulnerabile = true; Logica.raccogli(Peng.stato, 'focus'); Logica.raccogli(Peng.stato, 'erba'); Logica.effetto(Peng.stato, 'focus').resto = 1; });
+    await quando(p, () => document.querySelector('.casella[data-c="tempo"] span').textContent === 'Focus'); assert.ok((await casella())[1] <= 0.25);
+    await quando(p, () => Peng.stato.tempi.length === 1); await p.waitForTimeout(60);
+    const [nome, barra] = await casella(); assert.equal(nome, 'Erba gatta'); assert.ok(barra > 0.7 && barra < 0.95, `già scalata mentre c'era il focus: ${barra}`);
+    await p.evaluate(() => { Logica.effetto(Peng.stato, 'erba').resto = 0.05; }); await quando(p, () => document.querySelector('.casella[data-c="tempo"] span').textContent === 'Tempo');
+  }));
+
   test('ogni livello si disegna, con ogni oggetto e in ogni fase, lasciando la tela in ordine', () => conPagina({}, async (p) => {
     const guai = await p.evaluate(() => {
       const tela = document.createElement('canvas'); tela.width = 800; tela.height = 450;
@@ -197,15 +207,18 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
           s.bucato = [{ g: Logica.gomitolo(t, l.oblo[da][0] + 20, l.oblo[da][1], 1), da, a: da ^ 1, conto }];
           controlla(s, `${livello} oblò ${da} ${t} ${conto}`);
         }
+        for (const fermo of l.oblo ? [4.6, 2, 0.01] : []) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.oblo.forEach((o) => { o.fermo = fermo; }); controlla(s, `${livello} oblò chiuso ${fermo}`); }
+        { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.piattaforme.forEach((q) => { if (q.colpi > 1) Object.assign(q, { rovinata: true, colpi: 1 }, q.resto); }); controlla(s, `${livello} piattaforme rovinate`); }
         for (const p of l.pozze || []) for (const dir of [-1, 1]) for (const vx of [-150, 150]) for (const scatola of [false, true]) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco'; s.scatola = scatola;
           Object.assign(s.gatto, { x: p[0] + 40, dir, vx, moto: 1, passo: 2, scivola: true }); controlla(s, `${livello} scivola ${dir} ${vx}`);
         }
-        for (const oggetto of [null, ...Object.keys(Logica.OGGETTI)]) for (const fase of ['pronti', 'gioco', 'colpito', 'ripulito', 'finita', 'vittoria']) {
+        for (const oggetto of [null, ...Object.keys(Logica.OGGETTI)]) for (const fase of ['pronti', 'gioco', 'colpito', 'ripulito', 'scelta', 'finita', 'vittoria']) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco';
           if (oggetto) { Logica.raccogli(s, oggetto); Logica.lasciaOggetto(s, oggetto, 300, 100); }
           Logica.passo(s, { dir: 1, fuoco: true, difesa: true }, Logica.PASSO); s.fase = fase;
           controlla(s, `${livello} ${oggetto} ${fase}`);
+          if (fase === 'ripulito') for (const tFase of [0.3, 1.5]) { Object.assign(s, { tFase }); s.gatto.moto = tFase > 1 ? 1 : 0; controlla(s, `${livello} ${oggetto} festa ${tFase}`); }
         }
       });
       return guai;

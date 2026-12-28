@@ -126,6 +126,8 @@
 
   /* ---------- effetti visivi ---------- */
   let fili = [], scritte = [];
+  // colori dei pezzi che volano; con il 2 quelli del secondo colpo, se sono diversi
+  const COCCI = { cartone: ['#dfb47a'], cassetta: ['#e3bb7c', '#bd8f52'], cesta: ['#d9a861', '#a8713a'], fioriera: ['#d58560', '#b8603f', '#5f9450'], telo: ['#e2785f', '#f09a80', '#f7e4cb'], telo2: ['#c3cbc6', '#8e9a96'] };
   // Una scritta nuova prende il posto di quelle vicine, così non si accavallano.
   function scrivi(x, testo) { scritte = scritte.filter((s) => Math.abs(s.x - x) > 200); scritte.push({ x, y: 330, testo, vita: 1.3 }); }
   function reagisci(e) {
@@ -134,9 +136,10 @@
       const a = Math.random() * 6.28, v = 60 + Math.random() * 130;
       fili.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: Math.random() * 6, vr: 4 - Math.random() * 8, l: 5 + L.GOMITOLI[e.t].r * 0.22, vita: 0.7, col: D.LANA[e.t][i % 2 ? 0 : 2] });
     }
-    if (e.tipo === 'rottura' || e.tipo === 'scatolaRotta') for (let i = 0, n = calmo ? 4 : 12; i < n; i++) {
-      const x = e.tipo === 'rottura' ? e.x + e.w * i / n : e.x - 18 + 36 * i / n, y = e.tipo === 'rottura' ? e.y + 8 : L.CAMPO.pavimento - 18;
-      fili.push({ x, y, vx: (Math.random() - 0.5) * 200, vy: -60 - Math.random() * 130, r: Math.random() * 6, vr: 8 - Math.random() * 16, l: 7 + Math.random() * 6, vita: 0.9, col: '#dfb47a', carta: true });
+    const cocci = (e.rovinata && COCCI[e.aspetto + '2']) || COCCI[e.aspetto] || COCCI.cartone, pezzi = e.tipo === 'crepa' ? 7 : 12;
+    if (['crepa', 'rottura', 'scatolaRotta'].includes(e.tipo) || (e.tipo === 'ripulito' && e.scatola)) for (let i = 0, n = calmo ? 4 : pezzi; i < n; i++) {
+      const x = e.w ? e.x + e.w * i / n : e.x - 18 + 36 * i / n, y = e.w ? e.y + 8 : L.CAMPO.pavimento - 18;
+      fili.push({ x, y, vx: (Math.random() - 0.5) * 200, vy: -60 - Math.random() * 130, r: Math.random() * 6, vr: 8 - Math.random() * 16, l: 7 + Math.random() * 6, vita: 0.9, col: cocci[i % cocci.length], carta: true });
     }
     if (e.tipo === 'risucchio' || e.tipo === 'sputo') for (let i = 0, n = calmo ? 3 : 10; i < n; i++) {
       const a = Math.random() * 6.28, v = 30 + Math.random() * 90;
@@ -165,7 +168,7 @@
     k.textAlign = 'center'; k.lineJoin = 'round'; k.font = '20px "Lilita One", sans-serif';
     for (const s of scritte) { const x = Math.max(110, Math.min(L.CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = D.NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
     k.globalAlpha = 1;
-    const b = vista === 'gioco' ? bersaglio() : null;
+    const b = vista === 'gioco' && st.fase !== 'ripulito' ? bersaglio() : null;
     if (b !== null) { k.globalAlpha = 0.85; k.fillStyle = '#fff4dc'; k.strokeStyle = D.NERO; k.lineWidth = 2; k.beginPath(); k.moveTo(b, 424); k.lineTo(b - 9, 439); k.lineTo(b + 9, 439); k.closePath(); k.fill(); k.stroke(); k.globalAlpha = 1; }
   }
 
@@ -179,7 +182,7 @@
     seCambia('livello', st.livello, (n) => { const s = L.LIVELLI[n].stanza; app.dataset.stanza = s; $('nomeLivello').textContent = 'Livello ' + (n + 1); $('nomeStanza').textContent = L.STANZE[s].nome; });
     seCambia('vite', st.vite, (n) => { $('vite').innerHTML = n > 4 ? MUSO + '× ' + n : MUSO.repeat(n); $('vite').setAttribute('aria-label', n === 1 ? '1 vita' : n + ' vite'); });
     for (const el of document.querySelectorAll('.casella')) {
-      const k = el.dataset.c, o = st.caselle[k];
+      const k = el.dataset.c, primo = st.tempi[0], o = k === 'tempo' ? (primo ? primo.tipo : null) : st.caselle[k]; // di focus ed erba si vede il primo preso
       seCambia(k, o, () => {
         el.classList.toggle('vuota', !o); el.querySelector('span').textContent = o ? L.OGGETTI[o].nome : VUOTE[k];
         const t = el.querySelector('canvas'); icona(t, o);
@@ -187,7 +190,7 @@
       });
       if (k === 'difesa') seCambia('scarica', !!o && o !== 'scatto' && st.gatto.ricarica > 0, (v) => el.classList.toggle('scarica', v));
       const barra = el.querySelector('i');
-      if (barra) barra.style.transform = `scaleX(${k === 'tempo' ? (o ? st.tempoResto / st.tempoPieno : 0) : k === 'difesa' && o ? 1 - st.gatto.ricarica / st.gatto.ricaricaPiena : 0})`;
+      if (barra) barra.style.transform = `scaleX(${k === 'tempo' ? (o ? primo.resto / primo.pieno : 0) : k === 'difesa' && o ? 1 - st.gatto.ricarica / st.gatto.ricaricaPiena : 0})`;
     }
   }
 
@@ -279,7 +282,7 @@
       riprendi(st.gradi, salvato.gradi); st.vite = salvato.vite; L.caricaLivello(st, salvato.livello);
       riprendi(st.caselle, salvato.caselle); st.scatola = !!salvato.scatola;
       // Un oggetto tolto o spostato nella versione nuova si perde; gli effetti a tempo non si riprendono.
-      for (const k in st.caselle) { const o = L.OGGETTI[st.caselle[k]]; if (!o || o.casella !== k || k === 'tempo') st.caselle[k] = null; }
+      for (const k in st.caselle) { const o = L.OGGETTI[st.caselle[k]]; if (!o || o.casella !== k) st.caselle[k] = null; }
       for (const k in st.gradi) st.gradi[k] = Math.min(L.GRADO_MAX, st.gradi[k]);
       Object.assign(st, salvato.conti);
       if (salvato.scelta) { st.gomitoli = []; st.fase = 'scelta'; } // livello già finito: si riparte dalla scelta

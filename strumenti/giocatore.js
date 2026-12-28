@@ -33,13 +33,16 @@ const copia = (st) => senzaCaso({
   ...st, eventi: [], segni: [], oggetti: [],
   gatto: { ...st.gatto }, caselle: { ...st.caselle },
   gomitoli: st.gomitoli.map((g) => ({ ...g })), graffi: st.graffi.map((a) => ({ ...a })),
+  tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })),
   piattaforme: st.piattaforme.map((p) => ({ ...p })), bucato: st.bucato.map((b) => ({ ...b, g: { ...b.g } })),
 });
 
+const daRompere = (st) => st.piattaforme.reduce((s, p) => s + (p.colpi || 0), 0);
+
 // Che cosa succede seguendo un piano, cioè una lista di [direzione, secondi].
 function immagina(vista, piano, fuoco, difesa) {
-  const st = copia(vista), colpi = vista.colpi, piattaforme = vista.piattaforme.length;
-  const esito = (vivo) => ({ vivo, segno: st.colpi > colpi, rotta: st.piattaforme.length < piattaforme });
+  const st = copia(vista), colpi = vista.colpi, intere = daRompere(vista);
+  const esito = (vivo) => ({ vivo, segno: st.colpi > colpi, rotta: daRompere(st) < intere });
   let t = 0;
   for (const [dir, durata] of piano) for (let i = 0; i < durata / PREVISIONE - 1e-9; i++, t += PREVISIONE) {
     L.passo(st, { dir, fuoco: fuoco && t === 0, difesa: difesa && t === 0 }, PREVISIONE);

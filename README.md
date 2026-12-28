@@ -17,15 +17,17 @@ Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova.
 
 ## Oggetti e miglioramenti
 
-Gli oggetti cadono a caso dai gomitoli colpiti. A fine livello si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella.
+Gli oggetti cadono a caso dai gomitoli colpiti. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella.
+Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
 I miglioramenti scelti a fine livello restano fino a fine partita.
 
 ## Livelli
 
 Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno. Il secondo è a un'altra ora del giorno.
 In cucina i pensili hanno ante a ribalta: chiuse lasciano passare graffi e gomitoli, aperte li fermano. Tremano prima di muoversi e restano dove sono finché qualcosa le blocca (tempi in `ANTA`, dentro `js/logica.js`).
-In lavanderia due lavatrici sono collegate da un tubo: il gomitolo che entra in un oblò esce dall'altro dopo 1,6 secondi, e intanto l'oblò d'uscita è acceso (`LAVATRICE`).
+In lavanderia due lavatrici sono collegate da un tubo: il gomitolo che entra in un oblò esce dall'altro dopo 1,6 secondi, e intanto l'oblò d'uscita è acceso. Ne passa uno alla volta, poi restano chiuse altri 3 secondi: l'anello che si riempie dice quanto manca (`LAVATRICE`).
 In bagno, sulle pozze, il gatto si ferma e si gira scivolando per circa 45 pixel; all'asciutto torna ad avere presa (`POZZA`).
+Le piattaforme con una crepa si possono rompere: il cartone con un graffio, fioriere, cassetta, ceste e portasciugamani con due (`colpi`).
 Per aggiungerne uno basta una riga in `LIVELLI`, dentro `js/logica.js`; un ambiente nuovo va anche disegnato in `js/disegno.js`.
 
 ## File
@@ -57,3 +59,9 @@ node strumenti/banco.js --intera gatto,graffio
 - Gioca con una vita sola. Gli oggetti che cadono a caso sono spenti, salvo con `--cadute`; quelli che trova va a prenderli.
 - Fra parentesi c'è il margine: se due margini si sovrappongono molto, la differenza può essere un caso. Più partite lo stringono.
 - Serve a confrontare livelli e meccaniche fra loro, non a prevedere come andrà a una persona: stima male le posizioni, ma non si distrae e non si fa sorprendere.
+
+### Da rivedere
+
+- **Zampe veloci**: nessun vantaggio misurabile nemmeno al grado 10, e giocando non si sente la differenza. Lasciato com'è per ora.
+- **Scatto felino**: nelle misure aiuta quanto pancia e soffio (69% di livelli vinti contro il 54% senza niente), ma giocando si usa poco. Lasciato com'è per ora.
+- **Livello 13**: facile quanto il primo (87-88%).

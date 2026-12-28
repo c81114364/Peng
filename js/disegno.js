@@ -109,12 +109,12 @@
   const ZAMPATA = globale.Logica.ZAMPATA;
   const CREMA = '#f3e4c8', CREMA_OMBRA = '#d8bf9b', SEAL = '#46302b', SEAL_LUCE = '#5f443c', IRIDE = '#58b7ea';
   function gatto(c, o) {
-    const { dir = 1, passo = 0, moto = 0, sparo = 0, t = 0, erba = false, ko = false, scatola = false, felice = false, furia = false, soffio = false, inGioco = false, slancio = false, muro = false, frena = false } = o;
+    const { dir = 1, passo = 0, moto = 0, sparo = 0, t = 0, erba = false, ko = false, scatola = false, felice = false, furia = false, soffio = false, inGioco = false, slancio = false, muro = false, frena = false, fiero = false } = o;
     if (scatola && !ko) { scatolaViva(c, { passo, moto, sparo, t, felice }); return; }
     if (furia && !ko) { sdraiato(c, { dir, t }); return; }
     if (soffio && !ko) { soffiante(c, { dir, t }); return; }
     // In gioco: di lato quando si muove, di spalle da fermo, mentre graffia e quando il muso toccherebbe la parete.
-    if (inGioco && !ko && !felice) { if (moto && sparo <= 0 && !muro) diLato(c, { dir, passo, t, erba, slancio, frena }); else diSpalle(c, { dir, passo, moto, sparo, t }); return; }
+    if (inGioco && !ko && !felice) { if (moto && sparo <= 0 && !muro) diLato(c, { dir, passo, t, erba, slancio, frena, fiero }); else diSpalle(c, { dir, passo, moto, sparo, t }); return; }
     c.save(); c.scale(dir, 1);
     const salto = moto ? Math.abs(Math.sin(passo)) * 2.2 : Math.sin(t * 2.4) * 0.5;
     const oscilla = Math.sin(t * (moto ? 9 : 2.6)) * 4;
@@ -233,12 +233,13 @@
   }
   // In cammino il gatto si vede di lato, a quattro zampe; nello scatto si allunga.
   // frena = scivola su una pozza puntando le zampe in avanti
-  function diLato(c, { dir, passo, t, erba, slancio, frena }) {
-    const LONTANO = '#38251f', b = slancio || frena ? 2 : -Math.abs(Math.sin(passo)) * 2.4;
+  // fiero = camminata della vittoria: coda dritta, passo saltellante, occhi chiusi dalla soddisfazione
+  function diLato(c, { dir, passo, t, erba, slancio, frena, fiero }) {
+    const LONTANO = '#38251f', b = slancio || frena ? 2 : -Math.abs(Math.sin(passo)) * (fiero ? 5 : 2.4);
     c.save(); c.scale(dir, 1); c.translate(-3, 0); if (slancio) { c.translate(0, -5); c.scale(1.14, 0.9); } if (frena) { c.translate(-4, 0); c.rotate(-0.13); }
     // coda
     const o = Math.sin(t * 9) * 4;
-    const coda = () => { c.moveTo(-17, -22 + b); if (slancio) c.bezierCurveTo(-27, -27, -36, -24, -45, -27 + o * 0.6); else c.bezierCurveTo(-29, -22 + b, -33, -34 + o, -27 + o * 0.7, -46); };
+    const coda = () => { c.moveTo(-17, -22 + b); if (slancio) c.bezierCurveTo(-27, -27, -36, -24, -45, -27 + o * 0.6); else if (fiero) c.bezierCurveTo(-27, -27 + b, -21 + o * 0.3, -46 + b, -24 + o * 0.5, -60 + b); else c.bezierCurveTo(-29, -22 + b, -33, -34 + o, -27 + o * 0.7, -46); };
     tratto(c, NERO, 8, coda); tratto(c, SEAL, 5.4, coda);
     // zampe in diagonale: il piede torna indietro a terra e va avanti sollevato
     const gamba = (hx, f, col, davanti) => {
@@ -264,7 +265,7 @@
     const fascia = () => { c.moveTo(3.4, -33); c.quadraticCurveTo(6, -25, 14.5, -21.5); }; tratto(c, NERO, 7, fascia); tratto(c, '#d63a35', 4.2, fascia);
     disco(c, 3.4, -33, 3.6, 3.4, NERO); disco(c, 3.4, -33, 2.3, 2.1, '#d63a35');
     // testa di profilo
-    c.translate(14.5, -35.5); c.rotate(slancio ? 0.06 : Math.sin(passo * 2) * 0.03);
+    c.translate(14.5, -35.5); c.rotate(slancio ? 0.06 : (fiero ? -0.14 : 0) + Math.sin(passo * 2) * 0.03);
     poli(c, [[-1, -9], [7.4, -24.5], [11.4, -7]], NERO); poli(c, [[1.4, -10], [7, -20.8], [9.6, -8]], LONTANO);
     disco(c, 0, 0, 14.6, 13.6, NERO); disco(c, 11.4, 4.2, 7.6, 6.4, NERO); disco(c, 0, 0, 13.2, 12.2, CREMA); disco(c, 11.4, 4.2, 6.2, 5, CREMA);
     c.save(); c.beginPath(); c.ellipse(0, 0, 13.2, 12.2, 0, 0, TAU); c.moveTo(17.6, 4.2); c.ellipse(11.4, 4.2, 6.2, 5, 0, 0, TAU); c.clip();
@@ -272,8 +273,9 @@
     c.restore();
     poli(c, [[-11.4, -6], [-7.6, -25.6], [4.6, -11.4]], NERO); poli(c, [[-9.4, -7.8], [-6.8, -22], [2.4, -11.4]], SEAL); poli(c, [[-7, -10], [-5.8, -18], [-0.8, -11.4]], '#a06a62');
     const batte = (t % 3.7) < 0.12;
-    disco(c, 6.6, -1.8, 3.9, batte ? 0.8 : 4.5, IRIDE);
-    if (!batte) { disco(c, 7.8, -1.8, erba ? 2.8 : 1.4, 3.4, '#101522'); disco(c, 5.7, -3.6, 1.1, 1.1, '#fff'); }
+    if (fiero) tratto(c, IRIDE, 2.2, () => { c.moveTo(3.2, -0.6); c.quadraticCurveTo(6.8, -6, 10, -0.8); });
+    else disco(c, 6.6, -1.8, 3.9, batte ? 0.8 : 4.5, IRIDE);
+    if (!batte && !fiero) { disco(c, 7.8, -1.8, erba ? 2.8 : 1.4, 3.4, '#101522'); disco(c, 5.7, -3.6, 1.1, 1.1, '#fff'); }
     poli(c, [[16, 1], [18.8, 1.8], [17, 4]], '#1f1312');
     tratto(c, '#1f1312', 1, () => { c.moveTo(16.8, 3.8); c.quadraticCurveTo(15.4, 7, 11.6, 6.4); });
     tratto(c, 'rgba(255,255,255,.75)', 0.7, () => { for (const a of [-1, 1]) { c.moveTo(11, 4 + a); c.lineTo(-1, 4.6 + a * 3); } });
@@ -703,7 +705,8 @@
 
   /* ---------- lavatrici collegate ----------
      Mobile e tubo stanno nello sfondo e non fermano niente; l'oblò ha il contorno nero perché conta.
-     Quello d'uscita si accende e trema appena un gomitolo entra dall'altra parte. */
+     Quello d'uscita si accende e trema appena un gomitolo entra dall'altra parte. Finché sono chiusi il vetro
+     è scuro, la spia è rossa e un anello chiaro si riempie: quando è completo riaprono. */
   const SOPRA = 60, TUBO_Y = 27;
   const giroTubo = (a, b) => [[a.x, a.y - SOPRA], [a.x, TUBO_Y], [b.x, TUBO_Y], [b.x, b.y - SOPRA]];
   function lungoTubo(punti, q) {
@@ -724,15 +727,18 @@
     }
     if (ora.velo) { c.save(); c.globalAlpha = 0.6; c.fillStyle = ora.velo; c.fillRect(0, 0, W, 397); c.restore(); }
   }
-  function oblo(c, st, i, k, t, fermo) {
-    const o = st.oblo[i], acceso = st.bucato.some((b) => b.a === i), dx = acceso && !fermo ? Math.sin(t * 66) * 1.7 : 0;
+  function oblo(c, st, i, k, t, fermo, spento) {
+    const { viaggio, pausa } = globale.Logica.LAVATRICE, o = st.oblo[i], acceso = st.bucato.some((b) => b.a === i), chiuso = !acceso && (o.fermo > 0 || spento), dx = acceso && !fermo ? Math.sin(t * 66) * 1.7 : 0;
     if (dx) c.drawImage(fondo, (o.x - 54) * k, (o.y - SOPRA) * k, 108 * k, 104 * k, o.x - 54 + dx, o.y - SOPRA, 108, 104);
     c.save(); c.translate(o.x + dx, o.y);
     if (acceso) { c.globalAlpha = 0.3 + 0.2 * Math.sin(t * 16); disco(c, 0, 0, 49, undefined, '#ffe08a'); c.globalAlpha = 1; }
-    disco(c, 0, 0, 40, undefined, NERO); disco(c, 0, 0, 38, undefined, acceso ? '#ffd045' : '#eef2ea'); disco(c, 0, 0, 31, undefined, NERO); disco(c, 0, 0, 29, undefined, acceso ? '#6b5a5e' : '#2f4157');
+    disco(c, 0, 0, 40, undefined, NERO); disco(c, 0, 0, 38, undefined, acceso ? '#ffd045' : chiuso ? '#76838b' : '#eef2ea');
+    if (chiuso && !spento) tratto(c, '#eef2ea', 5, () => c.arc(0, 0, 34.6, -TAU / 4, -TAU / 4 + TAU * Math.max(0.001, 1 - o.fermo / (viaggio + pausa))));
+    disco(c, 0, 0, 31, undefined, NERO); disco(c, 0, 0, 29, undefined, acceso ? '#6b5a5e' : chiuso ? '#1f2834' : '#2f4157');
+    disco(c, 20, -48, 3, undefined, chiuso || acceso ? '#e2402f' : '#6fc26a');
     c.save(); c.beginPath(); c.arc(0, 0, 29, 0, TAU); c.clip();
-    c.rotate(Math.sin(st.mondo * 2.2) * 0.14); c.fillStyle = acceso ? '#d9a860' : '#5b93ad'; c.beginPath(); c.moveTo(-40, 7); for (let x = -40; x <= 40; x += 8) c.lineTo(x, 6 + Math.sin(x * 0.2 + st.mondo * 5) * 2.4); c.lineTo(40, 40); c.lineTo(-40, 40); c.fill();
-    for (let n = 0; n < 7; n++) { const a = st.mondo * (acceso ? 7 : 1.7) + n * 0.9, r = 9 + (n * 5) % 14; disco(c, Math.cos(a) * r, 8 + Math.sin(a) * r * 0.7, 2.6 + n % 3, undefined, 'rgba(240,250,252,.75)'); }
+    c.rotate(Math.sin(st.mondo * 2.2) * 0.14); c.fillStyle = acceso ? '#d9a860' : chiuso ? '#34505f' : '#5b93ad'; c.beginPath(); c.moveTo(-40, 7); for (let x = -40; x <= 40; x += 8) c.lineTo(x, 6 + Math.sin(x * 0.2 + st.mondo * 5) * 2.4); c.lineTo(40, 40); c.lineTo(-40, 40); c.fill();
+    if (!chiuso) for (let n = 0; n < 7; n++) { const a = st.mondo * (acceso ? 7 : 1.7) + n * 0.9, r = 9 + (n * 5) % 14; disco(c, Math.cos(a) * r, 8 + Math.sin(a) * r * 0.7, 2.6 + n % 3, undefined, 'rgba(240,250,252,.75)'); }
     c.restore();
     tratto(c, 'rgba(255,255,255,.6)', 3.4, () => c.arc(0, 0, 23, 3.5, 4.5)); rett(c, 31, -6, 9, 12, 3, NERO); rett(c, 32.4, -4.6, 6, 9.2, 2, '#c3cdc6');
     c.restore();
@@ -799,7 +805,9 @@
   }
   // Pozza: il bordo segna esattamente dove si scivola, e il velo della sera non la spegne.
   const formaPozza = (c, p, r) => { const x = p.x + p.w / 2, l = p.w / 2 - r; c.beginPath(); c.moveTo(x - l, 420); c.bezierCurveTo(x - l, 408 + r, x - l * 0.45, 411 + r, x - l * 0.2, 409 + r); c.bezierCurveTo(x + l * 0.2, 405 + r, x + l, 408 + r, x + l, 420); c.bezierCurveTo(x + l, 433 - r, x + l * 0.4, 430 - r, x + l * 0.1, 432 - r); c.bezierCurveTo(x - l * 0.3, 436 - r, x - l, 432 - r, x - l, 420); c.closePath(); };
-  function disegnaPozza(c, p) {
+  // resta = da 1 a 0 mentre si asciuga, a livello finito.
+  function disegnaPozza(c, p, resta) {
+    if (resta < 1) { const x = p.x + p.w / 2; c.translate(x, 420); c.scale(resta, resta); c.translate(-x, -420); }
     formaPozza(c, p, 0); c.fillStyle = '#25567c'; c.fill(); formaPozza(c, p, 2.2); c.fillStyle = '#5fb3d6'; c.fill();
     c.save(); formaPozza(c, p, 2.2); c.clip(); disco(c, p.x + p.w * 0.6, 429, p.w * 0.5, 7, '#7cc7e2'); c.restore();
     tratto(c, '#e4f7fc', 2.4, () => { c.moveTo(p.x + p.w * 0.16, 415); c.quadraticCurveTo(p.x + p.w * 0.26, 411.5, p.x + p.w * 0.42, 412); }); disco(c, p.x + p.w * 0.5, 412, 2, 1.2, '#e4f7fc');
@@ -864,6 +872,9 @@
     tratto(c, s.fuga, 1.6, () => { c.moveTo(0, 408); c.lineTo(w, 408); c.moveTo(0, 425); c.lineTo(w, 425); for (let i = 0; i * 45 < w; i++) { const x = i * 45; c.moveTo(x + 20, 397); c.lineTo(x + 18, 408); c.moveTo(x, 408); c.lineTo(x - 4, 425); c.moveTo(x + 28, 425); c.lineTo(x + 24, H); } });
   }
 
+  // Una crepa sola: si può rompere. Dopo il primo colpo le piattaforme complesse mostrano il danno.
+  const crepa = (c, ...linee) => tratto(c, NERO, 1.7, () => { for (const l of linee) l.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); });
+  function buco(c, punti, col) { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = NERO; poli(c, punti); c.stroke(); poli(c, punti, col); }
   function piattaforma(c, p) {
     c.save(); c.translate(p.x, p.y);
     c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9);
@@ -882,7 +893,10 @@
       for (let i = 0; i * 9 < p.w; i++) disco(c, 4 + i * 9, 8 + (i % 3) * 2, 6, 5, i % 2 ? '#5f9450' : '#4f8245');
       for (let i = 0; i * 13 < p.w - 6; i++) { const x = 9 + i * 13, y = 6 + (i * 5) % 7; disco(c, x, y, 3.4, undefined, ['#f6f2e4', '#e58ba6', '#f6f2e4'][i % 3]); disco(c, x, y, 1.2, undefined, '#e9b93a'); }
       c.fillStyle = '#b8603f'; c.fillRect(0, 16, p.w, p.h); c.fillStyle = '#d58560'; c.fillRect(0, 16, p.w, 5); c.fillStyle = NERO; c.fillRect(0, 14.6, p.w, 1.5); c.fillStyle = '#93492f'; c.fillRect(0, p.h - 5, p.w, 5);
+      if (p.rovinata) buco(c, [[70, 15], [104, 15], [99, 23], [102, 29], [92, 27], [86, 38], [79, 28], [73, 24]], '#4a2f22');
       c.restore();
+      if (p.rovinata) { crepa(c, [[24, 15], [31, 22], [26, 27], [35, p.h]], [[31, 22], [43, 25], [47, 32]], [[60, 15], [56, 22], [62, 28], [57, p.h]], [[102, 29], [108, p.h]]); disco(c, 85, p.h + 3, 5, 3, '#4a2f22'); }
+      else crepa(c, [[p.w - 26, p.h], [p.w - 31, p.h - 7], [p.w - 24, p.h - 13]]);
     } else if (p.aspetto === 'cesta') {
       tratto(c, '#4a3444', 2.2, () => { for (const x of [9, p.w - 9]) { c.moveTo(x, 0); c.lineTo(p.w / 2 + (x < 20 ? -13 : 13), 12 - p.y); } }); // appesa al filo
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 6, NERO);
@@ -890,8 +904,13 @@
       c.fillStyle = '#a8713a'; c.fillRect(0, 0, p.w, p.h);
       for (let r = 0; r < 5; r++) for (let q = -1; q < 7; q++) rett(c, q * 15 + (r % 2 ? 7.5 : 0) + 1, 10 + r * 7.6, 13, 6, 3, (q + r) % 2 ? '#d9a861' : '#cc974f');
       c.fillStyle = '#e8c283'; c.fillRect(0, 0, p.w, 8); c.fillStyle = '#a8713a'; c.fillRect(0, 7, p.w, 2);
+      if (p.rovinata) buco(c, [[24, 17], [35, 13], [44, 18], [57, 14], [66, 22], [60, 31], [64, p.h + 4], [27, p.h + 4], [31, 33], [22, 26]], '#4a2f22');
       c.restore();
-      tratto(c, NERO, 1.7, () => { c.moveTo(24, 0); c.lineTo(29, 8); c.lineTo(24, 16); c.lineTo(31, 25); c.moveTo(p.w - 22, p.h); c.lineTo(p.w - 28, p.h - 9); c.lineTo(p.w - 21, p.h - 17); });
+      if (p.rovinata) { // dallo sfondamento penzola un calzino, e i vimini spuntano
+        tratto(c, NERO, 13, () => { c.moveTo(42, 29); c.lineTo(43, p.h + 3); c.lineTo(49, p.h + 8); }); tratto(c, '#7fb0c8', 9.6, () => { c.moveTo(42, 29); c.lineTo(43, p.h + 3); c.lineTo(49, p.h + 8); }); tratto(c, '#f3e4c8', 3, () => { c.moveTo(38.4, 34); c.lineTo(46.6, 34); });
+        tratto(c, '#d9a861', 2, () => { c.moveTo(24, 20); c.lineTo(31, 23); c.moveTo(65, 24); c.lineTo(57, 26); c.moveTo(62, 38); c.lineTo(55, 36); });
+        crepa(c, [[14, 0], [18, 8], [12, 15]], [[p.w - 14, p.h], [p.w - 18, p.h - 10], [p.w - 11, p.h - 18]]);
+      } else crepa(c, [[p.w - 22, p.h], [p.w - 28, p.h - 9], [p.w - 21, p.h - 17]]);
     } else if (p.aspetto === 'cappa') {
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 4, NERO); rett(c, 0, 0, p.w, p.h, 3, '#9fb0b8');
       c.fillStyle = '#c3d0d5'; c.fillRect(1, 0, p.w - 2, 5); c.fillStyle = '#84969f'; for (let x = 14; x < p.w - 8; x += 14) c.fillRect(x, 12, 7, p.h - 34);
@@ -902,11 +921,16 @@
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 4, NERO); rett(c, 0, 0, p.w, p.h, 3, '#8fd0d2'); c.fillStyle = '#c9eeee'; c.fillRect(1, 0, p.w - 2, 4); c.fillStyle = '#5fa3a8'; c.fillRect(1, p.h - 4, p.w - 2, 4);
       for (const x of [34, 88]) poli(c, [[x, 4], [x + 12, 4], [x + 6, p.h - 4], [x - 6, p.h - 4]], 'rgba(255,255,255,.4)');
     } else if (p.aspetto === 'telo') {
-      rett(c, -9.6, -3.6, p.w + 19.2, 10.2, 5, NERO); rett(c, -8, -2, p.w + 16, 7, 3.5, '#c3cbc6');
+      rett(c, -9.6, -3.6, p.w + 19.2, 11.2, 5, NERO); rett(c, -8, -2, p.w + 16, 8, 3.5, '#c3cbc6');
+      if (p.rovinata) { // resta il portasciugamani, con due brandelli di telo
+        c.fillStyle = '#8e9a96'; c.fillRect(-5, 3.4, p.w + 10, 2);
+        for (const [x, w, h] of [[12, 13, 13], [66, 17, 10]]) buco(c, [[x, -1], [x + w, -1], [x + w - 1, h * 0.6], [x + w * 0.62, h * 0.5], [x + w * 0.45, h], [x + 1, h * 0.7]], '#e2785f');
+        crepa(c, [[45, -2], [49, 1.6], [45, 6]]); c.restore(); return;
+      }
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 3, NERO); c.save(); rett(c, 0, 0, p.w, p.h, 2); c.clip();
       c.fillStyle = '#e2785f'; c.fillRect(0, 0, p.w, p.h); c.fillStyle = '#f09a80'; c.fillRect(0, 0, p.w, 6); c.fillStyle = '#f7e4cb'; c.fillRect(0, p.h - 17, p.w, 4); c.fillRect(0, p.h - 10, p.w, 3); c.fillStyle = '#c05c47'; for (let x = 1; x < p.w; x += 5) c.fillRect(x, p.h - 4, 2, 4);
       c.restore();
-      tratto(c, NERO, 1.7, () => { c.moveTo(24, 0); c.lineTo(29, 8); c.lineTo(24, 16); c.lineTo(30, 24); c.moveTo(p.w - 22, p.h); c.lineTo(p.w - 28, p.h - 9); c.lineTo(p.w - 21, p.h - 17); });
+      crepa(c, [[p.w - 22, p.h], [p.w - 28, p.h - 9], [p.w - 21, p.h - 17]]);
     } else if (p.aspetto === 'asse') {
       // asse da stiro a muro: fodera a righe e bordo di metallo
       for (const x of [26, p.w - 34]) { rett(c, x - 1.4, p.h - 2, 10.8, 17, 2, NERO); rett(c, x, p.h - 2, 8, 15.4, 1, '#8d96a6'); }
@@ -918,8 +942,11 @@
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 3, NERO); const q = (p.h + 3) / 3;
       for (let i = 0; i < 3; i++) { c.fillStyle = '#e3bb7c'; c.fillRect(0, i * q, p.w, q - 3); c.fillStyle = '#bd8f52'; c.fillRect(0, i * q + q - 6, p.w, 3); }
       for (const x of [4, p.w - 13]) { c.fillStyle = '#d0a263'; c.fillRect(x, 0, 9, p.h); for (let i = 0; i < 3; i++) disco(c, x + 4.5, i * q + 6, 1.4, undefined, NERO); }
-      tratto(c, NERO, 1.7, () => { c.moveTo(30, 0); c.lineTo(35, 5); c.lineTo(31, q - 3); c.moveTo(p.w - 32, q); c.lineTo(p.w - 27, q + 6); c.lineTo(p.w - 33, 2 * q - 3); c.moveTo(38, 2 * q); c.lineTo(43, 2 * q + 6); c.lineTo(40, p.h); });
-    } else if (p.rompibile) {
+      if (p.rovinata) { // manca mezza asse, l'altra pende
+        buco(c, [[30, q - 1], [39, q + 4], [35, 2 * q - 3], [p.w - 13, 2 * q - 3], [p.w - 13, q - 1]], '#4a2f22'); buco(c, [[p.w - 16, q + 1], [p.w - 11, q + 6], [p.w - 39, p.h + 5], [p.w - 45, p.h - 1]], '#d0a263');
+        crepa(c, [[30, 0], [35, 5], [31, q - 3]], [[55, 0], [51, 6], [56, q - 3]], [[22, 2 * q], [27, 2 * q + 6], [23, p.h]]);
+      } else crepa(c, [[p.w - 32, q], [p.w - 27, q + 6], [p.w - 33, 2 * q - 3]]);
+    } else if (p.aspetto === 'cartone') {
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 3, NERO); rett(c, 0, 0, p.w, p.h, 2, '#dfb47a'); c.fillStyle = '#b98449'; c.fillRect(0, p.h - 5, p.w, 5);
       tratto(c, '#a8743c', 1.4, () => { for (let x = 3; x < p.w - 3; x += 8) { c.moveTo(x, p.h - 1); c.lineTo(x + 4, p.h - 5); c.lineTo(x + 8 > p.w ? p.w : x + 8, p.h - 1); } });
       c.fillStyle = '#f3e4c8'; c.fillRect(p.w / 2 - 11, 0, 22, p.h);
@@ -985,42 +1012,47 @@
     preparaSprite(k);
     const n = LIVELLI[st.livello].stanza, quale = LIVELLI[st.livello - 1] && LIVELLI[st.livello - 1].stanza === n ? 1 : 0;
     const chiave = st.livello + ':' + k, ora = ORE[n][quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
-    if (chiave !== chiaveFondo || segniFatti !== st.segni) { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); stanza(f, n, quale); for (const p of ante) pensile(f, p, ora); for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora); st.pozze.forEach((p) => disegnaPozza(f, p)); chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0; }
+    if (chiave !== chiaveFondo || segniFatti !== st.segni) { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); stanza(f, n, quale); for (const p of ante) pensile(f, p, ora); for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora); chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0; }
     if (quantiSegni < st.segni.length) { const f = fondo.getContext('2d'); while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++], STANZE_NOMI[n].materiale); }
     c.setTransform(k, 0, 0, k, 0, 0);
     c.drawImage(fondo, 0, 0, W, H);
-    const tempo = st.caselle.tempo, gk = st.gatto;
-    for (const p of ante) { const q = quantoAperta(p, t, tempo === 'focus'); if (q > 0) { interno(c, p, ora); if (p.chiusa) ribalta(c, p, k, t, tempo === 'focus'); } }
-    if (st.oblo.length) { inViaggio(c, st, t, true); st.oblo.forEach((_, i) => oblo(c, st, i, k, t, tempo === 'focus')); }
-    st.pozze.forEach((p, i) => increspa(c, p, i, st.mondo));
-    if (tempo) { c.fillStyle = { focus: 'rgba(150,215,255,.16)', erba: 'rgba(170,230,90,.13)' }[tempo]; c.fillRect(0, 0, W, H); }
+    const gk = st.gatto, focus = globale.Logica.effetto(st, 'focus'), erba = !!globale.Logica.effetto(st, 'erba'), fermo = !!focus;
+    // A livello finito la stanza si spegne: pozze asciutte, lavatrici ferme, oggetti che svaniscono.
+    const finito = ['ripulito', 'scelta', 'vittoria'].includes(st.fase), resta = !finito ? 1 : st.fase === 'ripulito' ? Math.max(0, 1 - st.tFase / 0.6) : 0;
+    for (const p of ante) { const q = quantoAperta(p, t, fermo); if (q > 0) { interno(c, p, ora); if (p.chiusa) ribalta(c, p, k, t, fermo); } }
+    if (st.oblo.length) { inViaggio(c, st, t, true); st.oblo.forEach((_, i) => oblo(c, st, i, k, t, fermo, finito)); }
+    if (resta > 0) st.pozze.forEach((p, i) => { c.save(); disegnaPozza(c, p, resta); increspa(c, p, i, st.mondo); c.restore(); });
+    if (erba) { c.fillStyle = 'rgba(170,230,90,.13)'; c.fillRect(0, 0, W, H); }
+    if (fermo) { c.fillStyle = 'rgba(150,215,255,.16)'; c.fillRect(0, 0, W, H); }
 
     for (const g of st.gomitoli) { const v = 1 - (PAV - g.y) / 460; disco(c, g.x, PAV + 6, g.r * (0.55 + 0.4 * v), 3 + g.r * 0.05, `rgba(30,12,24,${0.12 + 0.22 * v})`); }
     for (const a of st.graffi) graffio(c, a, t, STANZE_NOMI[n].materiale);
-    for (const p of st.piattaforme) if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, tempo === 'focus');
+    for (const p of st.piattaforme) if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, fermo);
     // Fermi e innocui: semitrasparenti, e lampeggiano quando il tempo sta per ripartire.
-    const innocui = tempo === 'focus' && !(st.tempoResto < 1.2 && Math.sin(t * 22) > 0);
+    const innocui = fermo && !(focus.resto < 1.2 && Math.sin(t * 22) > 0);
     if (innocui) c.globalAlpha = 0.55;
-    for (const g of st.gomitoli) gomitolo(c, g, t, tempo === 'focus');
+    for (const g of st.gomitoli) gomitolo(c, g, t, fermo);
     inViaggio(c, st, t, false);
     c.globalAlpha = 1;
     if (innocui) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
 
-    for (const o of st.oggetti) {
+    if (resta > 0) for (const o of st.oggetti) {
+      c.globalAlpha = resta;
       if (o.terra && o.resta < 2 && Math.sin(t * 20) > 0.2) continue;
       disco(c, o.x, PAV + 5, 14, 3, 'rgba(30,12,24,.25)');
       c.save(); c.translate(o.x, o.y + (o.terra ? Math.sin(t * 5) * 1.5 - 2 : 0)); if (!o.terra) c.rotate(Math.sin(t * 5 + o.id) * 0.16); gettone(c, o.tipo, 31); c.restore();
     }
+    c.globalAlpha = 1;
 
     // gatto
     const ko = st.fase === 'colpito' || st.fase === 'finita', furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
-    if (!(st.fase === 'gioco' && gk.riparo && !furia && !soffio && tempo !== 'focus' && Math.sin(t * 40) > 0.3)) {
+    if (!(st.fase === 'gioco' && gk.riparo && !furia && !soffio && !fermo && Math.sin(t * 40) > 0.3)) {
       let x = gk.x, y = PAV + 4, rot = 0;
       if (ko) { const q = st.fase === 'finita' ? 1.3 : st.tFase; x += gk.dir * -46 * Math.min(q, 0.9); y -= Math.max(0, 260 * q - 420 * q * q); rot = gk.dir * -Math.min(1, q / 0.62) * 1.45; }
       disco(c, x, PAV + 5, furia || soffio ? 32 : 17, 4, 'rgba(30,12,24,.3)');
       if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t, inGioco: true, slancio: true }); c.restore(); } c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.rotate(rot);
-      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && st.fase === 'gioco', sparo: gk.sparo, t, ko, scatola: st.scatola, felice: st.fase === 'ripulito' || st.fase === 'vittoria', furia, soffio, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro: gk.dir > 0 ? gk.x > W - 32 : gk.x < 32, erba: tempo === 'erba' });
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito && !(st.fase === 'ripulito' && gk.moto), fiero: finito, furia, soffio, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro: gk.dir > 0 ? gk.x > W - 32 : gk.x < 32, erba });
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }
