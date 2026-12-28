@@ -281,14 +281,19 @@
       // Un oggetto tolto o spostato nella versione nuova si perde; gli effetti a tempo non si riprendono.
       for (const k in st.caselle) { const o = L.OGGETTI[st.caselle[k]]; if (!o || o.casella !== k || k === 'tempo') st.caselle[k] = null; }
       for (const k in st.gradi) st.gradi[k] = Math.min(L.GRADO_MAX, st.gradi[k]);
-      if (salvato.livello || salvato.vite !== L.VITE_INIZIALI) $('bGioca').textContent = 'Continua dal livello ' + (salvato.livello + 1);
+      Object.assign(st, salvato.conti);
+      if (salvato.scelta) { st.gomitoli = []; st.fase = 'scelta'; } // livello già finito: si riparte dalla scelta
+      if (salvato.livello || salvato.scelta || salvato.vite !== L.VITE_INIZIALI) $('bGioca').textContent = 'Continua dal livello ' + (salvato.livello + (salvato.scelta ? 2 : 1));
     }
     $('tasti').inert = true; mostraAudio(); misura(); aggiornaStato(); requestAnimationFrame(giro);
     if (document.fonts) document.fonts.ready.then(misura);
   }
   addEventListener('resize', misura);
   const caldo = window.claude && window.claude.hot;
-  if (caldo && caldo.snapshot) caldo.snapshot(() => (inGioco() && st.vite > 0 ? { livello: st.livello, vite: st.vite, gradi: st.gradi, caselle: st.caselle, scatola: st.scatola } : {}));
+  if (caldo && caldo.snapshot) caldo.snapshot(() => ((inGioco() && st.vite > 0) || st.fase === 'scelta' ? {
+    livello: st.livello, vite: st.vite, gradi: st.gradi, caselle: st.caselle, scatola: st.scatola, scelta: st.fase === 'scelta',
+    conti: { tempoTotale: st.tempoTotale, lanci: st.lanci, colpi: st.colpi },
+  } : {}));
   if (caldo && caldo.ready) caldo.ready(avvia); else avvia(caldo && caldo.data);
   window.Peng = { get stato() { return st; }, get vista() { return vista; } }; // per le prove automatiche
 })();

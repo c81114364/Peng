@@ -633,10 +633,12 @@
     if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, 0, p.w, p.alto); }
     c.restore();
   }
+  // Prima di muoversi trema: è l'unico avviso, quindi deve vedersi.
+  const trema = (p, fermo) => { const A = globale.Logica.ANTA; return !fermo && p.conto <= A.avviso && p.conto > A.minimo - A.turno && (p.apertura === 0 || p.apertura === 1); };
   // q = quanto è aperta. La faccia è ritagliata dallo sfondo, così si porta dietro i graffi che ha addosso.
   function ribalta(c, p, k, t, fermo) {
     c.save(); if (trema(p, fermo)) c.translate(Math.sin(t * 61) * 1.8, 0);
-    faccia(c, p, apertura(p, t, fermo), k); c.restore();
+    faccia(c, p, quantoAperta(p, t, fermo), k); c.restore();
   }
   function faccia(c, p, q, k) {
     const sotto = p.y + p.h, a = q * Math.PI / 2, alta = p.alto * Math.cos(a), spessa = p.h * Math.sin(a), largo = Math.sin(a * 2) * 5;
@@ -650,9 +652,7 @@
     if (!p.chiusa) rett(c, x - 1.6, y - 1.6, l + 3.2, spessa + 3.2, 3, NERO);
     rett(c, x, y, l, spessa, 2, ANTA_COL[2]); c.fillStyle = '#c9d6c0'; c.fillRect(x + 1, y, l - 2, spessa * 0.32); c.fillStyle = ANTA_COL[1]; c.fillRect(x + 1, y + spessa * 0.74, l - 2, spessa * 0.26);
   }
-  // Prima di muoversi trema: è l'unico avviso, quindi deve vedersi.
-  const trema = (p, fermo) => !fermo && p.conto <= globale.Logica.ANTA.avviso && (p.apertura === 0 || p.apertura === 1);
-  function apertura(p, t, fermo) {
+  function quantoAperta(p, t, fermo) {
     if (!trema(p, fermo)) return p.apertura * p.apertura * (3 - 2 * p.apertura);
     const q = 0.5 + 0.5 * Math.sin(t * 38);
     return p.chiusa ? 0.04 + 0.2 * q : 1 - 0.035 * q; // aperta si alza appena: deve restare dove ferma i gomitoli
@@ -990,7 +990,7 @@
     c.setTransform(k, 0, 0, k, 0, 0);
     c.drawImage(fondo, 0, 0, W, H);
     const tempo = st.caselle.tempo, gk = st.gatto;
-    for (const p of ante) { const q = apertura(p, t, tempo === 'focus'); if (q > 0) { interno(c, p, ora); if (p.chiusa) ribalta(c, p, k, t, tempo === 'focus'); } }
+    for (const p of ante) { const q = quantoAperta(p, t, tempo === 'focus'); if (q > 0) { interno(c, p, ora); if (p.chiusa) ribalta(c, p, k, t, tempo === 'focus'); } }
     if (st.oblo.length) { inViaggio(c, st, t, true); st.oblo.forEach((_, i) => oblo(c, st, i, k, t, tempo === 'focus')); }
     st.pozze.forEach((p, i) => increspa(c, p, i, st.mondo));
     if (tempo) { c.fillStyle = { focus: 'rgba(150,215,255,.16)', erba: 'rgba(170,230,90,.13)' }[tempo]; c.fillRect(0, 0, W, H); }

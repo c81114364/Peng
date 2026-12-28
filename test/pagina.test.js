@@ -153,6 +153,19 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 3');
   }));
 
+  test('aggiornamento durante la scelta del miglioramento: si riparte dalla scelta, con i conti della partita', async () => {
+    let dati; const caldo = (d) => { window.claude = { hot: { data: d, snapshot: (f) => { window.salva = f; } } }; };
+    await conPagina({ prima: caldo, dati: {} }, async (p) => {
+      await inGioco(p); await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, 5); s.gradi.gatto = 3; s.lanci = 40; s.colpi = 30; s.fase = 'gioco'; s.gomitoli = []; Logica.raccogli(s, 'soffio'); });
+      await quando(p, () => Peng.vista === 'scelta'); dati = await p.evaluate(() => JSON.parse(JSON.stringify(window.salva())));
+    });
+    await conPagina({ prima: caldo, dati }, async (p) => {
+      assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 7'); await p.click('#bGioca');
+      await quando(p, () => Peng.vista === 'scelta'); await pannelloPronto(p); await p.click('[data-v="graffio"]');
+      assert.deepEqual(await p.evaluate(() => { const s = Peng.stato; return [Peng.vista, s.livello, s.gradi, s.caselle.difesa, s.lanci, s.colpi]; }), ['gioco', 6, { gatto: 3, graffio: 1, durata: 0 }, 'soffio', 40, 30]);
+    });
+  });
+
   test('suoni uguali nello stesso istante: ne parte uno solo', () => conPagina({
     prima: () => {
       window.oscillatori = 0; const nodo = () => new Proxy(() => {}, { get: (_, k) => (k === 'connect' ? nodo : k === Symbol.toPrimitive ? () => 0 : nodo()), apply: () => nodo(), set: () => true });

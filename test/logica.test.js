@@ -158,9 +158,20 @@ test('ante: quello che passa davanti le blocca, poi riprendono il ritmo', () => 
   avanza(st, 2.3); assert.equal(p.chiusa, false); avanza(st, 0.3); assert.equal(p.chiusa, true, 'il ritmo torna quello di prima');
   // l'artiglio al soffitto la tiene chiusa, quello appeso sotto la tiene aperta
   for (const chiusa of [true, false]) {
-    [st, p] = conAnta(chiusa); L.raccogli(st, 'artiglio'); avanza(st, 2.5); L.passo(st, FUOCO, L.PASSO);
+    [st, p] = conAnta(chiusa); L.raccogli(st, 'artiglio'); avanza(st, 1.5); L.passo(st, FUOCO, L.PASSO);
     avanza(st, 2.5); assert.equal(st.graffi.length, 1); assert.equal(p.chiusa, chiusa);
     avanza(st, 1.4); assert.equal(st.graffi.length, 0); assert.equal(p.chiusa, !chiusa);
+  }
+});
+
+test('ante: chi resta bloccato a lungo salta il giro, così due ante alternate restano alternate', () => {
+  for (const attesa of [0.5, 2, 2.7, 3.4, 4, 6, 9]) {
+    const st = inGioco(10); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 20, 380, 1)]; st.gomitoli[0].vx = 0;
+    const [a, b] = st.piattaforme, g = L.gomitolo('M', b.x + 60, 200, 1); st.gomitoli.push(g); avanza(st, 3);
+    for (let i = 0; i < (0.5 + attesa) / L.PASSO; i++) { g.x = b.x + 60; g.y = 200; g.vx = g.vy = 0; L.passo(st, FERMO, L.PASSO); }
+    assert.equal(b.chiusa, true); st.gomitoli.pop(); avanza(st, 4);
+    let durata = NaN, turni = 0; for (let i = 0; i < 21 / L.PASSO; i++) { const era = b.chiusa; L.passo(st, FERMO, L.PASSO); assert.notEqual(a.chiusa, b.chiusa, `dopo ${attesa} s`); if (era !== b.chiusa) { if (durata) { turni++; assert.ok(Math.abs(durata - L.ANTA.turno) < 0.05, `turno di ${durata}`); } durata = 0; } durata += L.PASSO; }
+    assert.ok(turni >= 4);
   }
 });
 
@@ -217,7 +228,8 @@ test('pozze: all’asciutto ci si ferma di colpo, sul bagnato si scivola per cir
   while (k.x < p.x + 10) L.passo(st, DX, L.PASSO);
   da = k.x; L.passo(st, FERMO, L.PASSO); assert.ok(k.scivola); assert.equal(k.moto, 1);
   assert.ok(Math.abs(L.arresto(st) - da - 45) < 2, 'sa dove si fermerà');
-  avanza(st, 0.5); assert.ok(Math.abs(k.x - da - 45) < 2, String(k.x - da)); assert.equal(k.moto, 0); assert.equal(k.scivola, false);
+  avanza(st, 0.5); assert.equal(st.eventi.filter((e) => e.tipo === 'scivolata').length, 1, 'un suono solo per scivolata');
+  assert.ok(Math.abs(k.x - da - 45) < 2, String(k.x - da)); assert.equal(k.moto, 0); assert.equal(k.scivola, false);
 });
 
 test('pozze: chi si gira scivola ancora un po’, chi parte no, e un tocco breve sposta di poco', () => {

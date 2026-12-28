@@ -34,6 +34,7 @@
 
   // Ante a ribalta dei pensili: chiuse stanno contro il mobile e non fermano niente, aperte sono mensole.
   // turno = secondi fra un movimento e l'altro, avviso = quanto tremano prima, giro = durata del movimento.
+  // minimo = se dopo un'attesa restano meno secondi di così al turno dopo, non vale più la pena di muoversi.
   const ANTA = { turno: 3.5, avviso: 0.7, giro: 0.22, minimo: 1 };
 
   // Lavatrici collegate: il gomitolo che entra con il centro nella bocca di un oblò esce dall'altro.
@@ -265,14 +266,18 @@
       || st.gomitoli.some((g) => Math.hypot(g.x - limita(g.x, p.x, p.x + p.w), g.y - limita(g.y, p.y, sotto)) < g.r + 1);
   }
 
+  const pronta = (p) => p.conto <= 0 && p.conto > ANTA.minimo - ANTA.turno;
+
   function muoviAnte(st, dt) {
     for (const p of st.piattaforme) {
       if (p.aspetto !== 'anta') continue;
       p.apertura = limita(p.apertura + (p.chiusa ? -dt : dt) / ANTA.giro, 0, 1);
       p.conto -= dt;
-      if (p.conto > 0 || bloccata(st, p)) continue;
+      // Chi resta bloccato troppo a lungo salta il giro: così le ante restano sempre alternate.
+      if (p.conto <= -ANTA.turno) p.conto += 2 * ANTA.turno;
+      if (!pronta(p) || bloccata(st, p)) continue;
       p.chiusa = !p.chiusa;
-      p.conto = Math.max(ANTA.minimo, p.conto + ANTA.turno); // recupera l'attesa: il ritmo resta prevedibile
+      p.conto += ANTA.turno;
       evento(st, 'anta', { chiusa: p.chiusa });
     }
   }
@@ -362,7 +367,6 @@
     k.ricarica = Math.max(0, k.ricarica - dt);
     if (carica && k.ricarica === 0 && ['pancia', 'soffio'].includes(st.caselle.difesa)) evento(st, 'pronta', { x: k.x });
     if (!bloccato(k)) {
-      k.scivola = false;
       if (comandi.dir) k.dir = comandi.dir;
       if (comandi.difesa) usaDifesa(st);
     }
@@ -373,7 +377,7 @@
       k.scatto = Math.max(0, k.scatto - dt);
       k.x += k.dir * SCATTO.v * dt;
       if (k.scatto === 0) k.protetto = Math.max(k.protetto, 0.08);
-      k.moto = 1; k.vx = k.dir * velocitaGatto(st);
+      k.moto = 1; k.vx = k.dir * velocitaGatto(st); k.scivola = false;
     } else corri(st, comandi.dir, dt);
     k.x = limita(k.x, GATTO.mezzo + 6, CAMPO.w - GATTO.mezzo - 6);
     if (k.x === da) { k.moto = 0; k.passo = 0; k.vx = 0; k.scivola = false; } // contro la parete è fermo
@@ -382,6 +386,7 @@
   // All'asciutto il gatto parte e si ferma di colpo. Su una pozza rallenta scivolando, finché non torna all'asciutto.
   function corri(st, dir, dt) {
     const k = st.gatto, v = velocitaGatto(st), eraScivolato = k.scivola;
+    k.scivola = false;
     if (!pozza(st, k.x)) k.vx = dir * v;
     else if (k.vx && dir !== Math.sign(k.vx)) {
       k.vx = Math.sign(k.vx) * Math.max(0, Math.abs(k.vx) - v / POZZA.ferma * dt);
