@@ -65,7 +65,8 @@
 
   // Vento a raffiche, una volta per parte: sposta i gomitoli, mai il gatto. Durante l'avviso la girandola gira già dalla
   // parte in cui soffierà. leggero = quanto prende ogni taglia; la spinta resta sotto VX, quindi un gomitolo rallenta ma non torna indietro.
-  const VENTO = { calma: 3.2, avviso: 1.1, raffica: 3.2, sale: 0.4, leggero: { XS: 1.2, S: 1, M: 0.8, L: 0.6, XL: 0.45 } };
+  // inAria, aTerra: quanto sposta gli oggetti che cadono e quelli sul pavimento. Quelli fermi su una piattaforma non si muovono.
+  const VENTO = { calma: 3.2, avviso: 1.1, raffica: 3.2, sale: 0.4, inAria: 0.6, aTerra: 0.35, leggero: { XS: 1.2, S: 1, M: 0.8, L: 0.6, XL: 0.45 } };
 
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   // Fa eccezione tempo: focus ed erba gatta si sovrappongono, ognuno con il suo conto alla rovescia.
@@ -721,9 +722,16 @@
   }
 
   // Si appoggia alle piattaforme e cade quando si rompe o si apre quello che lo regge.
+  // Il vento segue il tempo della stanza: rallenta con l'erba gatta, si ferma con il focus e a livello finito.
+  function spostaOggetto(st, o, quanto, dt) {
+    const v = st.vento; if (!v || st.fase !== 'gioco') return;
+    o.x = limita(o.x + v.dir * v.soffio * v.forza * quanto * ritmo(st) * dt, 18, CAMPO.w - 18);
+  }
+
   function cade(st, o, dt) {
     const p = appoggio(st, o, dt);
     o.su = !!p; o.perso = !!p && !p.colpi && p.aspetto !== 'anta';
+    if (!p) spostaOggetto(st, o, VENTO.inAria, dt);
     scansa(st, o, dt);
     if (p) { o.y = Math.max(p.y - OGGETTO.r, o.y - OGGETTO.scansa * dt); return; }
     o.y += CADUTA.v * dt;
@@ -733,7 +741,7 @@
   // Scade a terra e su quello che non si può rompere, dove il gatto non arriva; altrove aspetta.
   function muoviOggetti(st, dt) {
     st.oggetti = st.oggetti.filter((o) => {
-      if (!o.terra) cade(st, o, dt);
+      if (o.terra) spostaOggetto(st, o, VENTO.aTerra, dt); else cade(st, o, dt);
       if ((o.terra || o.perso) && (o.resta -= dt) <= 0) return false;
       // Durante pancia o soffio la scatola aspetta: ci entra quando si rialza.
       if (o.tipo === 'scatola' && bloccato(st.gatto)) return true;

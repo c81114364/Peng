@@ -976,6 +976,36 @@
   }
   function filo(c, y) { tratto(c, '#2b2440', 2.6, () => { c.moveTo(0, y); c.lineTo(W, y); }); }
   // Lucine in alto, girandola che annuncia il vento e strisce d'aria durante la raffica. Tutto senza contorno: i gomitoli ci passano davanti.
+  // L'ombra cade dritta sulla prima cosa che incontra: può dividersi fra una piattaforma e quello che c'è sotto.
+  // Torna i pezzi { x, y, rx, ry, a, b, v, p }: a e b = da dove a dove si vede; v = quanto è vicina; p = la piattaforma, se non è il pavimento.
+  function proietta(st, x, y, r) {
+    const pezzi = [], largo = (su) => { const v = Math.max(0, 1 - (su - y) / 460); return { v, rx: r * (0.55 + 0.4 * v) }; };
+    const sotto = st.piattaforme.filter((p) => !p.chiusa && p.y > y && p.x < x + r && p.x + p.w > x - r).sort((p, q) => p.y - q.y || p.x - q.x);
+    let liberi = [[x - r, x + r]];
+    const posa = (su, da, fino, p) => {
+      const { v, rx } = largo(su), a = Math.max(da, x - rx), b = Math.min(fino, x + rx), prima = pezzi[pezzi.length - 1]; if (b - a < 0.5) return;
+      if (p && prima && prima.su === su && prima.p.aspetto === p.aspetto && p.aspetto !== 'casetta' && Math.abs(prima.b - a) < 0.5) prima.b = b; // due segmenti accostati, un'ombra sola
+      else pezzi.push({ x, su, y: p ? su + 3 : su + 6, rx, ry: p ? 2.4 + r * 0.02 : 3 + r * 0.05, a, b, v, p });
+    };
+    for (const p of sotto) {
+      const orlo = p.aspetto === 'cuscino' ? 10 : 0; // gli angoli del cuscino sono più bassi e più stretti della mensola
+      for (const [da, a] of liberi) posa(p.y, Math.max(da, p.x + orlo), Math.min(a, p.x + p.w - orlo), p);
+      liberi = liberi.flatMap(([da, a]) => [[da, Math.min(a, p.x)], [Math.max(da, p.x + p.w), a]]).filter(([da, a]) => a - da > 0.5);
+    }
+    for (const [da, a] of liberi) posa(PAV, da, a, null);
+    return pezzi.filter((o) => o.b - o.a > 4); // un filo d'ombra passato da una fessura sembra sporco
+  }
+  function ombra(c, o) {
+    const col = `rgba(30,12,24,${(o.p ? 0.2 : 0.12) + 0.22 * o.v})`, { x, y, rx, ry, a, b, p } = o;
+    if (p && p.aspetto === 'casetta') { // il tetto è a punta: l'ombra segue le falde
+      const falda = (q) => p.y + 0.5 + Math.abs(q - p.x - 13) * 0.69, m = p.x + 13;
+      tratto(c, col, 3.4, () => { c.moveTo(a, falda(a)); if (a < m && b > m) c.lineTo(m, falda(m)); c.lineTo(b, falda(b)); }); return;
+    }
+    const da = Math.acos(limite((b - x) / rx)), fino = Math.acos(limite((a - x) / rx));
+    c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, 0, da, fino); c.ellipse(x, y, rx, ry, 0, -fino, -da); c.closePath(); c.fill();
+  }
+  const limite = (v) => Math.max(-1, Math.min(1, v));
+
   function vento(c, st, finito) {
     const v = st.vento, piega = v.vel / 17, gx = W * 0.5475, gy = COLMO - 112;
     tratto(c, '#2b2440', 2, () => { for (let x = 0; x < W; x += 100) { c.moveTo(x, 4); c.quadraticCurveTo(x + 50 + piega * 8, 26, x + 100, 4); } });
@@ -1345,23 +1375,24 @@
     if (erba) { c.fillStyle = 'rgba(170,230,90,.13)'; c.fillRect(0, 0, W, H); }
     if (fermo) { c.fillStyle = 'rgba(150,215,255,.16)'; c.fillRect(0, 0, W, H); }
 
-    for (const g of st.gomitoli) { const v = 1 - (PAV - g.y) / 460; disco(c, g.x, PAV + 6, g.r * (0.55 + 0.4 * v), 3 + g.r * 0.05, `rgba(30,12,24,${0.12 + 0.22 * v})`); }
+    const inVista = st.oggetti.filter((o) => o.resta >= 2 || Math.sin(t * 20) <= 0.2);
+    const ombre = [...st.gomitoli.map((g) => proietta(st, g.x, g.y, g.r)), ...st.cuscini.map((q) => proietta(st, q.x + q.w / 2, q.y + q.h / 2, q.w / 2)), ...inVista.map((o) => proietta(st, o.x, o.y, 15))].flat();
+    for (const o of ombre) if (!o.p) ombra(c, o);
     carrucole(c, st);
     for (const d of new Set(st.piattaforme.map((p) => p.dentro))) if (d) { const p = st.piattaforme.find((q) => q.dentro === d); fondale(c, d, p.aspetto, p.corsa ? p.y - p.base : 0); }
     for (const a of st.graffi) graffio(c, a, t, STANZE_NOMI[n].materiale);
     for (const p of st.piattaforme) if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, fermo);
+    for (const o of ombre) if (o.p) ombra(c, o);
     // Fermi e innocui: semitrasparenti, e lampeggiano quando il tempo sta per ripartire.
     const innocui = fermo && !(focus.resto < 1.2 && Math.sin(t * 22) > 0);
     if (innocui) c.globalAlpha = 0.55;
     for (const g of st.gomitoli) gomitolo(c, g, t, fermo);
     inViaggio(c, st, t, false);
     c.globalAlpha = 1;
-    for (const q of st.cuscini) { disco(c, q.x + q.w / 2, PAV + 5, 30 + 14 * q.y / PAV, 4, 'rgba(30,12,24,.32)'); c.save(); c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(Math.sin(q.vy * 0.016) * 0.13); c.translate(-q.w / 2, -q.h / 2); cuscino(c, q.w, q.h); c.restore(); }
+    for (const q of st.cuscini) { c.save(); c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(Math.sin(q.vy * 0.016) * 0.13); c.translate(-q.w / 2, -q.h / 2); cuscino(c, q.w, q.h); c.restore(); }
     if (innocui) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
 
-    for (const o of st.oggetti) {
-      if (o.resta < 2 && Math.sin(t * 20) > 0.2) continue;
-      if (!o.su) disco(c, o.x, PAV + 5, 14, 3, 'rgba(30,12,24,.25)');
+    for (const o of inVista) {
       c.save(); c.translate(o.x, o.y + (o.terra ? Math.sin(t * 5) * 1.5 - 2 : 0)); if (!o.terra && !o.su) c.rotate(Math.sin(t * 5 + o.id) * 0.16); gettone(c, o.tipo, 31); c.restore();
     }
 
