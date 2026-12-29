@@ -205,7 +205,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
 
   for (const fase of ['finita', 'vittoria']) test(`partita ${fase}: dal pannello si torna al menu principale con una partita nuova`, () => conPagina({}, async (p) => {
     await inGioco(p); await p.evaluate((f) => { const s = Peng.stato; Logica.caricaLivello(s, 6); s.gradi.gatto = 2; s.vite = 0; s.fase = f; }, fase); await quando(p, (f) => Peng.vista === f, fase);
-    await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.vite, Peng.stato.livello, Peng.stato.gradi.gatto, Peng.avviata, document.getElementById('bGioca').textContent]), ['titolo', 3, 0, 0, false, 'Gioca']);
+    await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.vite, Peng.stato.livello, Peng.stato.gradi.gatto, Peng.avviata(), document.getElementById('bGioca').textContent]), ['titolo', 3, 0, 0, false, 'Gioca']);
     await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco'); await quando(p, () => Peng.stato.fase === 'gioco');
   }));
 

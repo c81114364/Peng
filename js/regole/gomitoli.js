@@ -1,0 +1,80 @@
+/* Peng: le taglie dei gomitoli e come rimbalzano. */
+(function (L) {
+  'use strict';
+  const { GRAVITA, VENTO, CAMPO, LETTO, nuovoId, limita, pozza, evento, qui, spintaLetto } = L;
+
+  const VX = 105;          // velocità orizzontale, uguale per tutte le taglie
+
+  // r = raggio, rimbalzo = altezza raggiunta dopo aver toccato il pavimento
+  const TAGLIE = ['XS', 'S', 'M', 'L', 'XL'];
+  const GOMITOLI = {
+    XS: { r: 9, rimbalzo: 120 },
+    S: { r: 15, rimbalzo: 188 },
+    M: { r: 24, rimbalzo: 278 },
+    L: { r: 36, rimbalzo: 375 },
+    XL: { r: 50, rimbalzo: 450 },
+  };
+  for (const t of TAGLIE) GOMITOLI[t].vr = Math.sqrt(2 * GRAVITA * GOMITOLI[t].rimbalzo);
+  const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
+  function gomitolo(t, x, y, verso, vy) {
+    return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, sopra: [-1, -1], sotto: [-1, -1] };
+  }
+
+  // Un cuscino in caduta conta: ha dentro due gomitoli.
+  const finiti = (st) => !st.gomitoli.length && !st.bucato.length && !st.cuscini.length;
+
+  function urtaPiattaforme(st, g) {
+    const r = g.r, vr = GOMITOLI[g.t].vr;
+    for (const p of st.piattaforme) {
+      if (p.chiusa) continue;
+      const cx = limita(g.x, p.x, p.x + p.w), cy = limita(g.y, p.y, p.y + p.h);
+      const dx = g.x - cx, dy = g.y - cy, d2 = dx * dx + dy * dy;
+      if (d2 >= r * r) continue;
+      let nx = 0, ny = g.y < p.y + p.h / 2 ? -1 : 1;
+      if (d2 > 0) {
+        const d = Math.sqrt(d2);
+        nx = dx / d; ny = dy / d;
+        g.x = cx + nx * r; g.y = cy + ny * r;
+      } else g.y = ny < 0 ? p.y - r : p.y + p.h + r;
+      if (Math.abs(ny) >= Math.abs(nx)) {
+        // Sopra la piattaforma il gomitolo conserva l'energia che ha, misurata rispetto a lei: su una cesta che scende non prende la rincorsa.
+        if (ny < 0 && g.vy > (p.vy || 0)) g.vy = (p.vy || 0) - limita(g.vy - (p.vy || 0), VR_MIN, vr);
+        else if (ny > 0 && g.vy < 0) g.vy = -g.vy;
+      } else {
+        if (nx * g.vx < 0) g.vx = -g.vx;
+        (ny < 0 ? g.sopra : g.sotto)[nx > 0 ? 0 : 1] = st.mondo; // quando ha toccato il bordo di sinistra e quello di destra, standoci sopra o sotto
+      }
+    }
+    // Tocca quasi insieme i due bordi di un buco più stretto di lui: rimbalza, altrimenti ci resterebbe incastrato.
+    const incastrato = (bordi) => st.mondo - Math.min(...bordi) < 0.05;
+    if (g.vy > 0 && incastrato(g.sopra)) g.vy = -limita(g.vy, VR_MIN, vr);
+    else if (g.vy < 0 && incastrato(g.sotto)) g.vy = -g.vy;
+  }
+
+  function muoviGomitolo(st, g, dt) {
+    const r = g.r, vr = GOMITOLI[g.t].vr;
+    if (st.vento) g.x += st.vento.dir * st.vento.soffio * st.vento.forza * VENTO.leggero[g.t] * dt;
+    g.x += g.vx * dt;
+    g.y += g.vy * dt + 0.5 * GRAVITA * dt * dt;
+    g.vy += GRAVITA * dt;
+    g.rot += (g.vx / r) * dt;
+
+    urtaPiattaforme(st, g);
+    if (g.x < r) { g.x = r; g.vx = Math.abs(g.vx); }
+    if (g.x > CAMPO.w - r) { g.x = CAMPO.w - r; g.vx = -Math.abs(g.vx); }
+    if (g.y < r) { g.y = r; g.vy = Math.abs(g.vy); }
+    // Sul pavimento l'altezza del rimbalzo dipende solo dalla taglia, e dal letto se c'è.
+    if (g.y > CAMPO.pavimento - r) {
+      g.y = CAMPO.pavimento - r; g.vy = -vr;
+      if (pozza(st, g.x)) evento(st, 'schizzo', { x: g.x, r });
+      const l = qui(st.letti, g.x);
+      if (l) {
+        g.vy = -spintaLetto(r, vr);
+        Object.assign(l, { colpo: LETTO.dura, dove: g.x, peso: r });
+        evento(st, 'molla', { x: g.x, t: g.t });
+      }
+    }
+  }
+
+  Object.assign(L, { TAGLIE, GOMITOLI, gomitolo, finiti, urtaPiattaforme, muoviGomitolo });
+})(globalThis.Logica = globalThis.Logica || {});

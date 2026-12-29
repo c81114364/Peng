@@ -1,0 +1,175 @@
+/* Peng: lo svolgimento della partita: vite, livelli, che cosa succede a ogni passo. */
+(function (L) {
+  'use strict';
+  const { LIVELLI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
+    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
+    muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo } = L;
+
+  const VITE_INIZIALI = 3;
+
+  function nuovaPartita(caso) {
+    const st = {
+      caso: caso || Math.random,
+      livello: 0, vite: VITE_INIZIALI,
+      gradi: { gatto: 0, graffio: 0, durata: 0 },
+      caselle: { graffio: null, difesa: null },
+      tempi: [],                   // focus ed erba attivi, in ordine di raccolta: { tipo, resto, pieno }
+      scatola: false,              // addosso o no: si vede dal gatto, non dalle caselle
+      vuoti: 0, vitaCaduta: false, invulnerabile: false,
+      mondo: 0,                    // orologio dei gomitoli e delle stanze: rallenta con l'erba gatta, si ferma con il focus
+      tempoTotale: 0, lanci: 0, colpi: 0, morti: 0,
+      eventi: [],
+    };
+    caricaLivello(st, 0);
+    return st;
+  }
+
+  function caricaLivello(st, n) {
+    if (n !== st.livello) st.vitaCaduta = false;
+    const l = LIVELLI[n];
+    st.livello = n;
+    st.gomitoli = l.gomitoli.map(([t, x, y, v]) => gomitolo(t, x, y, v));
+    st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
+    st.oblo = (l.oblo || []).map(([x, y]) => ({ x, y, fermo: 0 }));
+    st.pozze = (l.pozze || []).map(([x, w]) => ({ x, w }));
+    st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
+    st.robot = l.robot ? { x: l.robot, dir: l.robot < CAMPO.w / 2 ? 1 : -1, base: l.robot, tipo: null, gusto: 0 } : null; // tipo e gusto: l'oggetto che sta mangiando
+    st.vento = l.vento ? { forza: l.vento, dir: 1, t: 0, soffio: 0, giro: 0, vel: 0 } : null; // t = a che punto è il ciclo; soffio = da 0 a 1; giro e vel = la girandola
+    st.corda = 0;                  // secondi di corsa delle ceste appese
+    st.cuscini = [];               // cuscini che stanno cadendo
+    st.bucato = [];                // gomitoli in viaggio fra due oblò: nessuno li può toccare
+    st.graffi = [];
+    st.segni = [];                 // graffi finiti: restano sul muro, solo per bellezza
+    st.oggetti = [];
+    // Di livello in livello passa solo la Difesa, la mossa speciale: il resto si ritrova giocando.
+    posaOggetti(st);
+    st.gatto = { x: l.gatto || CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
+    st.attesaSparo = 0;
+    fase(st, 'pronti');
+  }
+
+  function colpisciGatto(st) {
+    const k = st.gatto;
+    if (st.scatola) {
+      rompiScatola(st);
+      k.protetto = 1.5;
+      k.riparo = true;
+      return;
+    }
+    st.vite--;
+    st.morti++;
+    posaOggetti(st); st.caselle.difesa = null; // le statistiche restano
+    evento(st, 'colpito', { x: k.x });
+    fase(st, 'colpito');
+  }
+
+  // Livello finito: gli effetti si spengono e la stanza si ferma. Resta solo la Difesa, da portare al livello dopo.
+  function concludi(st) {
+    const k = st.gatto;
+    filtraGraffi(st, () => false);
+    evento(st, 'ripulito', { x: k.x, scatola: st.scatola });
+    posaOggetti(st);
+    Object.assign(k, { vx: 0, scivola: false, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, riparo: false, pancia: 0, soffio: 0 });
+    st.attesaSparo = 0;
+    fase(st, 'ripulito');
+  }
+
+  // Il gatto festeggia e intanto lo si può muovere, anche per raccogliere quello che è rimasto. Niente graffi né Difesa.
+  function festeggia(st, comandi, dt) {
+    const k = st.gatto, da = k.x, v = velocitaGatto(st) * (comandi.piano ? GATTO.piano : 1);
+    for (const p of st.piattaforme) if (p.aspetto === 'anta') { p.chiusa = true; p.conto = ANTA.turno; p.apertura = Math.max(0, p.apertura - dt / ANTA.giro); }
+    if (comandi.dir) k.dir = comandi.dir;
+    k.x = limita(k.x + comandi.dir * v * dt, GATTO.mezzo + 6, CAMPO.w - GATTO.mezzo - 6);
+    k.moto = k.x === da ? 0 : 1;
+    k.passo = k.moto ? k.passo + v * dt * 0.075 : 0;
+    muoviOggetti(st, dt);
+  }
+
+  function passo(st, comandi, dt) {
+    st.tFase += dt;
+    if (st.fase === 'pronti') {
+      if (st.tFase >= FASI.pronti) fase(st, 'gioco');
+      return;
+    }
+    if (st.fase === 'colpito') {
+      if (st.tFase < FASI.colpito) return;
+      if (st.vite > 0) caricaLivello(st, st.livello);
+      else fase(st, 'finita');
+      return;
+    }
+    if (st.fase === 'ripulito') {
+      festeggia(st, comandi, dt);
+      if (st.tFase >= FASI.ripulito) fase(st, st.livello < LIVELLI.length - 1 ? 'scelta' : 'vittoria');
+      return;
+    }
+    if (st.fase !== 'gioco') return;
+
+    st.tempoTotale += dt;
+    st.tempi = st.tempi.filter((e) => {
+      if ((e.resto -= dt) > 0) return true;
+      evento(st, 'tempoFinito');
+      return false;
+    });
+    muoviGatto(st, comandi, dt);
+
+    // Un tocco dato poco prima che il graffio sia libero vale comunque.
+    const fuoco = comandi.fuoco && !bloccato(st.gatto);
+    st.attesaSparo = fuoco ? 0.12 : Math.max(0, st.attesaSparo - dt);
+    if (st.attesaSparo > 0 && !bloccato(st.gatto) && spara(st)) st.attesaSparo = 0;
+    else if (fuoco) accorcia(st);
+
+    const dtg = dt * ritmo(st);
+    st.mondo += dtg;
+    if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
+    filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
+    for (const l of st.letti) l.colpo = Math.max(0, l.colpo - dtg);
+    if (dtg > 0 && st.vento) muoviVento(st, dtg);
+    if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
+    if (st.cuscini.length) muoviCuscini(st, dtg);
+    if (dtg > 0 && st.oblo.length) { muoviBucato(st, dtg); st.gomitoli = st.gomitoli.filter((g) => !aspirato(st, g)); }
+    for (const g of st.gomitoli) {
+      g.paura = Math.max(0, g.paura - dt);
+      g.scampo = Math.max(0, g.scampo - (dtg > 0 ? dtg : dt * PANCIA.scampo / PANCIA.scampoFermo));
+    }
+    if (st.gatto.soffio > 0) respingi(st, dt);
+
+    filtraGraffi(st, (a) => {
+      const g = st.gomitoli.find((x) => toccaFilo(x, a));
+      if (!g) return true;
+      scoppia(st, g, a.tipo === 'tiragraffi');
+      return false;
+    });
+    if (st.gatto.pancia > 0) for (const g of st.gomitoli.filter((x) => x.scampo <= 0 && toccaZampe(st, x))) {
+      st.lanci++; // così la precisione a fine partita resta onesta
+      scoppia(st, g, false);
+    }
+    muoviOggetti(st, dt);
+    if (st.robot && dtg > 0) muoviRobot(st, dtg);
+
+    if (finiti(st)) {
+      concludi(st);
+      return;
+    }
+    const k = st.gatto;
+    const toccato = st.gomitoli.some((g) => toccaGatto(st, g));
+    // Con il focus i gomitoli fermi si attraversano. Se il tempo riparte mentre il gatto è
+    // dentro un gomitolo, resta al sicuro finché non si separano.
+    if (toccato && effetto(st, 'focus')) k.riparo = true;
+    // Lo stesso vale quando si perde la scatola: la protezione non scade a contatto.
+    if (k.riparo && k.protetto <= 0 && !toccato) k.riparo = false;
+    if (toccato && !st.invulnerabile && !k.riparo && !bloccato(k) && k.scatto <= 0 && k.protetto <= 0) colpisciGatto(st);
+  }
+
+  // Quando non c'è più niente da migliorare si passa al livello dopo senza scegliere.
+  function scegli(st, stat) {
+    if (st.fase !== 'scelta') return false;
+    if (!alMassimo(st)) {
+      if (!(stat in st.gradi) || st.gradi[stat] >= GRADO_MAX) return false;
+      st.gradi[stat]++;
+    }
+    caricaLivello(st, st.livello + 1);
+    return true;
+  }
+
+  Object.assign(L, { VITE_INIZIALI, nuovaPartita, caricaLivello, passo, scegli });
+})(globalThis.Logica = globalThis.Logica || {});

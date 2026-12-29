@@ -3,7 +3,7 @@
 'use strict';
 const os = require('os');
 const { fork } = require('child_process');
-const L = require('../js/logica.js');
+const L = require('./regole.js');
 const G = require('./giocatore.js');
 
 const AIUTO = `Uso: node strumenti/banco.js [opzioni]

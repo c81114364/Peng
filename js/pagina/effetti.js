@@ -1,0 +1,61 @@
+/* Peng: fili di lana, cocci, piume, gocce e scritte che volano. */
+(function (L, D, S, P) {
+  'use strict';
+  const { CAMPO, GOMITOLI, OGGETTI } = L;
+  const { LANA, NERO, tratto } = D;
+  const { calmo } = P;
+
+  let fili = [], scritte = [];
+  // colori dei pezzi che volano; con il 2 quelli del secondo colpo, se sono diversi
+  const COCCI = { cartone: ['#ecc795'], scatolone: ['#ecc795', '#c79a62'], mattone: ['#eeaa93', '#c67e68', '#fbcfbd'], graticcio: ['#efe5cc', '#c3b595'], vimini: ['#edc688', '#c29354'], piatto: ['#ffffff', '#cdd6d6', '#5f8fb8'], asciugamano: ['#f4a68f', '#f5e6c8', '#a3d8d2'], fioriera: ['#fbc9b0', '#eba383', '#5f9450'], telo: ['#f4a68f', '#fdcbb9', '#fff1dc'], telo2: ['#c3cbc6', '#8e9a96'], cuscino: ['#e8bb82', '#f8dcab'], piume: ['#f3ead9', '#7fa3bd'], vaso: ['#fbc9b0', '#eba383', '#5f9450'], assicella: ['#ecc795', '#c79a62'], cassa: ['#e8bb82', '#bd8a50'], casetta: ['#f0cf9a', '#fbe6bf', '#c79a62'], perline: ['#fff1d6', '#c6ebe3', '#f7e2a0'], sportello: ['#ecc795', '#c79a62'], quadro: ['#eecb6c', '#fdeaaa'], carta: ['#f7f4ec', '#dfe3e0'] };
+  // Una scritta nuova prende il posto di quelle vicine, così non si accavallano.
+  function scrivi(x, testo) { scritte = scritte.filter((s) => Math.abs(s.x - x) > 200); scritte.push({ x, y: CAMPO.pavimento - 82, testo, vita: 1.3 }); }
+  function pulisciEffetti() { fili = []; scritte = []; }
+  // Che cosa si vede e si sente per ogni fatto della partita (evento, in regole/base.js).
+  function reagisci(e) {
+    S.suona(e);
+    if (e.tipo === 'scoppio') for (let i = 0, n = calmo ? 3 : 9; i < n; i++) {
+      const a = Math.random() * 6.28, v = 60 + Math.random() * 130;
+      fili.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: Math.random() * 6, vr: 4 - Math.random() * 8, l: 5 + GOMITOLI[e.t].r * 0.22, vita: 0.7, col: LANA[e.t][i % 2 ? 0 : 2] });
+    }
+    const cocci = (e.rovinata && COCCI[e.aspetto + '2']) || COCCI[e.aspetto || e.tipo] || COCCI.cartone, pezzi = e.tipo === 'crepa' ? 7 : 12;
+    if (e.tipo === 'piume') for (let i = 0, n = calmo ? 5 : 30; i < n; i++) {
+      const a = Math.random() * 6.28, v = 40 + Math.random() * 130;
+      fili.push({ x: e.x + e.w * Math.random(), y: e.y + e.h / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 40, r: Math.random() * 6, vr: 3 - Math.random() * 6, l: 4 + Math.random() * 4, vita: 1.1 + Math.random() * 0.8, piuma: true });
+    }
+    if (['crepa', 'rottura', 'scatolaRotta', 'piume'].includes(e.tipo) || (e.tipo === 'ripulito' && e.scatola)) for (let i = 0, n = calmo ? 4 : pezzi; i < n; i++) {
+      const x = e.w ? e.x + e.w * i / n : e.x - 18 + 36 * i / n, y = e.w ? e.y + 8 : CAMPO.pavimento - 18;
+      fili.push({ x, y, vx: (Math.random() - 0.5) * 200, vy: -60 - Math.random() * 130, r: Math.random() * 6, vr: 8 - Math.random() * 16, l: 7 + Math.random() * 6, vita: 0.9, col: cocci[i % cocci.length], carta: true });
+    }
+    if (e.tipo === 'risucchio' || e.tipo === 'sputo') for (let i = 0, n = calmo ? 3 : 10; i < n; i++) {
+      const a = Math.random() * 6.28, v = 30 + Math.random() * 90;
+      fili.push({ x: e.x + Math.cos(a) * 26, y: e.y + Math.sin(a) * 26, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, r: 0, vr: 0, l: 3 + Math.random() * 5, vita: 0.5 + Math.random() * 0.4, bolla: true });
+    }
+    if (e.tipo === 'schizzo' || e.tipo === 'scivolata') for (let i = 0, n = calmo ? 2 : 7; i < n; i++) {
+      fili.push({ x: e.x + (Math.random() - 0.5) * (e.r || 20), y: CAMPO.pavimento + 2, vx: (Math.random() - 0.5) * 170, vy: -50 - Math.random() * 110, r: 0, vr: 0, l: 1.6 + Math.random() * 2.2, vita: 0.45 + Math.random() * 0.2, goccia: true });
+    }
+    if (e.tipo === 'mangiato') scrivi(e.x, 'Aspirato!');
+    if (e.tipo === 'raccolto') scrivi(e.x, OGGETTI[e.oggetto].nome);
+  }
+  function muoviEffetti(dt) {
+    for (const f of fili) { f.vita -= dt; f.vy += (f.bolla ? -40 : f.piuma ? 70 : 420) * dt; if (f.piuma) { const freno = Math.exp(-2.6 * dt); f.vx *= freno; f.vy *= freno; } f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; }
+    for (const s of scritte) { s.vita -= dt; s.y -= 26 * dt; }
+    fili = fili.filter((f) => f.vita > 0); scritte = scritte.filter((s) => s.vita > 0);
+  }
+  function disegnaEffetti(k) {
+    for (const f of fili) {
+      k.save(); k.globalAlpha = Math.min(1, f.vita * 2.5); k.translate(f.x, f.y); k.rotate(f.r);
+      if (f.bolla) { k.fillStyle = 'rgba(225,246,250,.45)'; k.strokeStyle = '#f2fbfc'; k.lineWidth = 1.4; k.beginPath(); k.arc(0, 0, f.l, 0, 6.29); k.fill(); k.stroke(); }
+      else if (f.piuma) { tratto(k, NERO, f.l * 0.75 + 2, () => { k.moveTo(-f.l, 0); k.quadraticCurveTo(0, -f.l * 0.5, f.l, 0); }); tratto(k, '#fbf6ea', f.l * 0.75, () => { k.moveTo(-f.l, 0); k.quadraticCurveTo(0, -f.l * 0.5, f.l, 0); }); }
+      else if (f.goccia) { k.fillStyle = '#25567c'; k.beginPath(); k.arc(0, 0, f.l + 1.1, 0, 6.29); k.fill(); k.fillStyle = '#9fdcf0'; k.beginPath(); k.arc(0, 0, f.l, 0, 6.29); k.fill(); }
+      else if (f.carta) { k.fillStyle = NERO; k.fillRect(-f.l / 2 - 1, -4, f.l + 2, 8); k.fillStyle = f.col; k.fillRect(-f.l / 2, -3, f.l, 6); }
+      else { const g = () => { k.moveTo(-f.l, 0); k.bezierCurveTo(-f.l * 0.3, -f.l, f.l * 0.3, f.l, f.l, 0); }; tratto(k, NERO, 4, g); tratto(k, f.col, 2.4, g); }
+      k.restore();
+    }
+    k.textAlign = 'center'; k.lineJoin = 'round'; k.font = '20px "Lilita One", sans-serif';
+    for (const s of scritte) { const x = Math.max(110, Math.min(CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
+    k.globalAlpha = 1;
+  }
+
+  Object.assign(P, { reagisci, muoviEffetti, disegnaEffetti, pulisciEffetti });
+})(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

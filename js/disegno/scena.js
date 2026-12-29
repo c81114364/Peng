@@ -1,0 +1,117 @@
+/* Peng: mette insieme tutto quello che si vede durante il gioco. */
+(function (L, D) {
+  'use strict';
+  const { LIVELLI, STANZE, effetto } = L;
+  const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
+    disegnaPozza, increspa, letto, aspirapolvere, vento, proietta, ombra, carrucole, fondale, graffio, piattaforma, gomitolo, cuscino, gettone,
+    disco, gatto } = D;
+
+  function stanza(c, n, quale) {
+    const a = AMBIENTI[n], ora = a.ore[quale], w = 860; // w = larghezza della parete
+    const velo = (fino) => { if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, -GIU, w, fino + GIU); } };
+    c.save(); c.translate(-a.scorcio[quale], GIU); a.disegna(c, ora, quale, w, velo); c.restore();
+    if (!a.aperta) { c.fillStyle = a.colori.zoccolo; c.fillRect(0, 0, W, 12); c.fillStyle = 'rgba(40,20,30,.28)'; c.fillRect(0, 9, W, 3); c.fillStyle = 'rgba(20,10,30,.14)'; c.fillRect(0, 12, W, 7); } // cornice del soffitto
+  }
+
+  let fondo = null, chiaveFondo = '', segniFatti = null, quantiSegni = 0;
+  // Col tocco la tela copre lo schermo: attorno al campo la stanza continua, specchiata e in ombra, oltre una cornice di legno.
+  let contorno = null, chiaveContorno = '';
+  function incornicia(k, q) {
+    const t = tela(q.w, q.h), c = t.getContext('2d'), lw = W * k;
+    for (let i = 1; i < 2 + q.x / lw; i++) for (const x of [q.x - i * lw, q.x + i * lw]) { c.save(); c.translate(i % 2 ? x + lw : x, q.y); c.scale(i % 2 ? -1 : 1, 1); c.drawImage(fondo, 0, 0, lw, H * k); c.restore(); } // ai fianchi la stanza continua a specchio
+    c.drawImage(fondo, q.x, q.y, lw, H * k);
+    if (q.y > 0) c.drawImage(t, 0, q.y + 1, q.w, 1, 0, 0, q.w, q.y);
+    const giu = q.y + H * k; if (giu < q.h) c.drawImage(t, 0, Math.floor(giu) - 2, q.w, 1, 0, Math.floor(giu) - 1, q.w, q.h - giu + 2);
+    c.fillStyle = 'rgba(22,10,22,.62)'; c.fillRect(0, 0, q.w, q.h);
+    c.translate(q.x, q.y); c.scale(k, k); c.lineJoin = 'round';
+    for (const [col, lw2] of [[NERO, 13], ['#6b3a24', 9], ['#8a5034', 4]]) { c.strokeStyle = col; c.lineWidth = lw2; c.strokeRect(-1, -1, W + 2, H + 2); }
+    return t;
+  }
+  // quadro: { x, y, w, h } in pixel della tela, cioè dove comincia il campo e quanto è grande la tela. Senza, la tela è il campo.
+  function scena(c, st, k, t, fx, quadro) {
+    preparaSprite(k);
+    const livello = LIVELLI[st.livello], n = livello.stanza, quale = livello.quale ?? (LIVELLI[st.livello - 1]?.stanza === n ? 1 : 0);
+    const chiave = st.livello + ':' + k, ambiente = AMBIENTI[n], ora = ambiente.ore[quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
+    // Lo sfondo si disegna una volta sola: poi ci si aggiungono i segni dei graffi, finché non cambia livello o misura.
+    if (chiave !== chiaveFondo || segniFatti !== st.segni) {
+      fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k);
+      stanza(f, n, quale);
+      for (const p of ante) pensile(f, p, ora);
+      for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora);
+      if (ambiente.attrezzi) ambiente.attrezzi(f, livello);
+      chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0;
+    }
+    // il contorno si fa dallo sfondo pulito, prima dei segni
+    const chiaveQ = quadro ? [st.livello, k, quadro.x, quadro.y, quadro.w, quadro.h].join(':') : '';
+    if (quadro && chiaveQ !== chiaveContorno) { contorno = incornicia(k, quadro); chiaveContorno = chiaveQ; }
+    if (quantiSegni < st.segni.length) {
+      const f = fondo.getContext('2d'); f.save(); if (ambiente.cielo) { f.beginPath(); f.rect(0, ambiente.cielo, W, H); f.clip(); } // nel cielo non restano segni
+      while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++], STANZE[n].materiale);
+      f.restore();
+    }
+    if (quadro) {
+      const q = quadro, a = Math.floor(q.x + W * k), giu = Math.floor(q.y + H * k);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      for (const [x, y, w, h] of [[0, 0, q.x, q.h], [a, 0, q.w - a, q.h], [q.x, 0, a - q.x, q.y], [q.x, giu, a - q.x, q.h - giu]]) if (w > 0 && h > 0) c.drawImage(contorno, x, y, w, h, x, y, w, h);
+    }
+    c.save(); c.setTransform(k, 0, 0, k, quadro ? quadro.x : 0, quadro ? quadro.y : 0);
+    if (quadro) { c.beginPath(); c.rect(0, 0, W, H); c.clip(); }
+    c.drawImage(fondo, 0, 0, W, H);
+    const gk = st.gatto, focus = effetto(st, 'focus'), erba = !!effetto(st, 'erba'), fermo = !!focus;
+    // A livello finito la stanza si spegne: pozze asciutte e lavatrici ferme.
+    const finito = ['ripulito', 'scelta', 'vittoria'].includes(st.fase), resta = !finito ? 1 : st.fase === 'ripulito' ? Math.max(0, 1 - st.tFase / 0.6) : 0;
+    for (const p of ante) { const q = quantoAperta(p, t, fermo); if (q > 0) { interno(c, p, ora); if (p.chiusa) ribalta(c, p, k, t, fermo, fondo); } }
+    if (st.oblo.length) { inViaggio(c, st, t, true); st.oblo.forEach((_, i) => oblo(c, st, i, k, t, fermo, finito, fondo)); }
+    if (resta > 0) st.pozze.forEach((p, i) => { c.save(); c.translate(0, GIU); disegnaPozza(c, p, resta); increspa(c, p, i, st.mondo); c.restore(); });
+    c.save(); c.translate(0, GIU); for (const l of st.letti) letto(c, l, gk.x, resta); c.restore();
+    if (st.robot) aspirapolvere(c, st, t, fermo, finito);
+    if (st.vento) vento(c, st, finito);
+    if (erba) { c.fillStyle = 'rgba(170,230,90,.13)'; c.fillRect(0, 0, W, H); }
+    if (fermo) { c.fillStyle = 'rgba(150,215,255,.16)'; c.fillRect(0, 0, W, H); }
+
+    const inVista = st.oggetti.filter((o) => o.resta >= 2 || Math.sin(t * 20) <= 0.2);
+    const ombre = [...st.gomitoli.map((g) => proietta(st, g.x, g.y, g.r)), ...st.cuscini.map((q) => proietta(st, q.x + q.w / 2, q.y + q.h / 2, q.w / 2)), ...inVista.map((o) => proietta(st, o.x, o.y, 15))].flat();
+    for (const o of ombre) if (!o.p) ombra(c, o);
+    carrucole(c, st);
+    for (const d of new Set(st.piattaforme.map((p) => p.dentro))) if (d) { const p = st.piattaforme.find((q) => q.dentro === d); fondale(c, d, p.aspetto, p.corsa ? p.y - p.base : 0); }
+    for (const a of st.graffi) graffio(c, a, t, STANZE[n].materiale);
+    for (const p of st.piattaforme) if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, fermo, fondo);
+    for (const o of ombre) if (o.p) ombra(c, o);
+    // Fermi e innocui: semitrasparenti, e lampeggiano quando il tempo sta per ripartire.
+    const innocui = fermo && !(focus.resto < 1.2 && Math.sin(t * 22) > 0);
+    if (innocui) c.globalAlpha = 0.55;
+    for (const g of st.gomitoli) gomitolo(c, g, t, fermo);
+    inViaggio(c, st, t, false);
+    c.globalAlpha = 1;
+    for (const q of st.cuscini) { c.save(); c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(Math.sin(q.vy * 0.016) * 0.13); c.translate(-q.w / 2, -q.h / 2); cuscino(c, q.w, q.h); c.restore(); }
+    if (innocui) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
+
+    for (const o of inVista) {
+      c.save(); c.translate(o.x, o.y + (o.terra ? Math.sin(t * 5) * 1.5 - 2 : 0)); if (!o.terra && !o.su) c.rotate(Math.sin(t * 5 + o.id) * 0.16); gettone(c, o.tipo, 31); c.restore();
+    }
+
+    // gatto
+    const ko = st.fase === 'colpito' || st.fase === 'finita', furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
+    if (!(st.fase === 'gioco' && gk.riparo && !furia && !soffio && !fermo && Math.sin(t * 40) > 0.3)) {
+      let x = gk.x, y = PAV + 4, rot = 0;
+      const muro = gk.dir > 0 ? gk.x > W - 32 : gk.x < 32;
+      if (ko) { const q = st.fase === 'finita' ? 1.3 : st.tFase; x += gk.dir * -46 * Math.min(q, 0.9); y -= Math.max(0, 260 * q - 420 * q * q); rot = gk.dir * -Math.min(1, q / 0.62) * 1.45; }
+      disco(c, x, PAV + 5, furia || soffio ? 32 : 17, 4, 'rgba(30,12,24,.3)');
+      if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t, inGioco: true, slancio: true }); c.restore(); } c.globalAlpha = 1;
+      c.save(); c.translate(x, y); c.rotate(rot);
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito, furia, soffio, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
+      c.restore();
+      if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
+    }
+    if (fx) fx(c);
+    if (st.fase === 'pronti') cartello(c, st.tFase < 0.75 ? 'Pronti…' : 'Via!');
+    if (st.fase === 'ripulito') cartello(c, STANZE[n].finale);
+    c.restore();
+  }
+  function cartello(c, testo) {
+    c.save(); c.font = '46px "Lilita One", "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = 10; c.strokeStyle = NERO; c.strokeText(testo, W / 2, H * 0.582); c.fillStyle = '#fff4dc'; c.fillText(testo, W / 2, H * 0.582); c.restore();
+  }
+
+  Object.assign(D, { scena });
+})(Logica, globalThis.Disegno = globalThis.Disegno || {});

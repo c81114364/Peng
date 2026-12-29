@@ -1,0 +1,82 @@
+/* Peng: i graffi: lancio, salita, che cosa succede quando colpiscono una piattaforma o un gomitolo. */
+(function (L) {
+  'use strict';
+  const { STATISTICHE, CAMPO, ZAMPATA, STANZE, LIVELLI, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita, finiti,
+    forseOggetto } = L;
+
+  const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
+  const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo);
+
+  function toccaFilo(g, a) {
+    const dx = g.x - a.x, dy = Math.min(0, g.y - a.y);
+    return dx * dx + dy * dy < g.r * g.r;
+  }
+
+  function spara(st) {
+    const max = st.caselle.graffio === 'doppio' ? 2 : 1;
+    if (st.graffi.length >= max) return false;
+    st.graffi.push({ id: nuovoId(), x: st.gatto.x, y: CAMPO.pavimento - GRAFFIO.partenza, tipo: st.caselle.graffio, appeso: 0, resta: GRAFFIO.appeso });
+    st.gatto.sparo = ZAMPATA;
+    st.lanci++;
+    evento(st, 'sparo', { x: st.gatto.x, materiale: STANZE[LIVELLI[st.livello].stanza].materiale });
+    return true;
+  }
+
+  // Con l'artiglio appeso ogni colpo a vuoto toglie tempo allo strappo, anche mentre sale:
+  // un graffio sbagliato si corregge insistendo, e l'ultimo colpo fa partire quello nuovo.
+  function accorcia(st) {
+    const a = st.graffi.find((g) => g.tipo === 'artiglio' && g.resta > 0);
+    if (!a) return;
+    a.resta -= GRAFFIO.sconto;
+    if (a.appeso > 0) a.appeso = Math.max(a.resta, 1e-6);
+    evento(st, 'accorciato', { x: a.x, y: a.y });
+  }
+
+  // Restituisce false quando il graffio è finito.
+  function muoviGraffio(st, a, dt) {
+    if (a.appeso > 0) return (a.appeso = a.resta -= dt) > 0;
+    const prima = a.y;
+    a.y -= velocitaGraffio(st) * dt;
+    const aggancia = (y) => {
+      a.y = y;
+      if (a.tipo !== 'artiglio') return false;
+      if (a.resta <= 0) return false; // già annullato mentre saliva
+      a.appeso = a.resta;
+      evento(st, 'aggancio', { x: a.x, y });
+      return true;
+    };
+    for (const p of st.piattaforme) {
+      const sotto = p.y + p.h;
+      // A una cesta che scende incontro al graffio si lascia un pixel: fra un passo e l'altro si sono già incrociati.
+      if (p.chiusa || a.x < p.x || a.x > p.x + p.w || prima < sotto - (p.corsa ? 1 : 0) || a.y > sotto) continue;
+      if (!p.colpi) return aggancia(sotto);
+      evento(st, p.colpi > 1 ? 'crepa' : 'rottura', { x: p.x, y: p.y, w: p.w, h: p.h, aspetto: p.aspetto, rovinata: !!p.rovinata });
+      if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);
+      else {
+        st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
+        if (p.aspetto === 'cuscino') st.cuscini.push({ x: p.x + (p.w - CUSCINO.w) / 2, y: p.y, vy: 0, ...CUSCINO });
+      }
+      return false;
+    }
+    return a.y <= 0 ? aggancia(0) : true;
+  }
+
+  function scoppia(st, g, tiragraffi) {
+    st.gomitoli.splice(st.gomitoli.indexOf(g), 1);
+    st.colpi++;
+    const i = TAGLIE.indexOf(g.t);
+    if (i > 0) {
+      const t = TAGLIE[tiragraffi ? Math.max(0, i - 2) : i - 1];
+      const r = GOMITOLI[t].r;
+      for (const v of [-1, 1]) {
+        const nuovo = gomitolo(t, limita(g.x + v * r * 0.7, r, CAMPO.w - r), g.y, v, -SPINTA);
+        nuovo.scampo = PANCIA.scampo;
+        st.gomitoli.push(nuovo);
+      }
+    }
+    evento(st, 'scoppio', { x: g.x, y: g.y, t: g.t });
+    if (!finiti(st)) forseOggetto(st, g.x, g.y);
+  }
+
+  Object.assign(L, { GRAFFIO, velocitaGraffio, toccaFilo, spara, accorcia, muoviGraffio, scoppia });
+})(globalThis.Logica = globalThis.Logica || {});

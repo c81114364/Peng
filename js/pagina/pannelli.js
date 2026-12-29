@@ -1,0 +1,120 @@
+/* Peng: titolo, pausa, impostazioni, scelta dei miglioramenti, fine partita, menu di prova. */
+(function (L, D, S, P) {
+  'use strict';
+  const { CAMPO, LIVELLI, STANZE, OGGETTI, STATISTICHE, GRADO_MAX, VITE_INIZIALI } = L;
+  const { $, app, velo, pannello, PUBBLICA, inGioco, comandi, lasciaLeva, misura, schermoPossibile, nomeSchermo, schermoIntero, pulisciEffetti, icona, aggiornaStato } = P;
+
+  let tornaA = 'titolo';       // da dove si sono aperte le impostazioni: titolo o pausa
+  let apertoA = 0;             // quando si è aperto il pannello
+  let daCadere = [];           // oggetti scelti nel menu di prova: cadono quando si chiude
+
+  const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const dati = () => `<div class="dati"><div><b>${P.stato.livello + 1}</b>livello</div><div><b>${durata(P.stato.tempoTotale)}</b>tempo di gioco</div><div><b>${P.stato.lanci ? Math.round(100 * Math.min(1, P.stato.colpi / P.stato.lanci)) : 0}%</b>graffi a segno</div></div>`;
+  const PANNELLI = {
+    pausa: () => `<h2>Pausa</h2><p>Livello ${P.stato.livello + 1}, ${STANZE[LIVELLI[P.stato.livello].stanza].nome.toLowerCase()}. I gomitoli aspettano.</p><button class="forte" data-f="chiudi">Riprendi</button>
+      <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}${PUBBLICA ? '' : '<button data-f="prova">Menu di prova</button>'}</div>
+      <div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
+    impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>
+      <button class="forte" data-f="indietro">Indietro</button>`,
+    finita: () => `<h2>Fine partita</h2>${dati()}<div class="fila"><button class="forte" data-f="nuova">Ricomincia</button><button data-f="menu">Menu principale</button></div>`,
+    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p>${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
+    scelta: () => `<h2>Livello ${P.stato.livello + 1} superato</h2><p>${L.alMassimo(P.stato) ? 'Hai già tutti i miglioramenti.' : 'Scegli un miglioramento: resta fino a fine partita.'}<br>${P.stato.caselle.difesa ? `Porti con te: ${OGGETTI[P.stato.caselle.difesa].nome}. Gli altri oggetti si perdono.` : 'Gli oggetti si perdono, tranne la Difesa.'}</p>${L.alMassimo(P.stato) ? '<button class="forte" data-f="scegli">Avanti</button>' : scelte()}`,
+    prova: () => `<h2>Menu di prova</h2><div class="prova">
+      <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}" aria-pressed="${daCadere.includes(k)}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
+      <div><h3>Vai al livello</h3><div class="fila">${STANZE.map((s, n) => (!LIVELLI.some((l) => l.stanza === n) ? '' : `<div class="gruppo"><span>${s.nome}</span>${LIVELLI.map((l, i) => (l.stanza === n ? `<button class="testo" data-f="livello" data-v="${i}" aria-label="Livello ${i + 1}, ${s.nome}" aria-pressed="${i === P.stato.livello}">${i + 1}</button>` : '')).join('')}</div>`)).join('')}</div></div>
+      <div><h3>Altro</h3><div class="fila"><button class="testo" data-f="xl">Aggiungi un gomitolo XL</button><button class="testo" data-f="invulnerabile" aria-pressed="${P.stato.invulnerabile}">Gatto invulnerabile</button>${Object.entries(STATISTICHE).map(([k, s]) => `<button class="testo" data-f="grado" data-v="${k}">${s.nome} ${P.stato.gradi[k]}/${GRADO_MAX}</button>`).join('')}</div></div>
+      </div><button class="forte" data-f="chiudi">Torna al gioco</button>`,
+  };
+  const scelte = () => `<div class="scelte">${Object.entries(STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${P.stato.gradi[k] >= GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`;
+  const gradi = (k) => `<div class="gradi">${Array.from({ length: GRADO_MAX }, (_, i) => `<i class="${i < P.stato.gradi[k] ? 'si' : ''}"></i>`).join('')}</div>`;
+  // Riscrive il pannello e rimette il fuoco sul pulsante appena usato, altrimenti con la tastiera si perde il segno.
+  function riempi() {
+    const a = pannello.contains(document.activeElement) && document.activeElement.dataset;
+    pannello.innerHTML = PANNELLI[P.vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i));
+    const b = a && a.f && pannello.querySelector(`[data-f="${a.f}"]${a.v ? `[data-v="${a.v}"]` : ''}`); if (b) b.focus({ preventScroll: true });
+  }
+  function cambiaVista(v) { P.vista = v; if (v !== 'impostazioni') app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('tasti').inert = $('azioni').inert = v !== 'gioco'; lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
+  // Pausa e menu di prova si aprono solo giocando.
+  function apri(v) { if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (P.vista !== 'gioco' || !inGioco()))) return; mostra(v); }
+  function mostra(v) {
+    cambiaVista(v); riempi(); velo.hidden = false; apertoA = performance.now();
+    pannello.setAttribute('aria-label', pannello.querySelector('h2').textContent); pannello.scrollTop = 0;
+    const b = pannello.querySelector('.forte'); if (b) b.focus({ preventScroll: true });
+  }
+  function chiudi() {
+    velo.hidden = true; cambiaVista('gioco'); if (document.activeElement) document.activeElement.blur();
+    daCadere.forEach((o, i) => L.lasciaOggetto(P.stato, o, P.stato.gatto.x + (i % 2 ? -1 : 1) * (60 + 45 * i) * (aDestra() ? -1 : 1), 30 - i * 26)); daCadere = [];
+  }
+  function cadeDaProva(tipo) { L.lasciaOggetto(P.stato, tipo, P.stato.gatto.x + (aDestra() ? -70 : 70), 30); }
+  const aDestra = () => P.stato.gatto.x > CAMPO.w / 2;
+  // Dalla pausa la partita resta lì e si può riprendere; da finita se ne prepara una nuova.
+  function alMenu() {
+    if (P.stato.fase === 'finita' || P.stato.fase === 'vittoria') { P.stato = L.nuovaPartita(); pulisciEffetti(); }
+    velo.hidden = true; cambiaVista('titolo'); mostraTitolo(); misura(); aggiornaStato(); $('bGioca').focus({ preventScroll: true });
+  }
+  const avviata = () => P.stato.livello > 0 || P.stato.tempoTotale > 0 || P.stato.vite !== VITE_INIZIALI || P.stato.fase === 'scelta';
+  function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + (P.stato.livello + (P.stato.fase === 'scelta' ? 2 : 1)) : 'Gioca'; $('bNuova').hidden = !avviata(); }
+  function nuova() { const inv = P.stato.invulnerabile; P.stato = L.nuovaPartita(); P.stato.invulnerabile = inv; pulisciEffetti(); chiudi(); }
+
+  const AZIONI = {
+    chiudi, nuova, menu: alMenu,
+    impostazioni: () => { tornaA = P.vista; mostra('impostazioni'); },
+    indietro: () => { if (tornaA === 'pausa') { mostra('pausa'); return; } velo.hidden = true; cambiaVista('titolo'); $('bImpostazioni').focus({ preventScroll: true }); },
+    volume: (v) => { S.imposta(+v); S.suona({ tipo: 'raccolto', oggetto: 'vita' }); mostraAudio(); riempi(); },
+    schermo: () => schermoIntero(),
+    prova: () => mostra('prova'),
+    scegli: (v) => { if (L.scegli(P.stato, v)) chiudi(); },
+    cade: (v, b) => { daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
+    livello: (v) => { if (P.stato.vite <= 0) P.stato.vite = VITE_INIZIALI; L.caricaLivello(P.stato, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
+    xl: () => { P.stato.gomitoli.push(L.gomitolo('XL', aDestra() ? 90 : CAMPO.w - 90, 90, aDestra() ? 1 : -1)); chiudi(); },
+    invulnerabile: () => { P.stato.invulnerabile = !P.stato.invulnerabile; riempi(); },
+    grado: (v) => { P.stato.gradi[v] = (P.stato.gradi[v] + 1) % (GRADO_MAX + 1); riempi(); },
+  };
+  pannello.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-f]');
+    if (!b || performance.now() - apertoA < 400) return; // niente conferme per sbaglio appena si apre
+    AZIONI[b.dataset.f](b.dataset.v, b);
+  });
+  $('bPausa').onclick = () => apri('pausa');
+  $('bProva').onclick = () => apri('prova');
+  $('bAudio').onclick = (e) => { S.cambiaMuto(); mostraAudio(); e.currentTarget.blur(); };
+  function mostraAudio() { const m = S.eMuto(); $('bAudio').classList.toggle('muto', m); $('bAudio').setAttribute('aria-label', m ? 'Attiva l’audio' : 'Disattiva l’audio'); }
+  function mostraSchermo() { for (const b of [$('bSchermo'), $('bSchermoTitolo')]) { b.hidden = !schermoPossibile(); b.setAttribute('aria-label', nomeSchermo()); } $('bSchermoTitolo').textContent = nomeSchermo(); if (P.vista === 'pausa') riempi(); }
+  document.addEventListener('fullscreenchange', mostraSchermo);
+  $('bSchermo').onclick = (e) => { e.currentTarget.blur(); schermoIntero(); };
+  $('bSchermoTitolo').onclick = schermoIntero;
+  $('bImpostazioni').onclick = () => { S.sveglia(); AZIONI.impostazioni(); };
+  $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
+  $('bNuova').onclick = () => { S.sveglia(); nuova(); misura(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) apri('pausa'); });
+  addEventListener('blur', () => apri('pausa')); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
+
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (P.vista === 'gioco') {
+      if (e.repeat) return;
+      if (e.code === 'KeyP' || e.code === 'Escape') apri('pausa');
+      if (e.code === 'KeyT') apri('prova');
+      const prova = !PUBBLICA && /^Digit\d$/.test(e.code) && Object.keys(OGGETTI)[(+e.code[5] + 9) % 10]; // lo 0 è il decimo
+      if (prova) cadeDaProva(prova);
+      return;
+    }
+    // Un tasto ancora premuto dal gioco non deve confermare un pannello.
+    if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
+    if (P.vista === 'impostazioni' && e.code === 'Escape') { e.preventDefault(); AZIONI.indietro(); return; }
+    if (['pausa', 'prova'].includes(P.vista) && (e.code === 'KeyP' || e.code === 'Escape' || (P.vista === 'prova' && e.code === 'KeyT'))) { e.preventDefault(); chiudi(); return; }
+    if (P.vista === 'titolo' && (e.code === 'Space' || e.code === 'Enter') && !$('titolo').contains(document.activeElement)) { e.preventDefault(); $('bGioca').click(); return; }
+    const bottoni = [...(P.vista === 'titolo' ? $('titolo') : pannello).querySelectorAll('button:not(:disabled)')].filter((b) => b.offsetParent);
+    if (P.vista === 'scelta' && /^Digit[1-3]$/.test(e.code)) { pannello.querySelectorAll('.scelte button')[e.code[5] - 1].click(); return; }
+    const verso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
+    if (verso && bottoni.length) { e.preventDefault(); const i = bottoni.indexOf(document.activeElement); bottoni[i < 0 ? 0 : (i + verso + bottoni.length) % bottoni.length].focus(); }
+  });
+
+  function preparaPannelli() {
+    $('bProva').hidden = $('legendaProva').hidden = PUBBLICA;
+    $('tasti').inert = $('azioni').inert = true;
+    mostraTitolo(); mostraAudio(); mostraSchermo();
+  }
+
+  Object.assign(P, { apri, avviata, preparaPannelli });
+})(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

@@ -1,7 +1,7 @@
 // Prove delle regole: node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const L = require('../js/logica.js');
+const L = require('../strumenti/regole.js');
 const P = L.CAMPO.pavimento, C = L.CAMPO.w / 2; // pavimento, e centro del campo da cui parte il gatto
 
 const FERMO = { dir: 0, fuoco: false, difesa: false };

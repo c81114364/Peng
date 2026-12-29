@@ -1,7 +1,7 @@
 /* Giocatore automatico per misurare il bilanciamento. Usa le stesse regole del gioco.
    Non è perfetto apposta: stima male le posizioni dei gomitoli e può avere un tempo di reazione. */
 'use strict';
-const L = require('../js/logica.js');
+const L = require('./regole.js');
 
 // errore = pixel di imprecisione tipica nel vedere un gomitolo, reazione = secondi fra decisione e movimento
 const GIOCATORI = {

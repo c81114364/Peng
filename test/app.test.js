@@ -6,7 +6,7 @@ const { leggi } = require('../strumenti/versione.js');
 const RADICE = path.join(__dirname, '..');
 let chromium = null; try { ({ chromium } = require('playwright')); } catch { /* le altre prove si fanno lo stesso */ }
 
-test('sw.js ha la versione giusta: se fallisce, lanciare node strumenti/versione.js', () => { const { scritta, giusta } = leggi(); assert.equal(scritta, giusta); });
+test('sw.js ha la versione e l’elenco giusti: se fallisce, lanciare node strumenti/versione.js', () => { const { testo, giusto } = leggi(); assert.equal(testo, giusto); });
 
 test('sw.js elenca tutti i file che servono alla pagina', () => {
   const { file } = leggi(), pagina = fs.readFileSync(path.join(RADICE, 'index.html'), 'utf8'), stile = fs.readFileSync(path.join(RADICE, 'css/stile.css'), 'utf8'), manifesto = JSON.parse(fs.readFileSync(path.join(RADICE, 'manifest.webmanifest'), 'utf8'));
@@ -39,7 +39,7 @@ describe('installata', { skip: chromium ? false : 'Playwright non installato' },
 
   test('se un altro gioco sullo stesso indirizzo cancella la copia, alla prossima apertura si rifà', () => sito(async (p, url, rete) => {
     await p.goto(url); await pronto(p); await p.evaluate(async () => { for (const n of await caches.keys()) await caches.delete(n); });
-    await p.reload(); await p.waitForFunction(async () => { for (const n of await caches.keys()) if ((await (await caches.open(n)).keys()).length >= 14) return true; return false; }, null, { timeout: 8000 });
+    await p.reload(); await p.waitForFunction(async (quanti) => { for (const n of await caches.keys()) if ((await (await caches.open(n)).keys()).length >= quanti) return true; return false; }, leggi().file.length, { timeout: 8000 });
     rete.spegni(); await p.reload(); assert.equal(await p.evaluate(() => Peng.vista), 'titolo');
   }));
 
@@ -65,7 +65,7 @@ describe('installata', { skip: chromium ? false : 'Playwright non installato' },
     await p.goto(url); await pronto(p); rete.cambia(versione(2)); await p.reload(); await p.waitForFunction(() => document.querySelector('h1').textContent === 'Peng 2', null, { timeout: 8000 });
     await p.click('#bGioca'); await p.waitForFunction(() => Peng.stato.fase === 'gioco'); rete.cambia(versione(3));
     await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(), cambiato = new Promise((k) => navigator.serviceWorker.addEventListener('controllerchange', k)); await r.update(); await cambiato; });
-    await p.waitForTimeout(300); assert.deepEqual(await p.evaluate(() => [document.querySelector('h1').textContent, Peng.avviata]), ['Peng 2', true]);
+    await p.waitForTimeout(300); assert.deepEqual(await p.evaluate(() => [document.querySelector('h1').textContent, Peng.avviata()]), ['Peng 2', true]);
     await p.reload(); await p.waitForFunction(() => document.querySelector('h1').textContent === 'Peng 3', null, { timeout: 8000 });
     assert.equal(await p.evaluate(async () => (await caches.keys()).length), 1, 'le copie vecchie si buttano');
   }));

@@ -2,15 +2,14 @@
 (function (globale) {
   'use strict';
   const VOLUMI = [0, 0.3, 0.6, 1]; // spento, basso, medio, alto
-  let ctx = null, uscita = null, volume = 3, ultimo = 3; // ultimo = a che livello tornare quando si riattiva
-  try {
-    const v = localStorage.getItem('peng.volume'); // prima si salvava solo acceso o spento
-    volume = v !== null && VOLUMI[v] !== undefined ? +v : localStorage.getItem('peng.muto') === '1' ? 0 : 3; ultimo = volume || 3;
-  } catch (e) { /* memoria non disponibile */ }
+  const salvato = Memoria.leggi('volume');
+  let ctx = null, uscita = null;
+  let volume = salvato !== null && VOLUMI[salvato] !== undefined ? +salvato : Memoria.leggi('muto') === '1' ? 0 : 3; // muto: prima si salvava solo acceso o spento
+  let ultimo = volume || 3; // a che livello tornare quando si riattiva
 
   // Il browser permette l'audio solo dopo un tocco o un tasto.
   function sveglia() {
-    try { if (!ctx) { ctx = new (globale.AudioContext || globale.webkitAudioContext)(); uscita = ctx.createGain(); uscita.gain.value = VOLUMI[volume]; uscita.connect(ctx.destination); } if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) { ctx = null; }
+    try { if (!ctx) { ctx = new (globale.AudioContext || globale.webkitAudioContext)(); uscita = ctx.createGain(); uscita.gain.value = VOLUMI[volume]; uscita.connect(ctx.destination); } if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) { ctx = null; }
   }
   function nota(da, a, dur, forma, vol, ritardo) {
     const t = ctx.currentTime + (ritardo || 0), o = ctx.createOscillator(), g = ctx.createGain();
@@ -73,7 +72,7 @@
   function imposta(n) {
     volume = n; if (n) ultimo = n;
     if (uscita) uscita.gain.value = VOLUMI[n];
-    try { localStorage.setItem('peng.volume', n); } catch (e) { /* idem */ }
+    Memoria.scrivi('volume', n);
   }
   globale.Suoni = { sveglia, suona, imposta, cambiaMuto: () => imposta(volume ? 0 : ultimo), volume: () => volume, eMuto: () => !volume };
 })(window);

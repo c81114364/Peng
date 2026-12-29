@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { execFileSync } = require('node:child_process');
-const L = require('../js/logica.js');
+const L = require('../strumenti/regole.js');
 const { gioca, giocaTutto } = require('../strumenti/giocatore.js');
 
 test('la stessa partita dà sempre lo stesso risultato, partite diverse no', () => {

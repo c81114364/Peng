@@ -11,6 +11,6 @@
   if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http') || window.claude) return;
   // Arrivata una versione nuova si ricarica da solo, ma solo dal menu principale e senza una partita in corso.
   const aggiornamento = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (aggiornamento && window.Peng.vista === 'titolo' && !window.Peng.avviata) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (aggiornamento && window.Peng.vista === 'titolo' && !window.Peng.avviata()) location.reload(); });
   navigator.serviceWorker.register('sw.js').catch(() => { /* si gioca lo stesso, solo con la rete */ });
 })();

@@ -54,10 +54,52 @@
   </div>
   <div id="velo" hidden><div id="pannello" role="dialog" aria-modal="true"></div></div>
 </div>
-<script src="js/logica.js"></script>
-<script src="js/disegno.js"></script>
+<!-- L'ordine conta: ogni file usa quelli prima. Dopo aver aggiunto o tolto un file: node strumenti/versione.js -->
+<!-- le regole -->
+<script src="js/regole/base.js"></script>
+<script src="js/regole/miglioramenti.js"></script>
+<script src="js/regole/ambiente.js"></script>
+<script src="js/regole/gomitoli.js"></script>
+<script src="js/regole/gatto.js"></script>
+<script src="js/regole/oggetti.js"></script>
+<script src="js/regole/ostacoli.js"></script>
+<script src="js/regole/pezzi.js"></script>
+<script src="js/regole/livelli.js"></script>
+<script src="js/regole/graffi.js"></script>
+<script src="js/regole/partita.js"></script>
+<!-- il disegno -->
+<script src="js/disegno/base.js"></script>
+<script src="js/disegno/gomitoli.js"></script>
+<script src="js/disegno/gatto.js"></script>
+<script src="js/disegno/oggetti.js"></script>
+<script src="js/disegno/graffi.js"></script>
+<script src="js/disegno/piattaforme.js"></script>
+<script src="js/disegno/ostacoli.js"></script>
+<script src="js/disegno/ombre.js"></script>
+<script src="js/disegno/stanze/comuni.js"></script>
+<script src="js/disegno/stanze/soggiorno.js"></script>
+<script src="js/disegno/stanze/libreria.js"></script>
+<script src="js/disegno/stanze/solaio.js"></script>
+<script src="js/disegno/stanze/giardino.js"></script>
+<script src="js/disegno/stanze/cortile.js"></script>
+<script src="js/disegno/stanze/cucina.js"></script>
+<script src="js/disegno/stanze/lavanderia.js"></script>
+<script src="js/disegno/stanze/bagno.js"></script>
+<script src="js/disegno/stanze/camera.js"></script>
+<script src="js/disegno/stanze/corridoio.js"></script>
+<script src="js/disegno/stanze/tetto.js"></script>
+<script src="js/disegno/scena.js"></script>
+<script src="js/disegno/titolo.js"></script>
+<!-- la pagina -->
+<script src="js/memoria.js"></script>
 <script src="js/suoni.js"></script>
-<script src="js/principale.js"></script>
+<script src="js/pagina/base.js"></script>
+<script src="js/pagina/comandi.js"></script>
+<script src="js/pagina/schermo.js"></script>
+<script src="js/pagina/effetti.js"></script>
+<script src="js/pagina/barra.js"></script>
+<script src="js/pagina/pannelli.js"></script>
+<script src="js/pagina/ciclo.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
