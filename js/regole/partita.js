@@ -3,7 +3,8 @@
   'use strict';
   const { LIVELLI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
-    muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo } = L;
+    muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
+    bonusLivello } = L;
 
   const VITE_INIZIALI = 3;
 
@@ -18,6 +19,9 @@
       vuoti: 0, vitaCaduta: false, invulnerabile: false,
       mondo: 0,                    // orologio dei gomitoli e delle stanze: rallenta con l'erba gatta, si ferma con il focus
       tempoTotale: 0, lanci: 0, colpi: 0, morti: 0,
+      punti: 0, viteExtra: 0,      // viteExtra = quante ne hanno già date i punti
+      intatto: true,               // in questo livello il gatto non è mai stato toccato
+      prova: false,                // partita aiutata dal menu di prova: non vale per il record
       eventi: [],
     };
     caricaLivello(st, 0);
@@ -25,7 +29,8 @@
   }
 
   function caricaLivello(st, n) {
-    if (n !== st.livello) st.vitaCaduta = false;
+    if (n !== st.livello) { st.vitaCaduta = false; st.intatto = true; }
+    st.tempoLivello = 0;
     const l = LIVELLI[n];
     st.livello = n;
     st.gomitoli = l.gomitoli.map(([t, x, y, v]) => gomitolo(t, x, y, v));
@@ -50,6 +55,7 @@
 
   function colpisciGatto(st) {
     const k = st.gatto;
+    st.intatto = false;
     if (st.scatola) {
       rompiScatola(st);
       k.protetto = 1.5;
@@ -65,9 +71,10 @@
 
   // Livello finito: gli effetti si spengono e la stanza si ferma. Resta solo la Difesa, da portare al livello dopo.
   function concludi(st) {
-    const k = st.gatto;
+    const k = st.gatto, bonus = bonusLivello(st);
     filtraGraffi(st, () => false);
-    evento(st, 'ripulito', { x: k.x, scatola: st.scatola });
+    evento(st, 'ripulito', { x: k.x, scatola: st.scatola, bonus });
+    guadagna(st, bonus.veloce + bonus.intatto);
     posaOggetti(st);
     Object.assign(k, { vx: 0, scivola: false, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, riparo: false, pancia: 0, soffio: 0 });
     st.attesaSparo = 0;
@@ -105,6 +112,7 @@
     if (st.fase !== 'gioco') return;
 
     st.tempoTotale += dt;
+    st.tempoLivello += dt;
     st.tempi = st.tempi.filter((e) => {
       if ((e.resto -= dt) > 0) return true;
       evento(st, 'tempoFinito');

@@ -43,7 +43,7 @@
   const caldo = window.claude && window.claude.hot;
   if (caldo && caldo.snapshot) caldo.snapshot(() => ((inGioco() && P.stato.vite > 0) || P.stato.fase === 'scelta' ? {
     livello: P.stato.livello, vite: P.stato.vite, gradi: P.stato.gradi, caselle: P.stato.caselle, scatola: P.stato.scatola, scelta: P.stato.fase === 'scelta',
-    conti: { tempoTotale: P.stato.tempoTotale, lanci: P.stato.lanci, colpi: P.stato.colpi },
+    conti: { tempoTotale: P.stato.tempoTotale, lanci: P.stato.lanci, colpi: P.stato.colpi, punti: P.stato.punti, viteExtra: P.stato.viteExtra, prova: P.stato.prova },
   } : {}));
   if (caldo && caldo.ready) caldo.ready(avvia); else avvia(caldo && caldo.data);
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

@@ -209,6 +209,40 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco'); await quando(p, () => Peng.stato.fase === 'gioco');
   }));
 
+  // Partita vera, senza invulnerabilità né oggetti a comando: è l'unica che vale per il record.
+  const partita = (p, punti, livello, fase) => p.evaluate(([n, l, f]) => { const s = Peng.stato; Logica.caricaLivello(s, l); Logica.guadagna(s, n - s.punti); if (f) { s.vite = 0; s.fase = f; } }, [punti, livello, fase]);
+  const primato = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('peng.record')));
+
+  test('record: si vede nel menu, si salva a fine partita e si batte solo con più punti', () => conPagina({}, async (p) => {
+    assert.equal(await p.isVisible('#record'), false);
+    await p.click('#bGioca'); await partita(p, 12450, 4, 'finita'); await quando(p, () => Peng.vista === 'finita');
+    assert.equal(await p.textContent('.punteggio'), '12.450 puntiNuovo record!'); assert.equal(await p.textContent('#punti'), '12.450'); assert.deepEqual(await primato(p), { punti: 12450, livello: 5, finito: false });
+    await pannelloPronto(p); await p.click('[data-f="nuova"]'); await partita(p, 900, 1, 'finita'); await quando(p, () => Peng.vista === 'finita');
+    assert.equal(await p.textContent('.punteggio'), '900 puntiRecord 12.450, livello 5'); assert.equal((await primato(p)).punti, 12450);
+    await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.equal(await p.textContent('#record'), 'Record 12.450, livello 5'); await p.reload(); assert.equal(await p.textContent('#record'), 'Record 12.450, livello 5');
+    await p.click('#bGioca'); await partita(p, 170000, 21, 'vittoria'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('.punteggio'), /170\.000 puntiNuovo record!/);
+    await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.equal(await p.textContent('#record'), 'Record 170.000, gioco finito');
+  }));
+
+  test('record: basta la pausa per salvarlo, così chiudere il gioco non lo fa perdere', () => conPagina({}, async (p) => {
+    await p.click('#bGioca'); await partita(p, 3000, 2); await p.keyboard.press('p'); assert.match(await p.textContent('#pannello'), /Prossima vita a 25\.000 punti/);
+    await p.reload(); assert.equal(await p.textContent('#record'), 'Record 3.000, livello 3');
+  }));
+
+  test('record: le partite aiutate dal menu di prova non contano, quella dopo sì', () => conPagina({}, async (p) => {
+    const chiudiCon = async (q) => { await partita(p, 5000, 3, 'finita'); await quando(p, () => Peng.vista === 'finita'); assert.match(await p.textContent('.punteggio'), q); await pannelloPronto(p); await p.click('[data-f="nuova"]'); };
+    await p.click('#bGioca'); await p.evaluate(() => { Peng.stato.fase = 'gioco'; }); await p.keyboard.press('1'); await chiudiCon(/non vale per il record/); assert.equal(await primato(p), null);
+    for (const a of ['xl', 'livello', 'cade']) { await p.evaluate(() => { Peng.stato.fase = 'gioco'; }); await p.keyboard.press('t'); await pannelloPronto(p); await p.locator(`[data-f="${a}"]`).first().click(); if (a === 'cade') await p.click('.forte[data-f="chiudi"]'); await chiudiCon(/non vale per il record/); }
+    assert.equal(await primato(p), null); await p.evaluate(() => { Peng.stato.fase = 'gioco'; }); await p.keyboard.press('t'); await p.keyboard.press('Escape'); await chiudiCon(/Nuovo record!/); // solo guardare il menu non conta
+  }));
+
+  test('record: senza memoria o con dati rovinati si gioca lo stesso', async () => {
+    for (const prima of [() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('no'); } }), () => localStorage.setItem('peng.record', '{rotto')]) await conPagina({ prima }, async (p) => {
+      assert.equal(await p.isVisible('#record'), false); await p.click('#bGioca'); await partita(p, 700, 0, 'finita'); await quando(p, () => Peng.vista === 'finita');
+      assert.match(await p.textContent('.punteggio'), /Nuovo record!/); await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.equal(await p.textContent('#record'), 'Record 700, livello 1');
+    });
+  });
+
   test('audio: chi l’aveva spento con la versione vecchia lo ritrova spento', () => conPagina({ prima: () => localStorage.setItem('peng.muto', '1') }, async (p) => {
     assert.equal(await p.evaluate(() => Suoni.eMuto()), true); await p.click('#bGioca'); await p.click('#bAudio'); assert.equal(await p.evaluate(() => Suoni.volume()), 3);
   }));

@@ -76,6 +76,8 @@ function riassumi(o, risultati) {
     const r = risultati.flat(), arrivi = r.map((x) => x.arrivo).sort((a, b) => a - b);
     console.log(`Partite intere finite: ${quota(r.filter((x) => x.vinta).length, r.length).trim()}`);
     console.log(`Livello di arrivo: di solito ${arrivi[arrivi.length >> 1]}, da ${arrivi[0]} a ${arrivi[arrivi.length - 1]}`);
+    const punti = r.map((x) => x.punti).sort((a, b) => a - b);
+    console.log(`Punti: di solito ${punti[punti.length >> 1]}, da ${punti[0]} a ${punti[punti.length - 1]}; vite date dai punti: ${media(r.map((x) => x.viteExtra)).toFixed(1)} a partita`);
     console.log(`Vite perse per livello (livello: quante): ${conta(r.flatMap((x) => x.morti).sort((a, b) => a - b)).replace(/(\d+) (\d+)/g, '$1: $2')}`);
     return;
   }

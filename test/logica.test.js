@@ -872,3 +872,36 @@ test('i graffi finiti lasciano un segno, che sparisce quando si ricarica il live
   avanza(st, 1); assert.equal(st.segni.length, 1); assert.equal(st.segni[0].x, st.gatto.x);
   L.caricaLivello(st, 0); assert.equal(st.segni.length, 0);
 });
+
+test('punti: più il gomitolo è piccolo più vale, e il totale di ogni livello non cambia per caso', () => {
+  for (const [t, n] of [['XS', 300], ['S', 800], ['M', 1750], ['L', 3600], ['XL', 7250]]) {
+    const st = inGioco(); st.gomitoli = [L.gomitolo(t, C, 200, 1)]; svuota(st); assert.equal(st.punti, n, t);
+  }
+  const st = inGioco(); st.eventi = []; L.scoppia(st, st.gomitoli[0]);
+  assert.equal(st.eventi.find((e) => e.tipo === 'scoppio').punti, 100);
+});
+
+test('punti: una vita ogni 25.000 fino a 100.000, poi ogni 50.000, una volta sola per soglia', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(L.sogliaVita), [25000, 50000, 75000, 100000, 150000, 200000, 250000]);
+  const st = inGioco(); st.eventi = [];
+  L.guadagna(st, 24999); assert.equal(st.vite, 3); L.guadagna(st, 1); assert.equal(st.vite, 4); L.guadagna(st, 100); assert.equal(st.vite, 4);
+  L.guadagna(st, 80000); assert.equal(st.vite, 7); L.guadagna(st, 44800); assert.equal(st.vite, 7); L.guadagna(st, 100); assert.equal(st.vite, 8);
+  assert.equal(st.eventi.filter((e) => e.tipo === 'vitaExtra').length, 5);
+});
+
+test('punti: morendo restano, e la partita nuova riparte da zero', () => {
+  const st = inGioco(); L.scoppia(st, st.gomitoli[0]); const g = st.gomitoli[0]; Object.assign(g, { x: st.gatto.x, y: P - 40, vx: 0, scampo: 0 });
+  L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'colpito'); avanza(st, 1.5);
+  assert.deepEqual([st.vite, st.punti, st.gomitoli.length, st.intatto, st.tempoLivello], [2, 100, 1, false, 0]);
+  assert.deepEqual([L.nuovaPartita().punti, L.nuovaPartita().viteExtra], [0, 0]);
+});
+
+test('punti: a fine livello premia la velocità e chi non è mai stato toccato', () => {
+  const fine = (secondi, f) => { const st = inGioco(); if (f) f(st); st.tempoLivello = secondi; st.gomitoli = []; st.eventi = []; L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'ripulito'); return [st.punti, st.eventi.find((e) => e.tipo === 'ripulito').bonus]; };
+  assert.deepEqual(fine(20), [1300, { veloce: 800, intatto: 500 }]);
+  assert.deepEqual(fine(90), [500, { veloce: 0, intatto: 500 }]);
+  // anche perdere la scatola è essere toccati
+  assert.deepEqual(fine(20, (st) => { st.scatola = true; st.gomitoli = [L.gomitolo('S', st.gatto.x, P - 40, 1)]; L.passo(st, FERMO, L.PASSO); assert.equal(st.scatola, false); }), [800, { veloce: 800, intatto: 0 }]);
+  // al livello dopo si riparte puliti
+  const st = inGioco(); st.intatto = false; st.gomitoli = []; avanza(st, 2.1); L.scegli(st, 'gatto'); assert.deepEqual([st.livello, st.intatto, st.tempoLivello], [1, true, 0]);
+});

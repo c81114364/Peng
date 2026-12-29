@@ -2,7 +2,7 @@
 (function (L) {
   'use strict';
   const { STATISTICHE, CAMPO, ZAMPATA, STANZE, LIVELLI, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita, finiti,
-    forseOggetto } = L;
+    forseOggetto, PUNTI, guadagna } = L;
 
   const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
   const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo);
@@ -74,7 +74,8 @@
         st.gomitoli.push(nuovo);
       }
     }
-    evento(st, 'scoppio', { x: g.x, y: g.y, t: g.t });
+    evento(st, 'scoppio', { x: g.x, y: g.y, t: g.t, punti: PUNTI[g.t] });
+    guadagna(st, PUNTI[g.t]);
     if (!finiti(st)) forseOggetto(st, g.x, g.y);
   }
 

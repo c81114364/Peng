@@ -3,17 +3,21 @@
   'use strict';
   const { CAMPO, GOMITOLI, OGGETTI } = L;
   const { LANA, NERO, tratto } = D;
-  const { calmo } = P;
+  const { calmo, cifra } = P;
 
-  let fili = [], scritte = [];
+  let fili = [], scritte = [], cifre = []; // cifre = i punti: { x, y, testo, corpo, vita, sale }
   // colori dei pezzi che volano; con il 2 quelli del secondo colpo, se sono diversi
   const COCCI = { cartone: ['#ecc795'], scatolone: ['#ecc795', '#c79a62'], mattone: ['#eeaa93', '#c67e68', '#fbcfbd'], graticcio: ['#efe5cc', '#c3b595'], vimini: ['#edc688', '#c29354'], piatto: ['#ffffff', '#cdd6d6', '#5f8fb8'], asciugamano: ['#f4a68f', '#f5e6c8', '#a3d8d2'], fioriera: ['#fbc9b0', '#eba383', '#5f9450'], telo: ['#f4a68f', '#fdcbb9', '#fff1dc'], telo2: ['#c3cbc6', '#8e9a96'], cuscino: ['#e8bb82', '#f8dcab'], piume: ['#f3ead9', '#7fa3bd'], vaso: ['#fbc9b0', '#eba383', '#5f9450'], assicella: ['#ecc795', '#c79a62'], cassa: ['#e8bb82', '#bd8a50'], casetta: ['#f0cf9a', '#fbe6bf', '#c79a62'], perline: ['#fff1d6', '#c6ebe3', '#f7e2a0'], sportello: ['#ecc795', '#c79a62'], quadro: ['#eecb6c', '#fdeaaa'], carta: ['#f7f4ec', '#dfe3e0'] };
   // Una scritta nuova prende il posto di quelle vicine, così non si accavallano.
   function scrivi(x, testo) { scritte = scritte.filter((s) => Math.abs(s.x - x) > 200); scritte.push({ x, y: CAMPO.pavimento - 82, testo, vita: 1.3 }); }
-  function pulisciEffetti() { fili = []; scritte = []; }
+  function pulisciEffetti() { fili = []; scritte = []; cifre = []; }
   // Che cosa si vede e si sente per ogni fatto della partita (evento, in regole/base.js).
   function reagisci(e) {
     S.suona(e);
+    if (e.tipo === 'scoppio') cifre.push({ x: Math.max(22, Math.min(CAMPO.w - 22, e.x)), y: Math.max(24, e.y), testo: cifra(e.punti), corpo: 17, vita: 0.75, sale: calmo ? 0 : 46 });
+    // i premi di fine livello stanno sotto la scritta della festa, per tutta la sua durata
+    if (e.tipo === 'ripulito') [['Veloce', e.bonus.veloce], ['Mai toccato', e.bonus.intatto]].filter(([, n]) => n).forEach(([nome, n], i) => cifre.push({ x: CAMPO.w / 2, y: 424 + i * 28, testo: `${nome} +${cifra(n)}`, corpo: 22, vita: L.FASI.ripulito, sale: 0 }));
+    if (e.tipo === 'vitaExtra') scrivi(e.x, 'Vita extra!');
     if (e.tipo === 'scoppio') for (let i = 0, n = calmo ? 3 : 9; i < n; i++) {
       const a = Math.random() * 6.28, v = 60 + Math.random() * 130;
       fili.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: Math.random() * 6, vr: 4 - Math.random() * 8, l: 5 + GOMITOLI[e.t].r * 0.22, vita: 0.7, col: LANA[e.t][i % 2 ? 0 : 2] });
@@ -40,7 +44,8 @@
   function muoviEffetti(dt) {
     for (const f of fili) { f.vita -= dt; f.vy += (f.bolla ? -40 : f.piuma ? 70 : 420) * dt; if (f.piuma) { const freno = Math.exp(-2.6 * dt); f.vx *= freno; f.vy *= freno; } f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; }
     for (const s of scritte) { s.vita -= dt; s.y -= 26 * dt; }
-    fili = fili.filter((f) => f.vita > 0); scritte = scritte.filter((s) => s.vita > 0);
+    for (const s of cifre) { s.vita -= dt; s.y -= s.sale * dt; }
+    fili = fili.filter((f) => f.vita > 0); scritte = scritte.filter((s) => s.vita > 0); cifre = cifre.filter((s) => s.vita > 0);
   }
   function disegnaEffetti(k) {
     for (const f of fili) {
@@ -54,6 +59,7 @@
     }
     k.textAlign = 'center'; k.lineJoin = 'round'; k.font = '20px "Lilita One", sans-serif';
     for (const s of scritte) { const x = Math.max(110, Math.min(CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
+    for (const s of cifre) { k.globalAlpha = Math.min(1, s.vita * 4); k.font = `${s.corpo}px "Lilita One", sans-serif`; k.lineWidth = 5; k.strokeStyle = NERO; k.strokeText(s.testo, s.x, s.y); k.fillStyle = '#ffd45c'; k.fillText(s.testo, s.x, s.y); }
     k.globalAlpha = 1;
   }
 

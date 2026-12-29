@@ -133,6 +133,7 @@ function gioca(o, numero) {
   st.vite = 1;
   Object.assign(st.gradi, o.gradi);
   L.caricaLivello(st, o.livello);
+  for (const k of ['punti', 'viteExtra', 'vitaCaduta', 'intatto']) if (o[k] !== undefined) st[k] = o[k]; // continua una partita
   if (senza.includes('ante')) st.piattaforme = st.piattaforme.filter((p) => p.aspetto !== 'anta');
   if (senza.includes('oblo')) st.oblo = [];
   if (senza.includes('pozze')) st.pozze = [];
@@ -181,23 +182,25 @@ function gioca(o, numero) {
   return Object.assign(r, {
     vinta: st.fase === 'ripulito', scaduta: st.fase === 'gioco', durata: st.tempoTotale, lanci: st.lanci, colpi: st.colpi,
     difesa: st.caselle.difesa, viteTrovate: st.vite - (morto ? 0 : 1),
+    punti: st.punti, viteExtra: st.viteExtra, vitaCaduta: st.vitaCaduta,
   });
 }
 
 // Partita intera con le vite iniziali. crescita = miglioramenti scelti a rotazione a fine livello, anche vuota.
 function giocaTutto(o, numero) {
   const gradi = { gatto: 0, graffio: 0, durata: 0 }, morti = [];
-  let vite = L.VITE_INIZIALI, livello = 0, difesa = o.difesa, n = 0, durata = 0;
+  let vite = L.VITE_INIZIALI, livello = 0, difesa = o.difesa, n = 0, durata = 0, conto = {};
   while (vite > 0 && livello < L.LIVELLI.length) {
-    const r = gioca({ ...o, livello, gradi, difesa }, numero * 101 + n++);
+    const r = gioca({ ...o, livello, gradi, difesa, ...conto }, numero * 101 + n++);
     durata += r.durata; vite += r.viteTrovate;
+    conto = { punti: r.punti, viteExtra: r.viteExtra, vitaCaduta: !r.vinta && r.vitaCaduta, intatto: r.vinta };
     if (r.vinta) {
       const k = o.crescita[livello % o.crescita.length];
       if (k && gradi[k] < L.GRADO_MAX) gradi[k]++;
       difesa = r.difesa; livello++;
     } else { vite--; difesa = null; morti.push(livello + 1); }
   }
-  return { vinta: livello === L.LIVELLI.length, arrivo: Math.min(livello + 1, L.LIVELLI.length), durata, morti };
+  return { vinta: livello === L.LIVELLI.length, arrivo: Math.min(livello + 1, L.LIVELLI.length), durata, morti, punti: conto.punti, viteExtra: conto.viteExtra };
 }
 
 module.exports = { gioca, giocaTutto, GIOCATORI };

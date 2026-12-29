@@ -22,6 +22,18 @@ Gli oggetti cadono a caso dai gomitoli colpiti. Appena il livello finisce si per
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
 I miglioramenti scelti a fine livello restano fino a fine partita.
 
+## Punti, vite e record
+
+| | |
+|---|---|
+| Gomitolo colpito | XL 50, L 100, M 150, S 200, XS 300 |
+| Fine livello, veloce | 20 punti per ogni secondo sotto i 60 |
+| Fine livello, mai toccato | 500 punti; anche perdere la scatola conta come essere toccati |
+| Vite extra | a 25.000, 50.000, 75.000 e 100.000 punti, poi ogni 50.000 |
+
+I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 152.000 punti.
+Il record resta sul dispositivo (`js/pagina/record.js`): si aggiorna a ogni pannello, anche in pausa. Le partite in cui si è usato il menu di prova non contano.
+
 ## Livelli
 
 Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
@@ -75,13 +87,14 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `gomitoli.js` | taglie, velocità e rimbalzi |
 | `ambiente.js` | vento, pozze, letti a molle |
 | `ostacoli.js` | ante, ceste, cuscini che cadono, lavatrici, aspirapolvere |
+| `punti.js` | quanto vale ogni gomitolo, premi di fine livello, soglie delle vite extra |
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
 | `partita.js` | vite, passaggio da un livello all'altro, ordine delle cose a ogni passo |
 | `base.js` | misure del campo, durata delle fasi, attrezzi comuni |
 
 **Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `titolo.js`; un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
 
-**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, oggetti attivi), `pannelli.js` (menu, pausa, fine partita, menu di prova), `effetti.js` (cocci, piume, scritte che volano), `ciclo.js` (il giro di ogni fotogramma).
+**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `ciclo.js` (il giro di ogni fotogramma).
 
 **Altro**
 

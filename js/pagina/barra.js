@@ -2,7 +2,7 @@
 (function (L, D, S, P) {
   'use strict';
   const { LIVELLI, STANZE, OGGETTI } = L;
-  const { $, app } = P;
+  const { $, app, cifra } = P;
 
   const MUSO = '<svg viewBox="0 0 24 21" aria-hidden="true"><path d="M3 1l5 4h8l5-4 1 11a10 8.5 0 0 1-20 0z" fill="#f3e4c8" stroke="#2a1a1c" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.6 2.4l3 2.8-2.7 3zM20.4 2.4l-3 2.8 2.7 3z" fill="#46302b"/><ellipse cx="12" cy="13.4" rx="6.6" ry="5.6" fill="#46302b"/><circle cx="8.8" cy="12" r="1.8" fill="#58b7ea"/><circle cx="15.2" cy="12" r="1.8" fill="#58b7ea"/></svg>';
   const VUOTE = { graffio: 'Graffio', difesa: 'Difesa', tempo: 'Tempo' };
@@ -12,6 +12,7 @@
   function aggiornaStato() {
     seCambia('livello', P.stato.livello, (n) => { const s = LIVELLI[n].stanza; app.dataset.stanza = s; $('nomeLivello').textContent = 'Livello ' + (n + 1); $('nomeStanza').textContent = STANZE[s].nome; });
     seCambia('vite', P.stato.vite, (n) => { $('vite').innerHTML = n > 4 ? MUSO + '× ' + n : MUSO.repeat(n); $('vite').setAttribute('aria-label', n === 1 ? '1 vita' : n + ' vite'); });
+    seCambia('punti', P.stato.punti, (n) => { $('punti').textContent = cifra(n); $('punti').setAttribute('aria-label', cifra(n) + ' punti'); });
     for (const el of document.querySelectorAll('.casella')) {
       const k = el.dataset.c, primo = P.stato.tempi[0], o = k === 'tempo' ? (primo ? primo.tipo : null) : P.stato.caselle[k]; // di focus ed erba si vede il primo preso
       seCambia(k, o, () => {

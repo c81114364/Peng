@@ -2,7 +2,8 @@
 (function (L, D, S, P) {
   'use strict';
   const { CAMPO, LIVELLI, STANZE, OGGETTI, STATISTICHE, GRADO_MAX, VITE_INIZIALI } = L;
-  const { $, app, velo, pannello, PUBBLICA, inGioco, comandi, lasciaLeva, misura, schermoPossibile, nomeSchermo, schermoIntero, pulisciEffetti, icona, aggiornaStato } = P;
+  const { $, app, velo, pannello, PUBBLICA, inGioco, comandi, lasciaLeva, misura, schermoPossibile, nomeSchermo, schermoIntero, pulisciEffetti, icona, aggiornaStato,
+    salvaRecord, nuovaSfida, eRecord, cifra, testoRecord } = P;
 
   let tornaA = 'titolo';       // da dove si sono aperte le impostazioni: titolo o pausa
   let apertoA = 0;             // quando si è aperto il pannello
@@ -10,14 +11,15 @@
 
   const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const dati = () => `<div class="dati"><div><b>${P.stato.livello + 1}</b>livello</div><div><b>${durata(P.stato.tempoTotale)}</b>tempo di gioco</div><div><b>${P.stato.lanci ? Math.round(100 * Math.min(1, P.stato.colpi / P.stato.lanci)) : 0}%</b>graffi a segno</div></div>`;
+  const punteggio = () => `<div class="punteggio"><b>${cifra(P.stato.punti)}</b> punti<strong>${eRecord() ? 'Nuovo record!' : P.stato.prova ? 'Partita di prova: non vale per il record' : testoRecord()}</strong></div>`;
   const PANNELLI = {
-    pausa: () => `<h2>Pausa</h2><p>Livello ${P.stato.livello + 1}, ${STANZE[LIVELLI[P.stato.livello].stanza].nome.toLowerCase()}. I gomitoli aspettano.</p><button class="forte" data-f="chiudi">Riprendi</button>
+    pausa: () => `<h2>Pausa</h2><p>Livello ${P.stato.livello + 1}, ${STANZE[LIVELLI[P.stato.livello].stanza].nome.toLowerCase()}. Prossima vita a ${cifra(L.sogliaVita(P.stato.viteExtra))} punti.</p><button class="forte" data-f="chiudi">Riprendi</button>
       <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}${PUBBLICA ? '' : '<button data-f="prova">Menu di prova</button>'}</div>
       <div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
     impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>
       <button class="forte" data-f="indietro">Indietro</button>`,
-    finita: () => `<h2>Fine partita</h2>${dati()}<div class="fila"><button class="forte" data-f="nuova">Ricomincia</button><button data-f="menu">Menu principale</button></div>`,
-    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p>${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
+    finita: () => `<h2>Fine partita</h2>${punteggio()}${dati()}<div class="fila"><button class="forte" data-f="nuova">Ricomincia</button><button data-f="menu">Menu principale</button></div>`,
+    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p>${punteggio()}${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
     scelta: () => `<h2>Livello ${P.stato.livello + 1} superato</h2><p>${L.alMassimo(P.stato) ? 'Hai già tutti i miglioramenti.' : 'Scegli un miglioramento: resta fino a fine partita.'}</p>${L.alMassimo(P.stato) ? '<button class="forte" data-f="scegli">Avanti</button>' : scelte()}`,
     prova: () => `<h2>Menu di prova</h2><div class="prova">
       <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}" aria-pressed="${daCadere.includes(k)}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
@@ -37,6 +39,7 @@
   // Pausa e menu di prova si aprono solo giocando.
   function apri(v) { if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (P.vista !== 'gioco' || !inGioco()))) return; mostra(v); }
   function mostra(v) {
+    salvaRecord(); // a ogni pannello, anche in pausa: se poi il telefono chiude il gioco, i punti fatti restano
     cambiaVista(v); riempi(); velo.hidden = false; apertoA = performance.now();
     pannello.setAttribute('aria-label', pannello.querySelector('h2').textContent); pannello.scrollTop = 0;
     const b = pannello.querySelector('.forte'); if (b) b.focus({ preventScroll: true });
@@ -45,16 +48,16 @@
     velo.hidden = true; cambiaVista('gioco'); if (document.activeElement) document.activeElement.blur();
     daCadere.forEach((o, i) => L.lasciaOggetto(P.stato, o, P.stato.gatto.x + (i % 2 ? -1 : 1) * (60 + 45 * i) * (aDestra() ? -1 : 1), 30 - i * 26)); daCadere = [];
   }
-  function cadeDaProva(tipo) { L.lasciaOggetto(P.stato, tipo, P.stato.gatto.x + (aDestra() ? -70 : 70), 30); }
+  function cadeDaProva(tipo) { P.stato.prova = true; L.lasciaOggetto(P.stato, tipo, P.stato.gatto.x + (aDestra() ? -70 : 70), 30); }
   const aDestra = () => P.stato.gatto.x > CAMPO.w / 2;
   // Dalla pausa la partita resta lì e si può riprendere; da finita se ne prepara una nuova.
   function alMenu() {
-    if (P.stato.fase === 'finita' || P.stato.fase === 'vittoria') { P.stato = L.nuovaPartita(); pulisciEffetti(); }
+    if (P.stato.fase === 'finita' || P.stato.fase === 'vittoria') { P.stato = L.nuovaPartita(); pulisciEffetti(); nuovaSfida(); }
     velo.hidden = true; cambiaVista('titolo'); mostraTitolo(); misura(); aggiornaStato(); $('bGioca').focus({ preventScroll: true });
   }
   const avviata = () => P.stato.livello > 0 || P.stato.tempoTotale > 0 || P.stato.vite !== VITE_INIZIALI || P.stato.fase === 'scelta';
-  function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + (P.stato.livello + (P.stato.fase === 'scelta' ? 2 : 1)) : 'Gioca'; $('bNuova').hidden = !avviata(); }
-  function nuova() { const inv = P.stato.invulnerabile; P.stato = L.nuovaPartita(); P.stato.invulnerabile = inv; pulisciEffetti(); chiudi(); }
+  function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + (P.stato.livello + (P.stato.fase === 'scelta' ? 2 : 1)) : 'Gioca'; $('bNuova').hidden = !avviata(); $('record').textContent = testoRecord(); $('record').hidden = !testoRecord(); }
+  function nuova() { const inv = P.stato.invulnerabile; P.stato = L.nuovaPartita(); P.stato.invulnerabile = P.stato.prova = inv; pulisciEffetti(); nuovaSfida(); chiudi(); }
 
   const AZIONI = {
     chiudi, nuova, menu: alMenu,
@@ -64,11 +67,12 @@
     schermo: () => schermoIntero(),
     prova: () => mostra('prova'),
     scegli: (v) => { if (L.scegli(P.stato, v)) chiudi(); },
-    cade: (v, b) => { daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
-    livello: (v) => { if (P.stato.vite <= 0) P.stato.vite = VITE_INIZIALI; L.caricaLivello(P.stato, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
-    xl: () => { P.stato.gomitoli.push(L.gomitolo('XL', aDestra() ? 90 : CAMPO.w - 90, 90, aDestra() ? 1 : -1)); chiudi(); },
-    invulnerabile: () => { P.stato.invulnerabile = !P.stato.invulnerabile; riempi(); },
-    grado: (v) => { P.stato.gradi[v] = (P.stato.gradi[v] + 1) % (GRADO_MAX + 1); riempi(); },
+    // Da qui in poi le azioni del menu di prova: la partita non vale più per il record.
+    cade: (v, b) => { P.stato.prova = true; daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
+    livello: (v) => { P.stato.prova = true; if (P.stato.vite <= 0) P.stato.vite = VITE_INIZIALI; L.caricaLivello(P.stato, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
+    xl: () => { P.stato.prova = true; P.stato.gomitoli.push(L.gomitolo('XL', aDestra() ? 90 : CAMPO.w - 90, 90, aDestra() ? 1 : -1)); chiudi(); },
+    invulnerabile: () => { P.stato.prova = true; P.stato.invulnerabile = !P.stato.invulnerabile; riempi(); },
+    grado: (v) => { P.stato.prova = true; P.stato.gradi[v] = (P.stato.gradi[v] + 1) % (GRADO_MAX + 1); riempi(); },
   };
   pannello.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-f]');

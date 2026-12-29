@@ -22,9 +22,9 @@ test('oggetti: spenti di solito, con le cadute li va a prendere', () => {
   assert.equal(presi(false), 0); assert.ok(presi(true) >= 6);
 });
 
-test('partita intera: tre vite, si ferma quando finiscono', () => {
+test('partita intera: tre vite più quelle date dai punti, si ferma quando finiscono', () => {
   const r = giocaTutto({ crescita: ['graffio'] }, 1);
-  assert.ok(r.vinta || r.morti.length === L.VITE_INIZIALI); assert.ok(r.arrivo >= 1 && r.arrivo <= L.LIVELLI.length);
+  assert.ok(r.vinta || r.morti.length >= L.VITE_INIZIALI + r.viteExtra); assert.ok(r.punti > 0); assert.ok(r.arrivo >= 1 && r.arrivo <= L.LIVELLI.length);
 });
 
 test('riga di comando: riassume, e rifiuta le opzioni sbagliate', () => {

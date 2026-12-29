@@ -20,7 +20,7 @@
   <section id="stato" aria-label="Partita">
     <h2 id="nomeLivello">Livello 1</h2>
     <p id="nomeStanza">Soggiorno</p>
-    <div id="vite" role="img" aria-label="3 vite"></div>
+    <div id="conto"><div id="vite" role="img" aria-label="3 vite"></div><div id="punti" role="img" aria-label="0 punti">0</div></div>
   </section>
   <section id="caselle" aria-label="Potenziamenti attivi">
     <div class="casella" data-c="graffio"><canvas width="96" height="96"></canvas><span></span></div>
@@ -47,6 +47,7 @@
       <h1>Peng</h1>
       <p>Ogni gomitolo colpito si divide in due. Svuota la stanza senza farti toccare.</p>
       <div class="menu"><button id="bGioca" class="forte">Gioca</button><button id="bNuova" hidden>Nuova partita</button></div>
+      <div id="record" hidden></div>
       <div class="menu"><button id="bImpostazioni">Impostazioni</button><button id="bSchermoTitolo">Schermo intero</button><button id="bInstalla" hidden>Installa</button></div>
       <ul class="comandi tocco"><li>Sposta il pollice sinistro: poco cammina, tanto corre</li><li>Pulsante grande: graffia</li><li>Pulsante piccolo: usa l’oggetto Difesa, se ce l’hai</li></ul>
       <ul class="comandi tastiera"><li><kbd>←</kbd> <kbd>→</kbd> per muoverti</li><li><kbd>Spazio</kbd> per graffiare</li><li><kbd>↓</kbd> per usare l’oggetto Difesa, se ce l’hai</li></ul>
@@ -58,6 +59,7 @@
 <!-- le regole -->
 <script src="js/regole/base.js"></script>
 <script src="js/regole/miglioramenti.js"></script>
+<script src="js/regole/punti.js"></script>
 <script src="js/regole/ambiente.js"></script>
 <script src="js/regole/gomitoli.js"></script>
 <script src="js/regole/gatto.js"></script>
@@ -96,6 +98,7 @@
 <script src="js/pagina/base.js"></script>
 <script src="js/pagina/comandi.js"></script>
 <script src="js/pagina/schermo.js"></script>
+<script src="js/pagina/record.js"></script>
 <script src="js/pagina/effetti.js"></script>
 <script src="js/pagina/barra.js"></script>
 <script src="js/pagina/pannelli.js"></script>
