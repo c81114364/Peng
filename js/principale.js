@@ -18,10 +18,10 @@
   const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito'].includes(st.fase);
 
   /* ---------- misure ---------- */
-  /* Col tocco sotto il campo c'è una barra con levetta e pulsanti, alta quanto si sceglie nelle impostazioni (BARRA.parte, sul totale):
+  /* Col tocco sotto il campo c'è una barra con levetta, livello, vite e pulsanti, alta quanto si sceglie nelle impostazioni (BARRA.parte, sul totale):
      così le dita non coprono il gatto. Il pavimento sotto il gatto si può tagliare un po' (ALTO_MINIMO). I comandi stanno sopra gli
      ultimi pixel (BARRA.fondo): lì Android ascolta i suoi gesti per cambiare app e una pagina non può spegnerli. */
-  const ALTO_MINIMO = 430, BARRA = { parte: [0.21, 0.24, 0.28], minima: 84, massima: 150, fondo: 36 }, SOPRA = 48, PIXEL_MASSIMI = 2.6e6;
+  const ALTO_MINIMO = 422, BARRA = { parte: [0.21, 0.24, 0.28], minima: 84, massima: 150, fondo: 36 }, SOPRA = 48, PIXEL_MASSIMI = 2.6e6;
   let dita = 1; try { const v = localStorage.getItem('peng.dita'); if (v !== null && BARRA.parte[v] !== undefined) dita = +v; } catch (e) { /* senza memoria resta Medio */ }
   function inquadra(w, h) {
     const barra = Math.min(BARRA.massima, Math.max(BARRA.minima, BARRA.parte[dita] * h)), s = Math.min(w / L.CAMPO.w, (h - barra) / ALTO_MINIMO);
@@ -50,7 +50,6 @@
       const d = Math.min(dpr, Math.sqrt(PIXEL_MASSIMI / (w * h)));
       campo.style.width = w + 'px'; campo.style.height = h + 'px'; campo.width = Math.round(w * d); campo.height = Math.round(h * d);
       scala = q.s * d; quadro = { x: Math.round(q.x * d), y: Math.round(q.y * d), w: campo.width, h: campo.height };
-      app.style.setProperty('--sinistra', q.x + 'px'); app.style.setProperty('--destra', q.x + 'px');
       app.style.setProperty('--barra', q.barra + 'px'); app.style.setProperty('--tasto', q.tasto + 'px');
       riposo = { x: 114, y: h - BARRA.fondo - q.tasto / 2 }; if (!leva) lasciaLeva();
     } else {
@@ -60,7 +59,6 @@
       campo.width = Math.round(fw * dpr); campo.height = Math.round(fw * L.CAMPO.h / L.CAMPO.w * dpr);
       scala = campo.width / L.CAMPO.w; quadro = null;
     }
-    app.classList.toggle('fianchi', !!q && q.x >= 56); app.classList.toggle('sotto', !!q && q.x < 56);
     if (app.dataset.vista === 'titolo') {
       const m = $('manifesto'); m.width = Math.round(w * dpr); m.height = Math.round(h * dpr);
       D.manifesto(m.getContext('2d'), w, h, dpr);

@@ -69,7 +69,7 @@ Le prove si eseguono con `node --test` dalla cartella del progetto. Quelle della
 
 ## Telefono e app
 
-Col tocco il campo copre lo schermo e i comandi stanno sopra il disegno; misure in `inquadra`, dentro `js/principale.js`. Levetta e pulsanti stanno in una barra sotto il campo, alta quanto si sceglie nelle impostazioni con Spazio per le dita (`BARRA`), e restano sopra gli ultimi pixel dello schermo: lì Android ascolta i gesti per cambiare app, e una pagina web non può spegnerli. Se la finestra si restringe di poco e per pochi secondi, come quando compare la barra di Android, il gioco non cambia misura (`guardaFinestra`). Con la tastiera restano la barra in alto e la cornice.
+Col tocco il campo copre lo schermo e i comandi stanno sopra il disegno; misure in `inquadra`, dentro `js/principale.js`. Levetta, livello, vite e pulsanti stanno in una barra sotto il campo, alta quanto si sceglie nelle impostazioni con Spazio per le dita (`BARRA`), e restano sopra gli ultimi pixel dello schermo: lì Android ascolta i gesti per cambiare app, e una pagina web non può spegnerli. Se la finestra si restringe di poco e per pochi secondi, come quando compare la barra di Android, il gioco non cambia misura (`guardaFinestra`). Con la tastiera restano la barra in alto e la cornice.
 
 Su un sito HTTPS il gioco si installa come app: si apre a schermo intero in orizzontale e funziona senza rete. I file si salvano tutti insieme, quindi prima di pubblicare va aggiornata la versione, altrimenti i telefoni tengono la copia vecchia:
 

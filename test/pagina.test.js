@@ -154,16 +154,17 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
       await p.evaluate((n) => localStorage.setItem('peng.dita', n), spazio); if (width === 998) { await p.reload(); await inGioco(p, true); await p.evaluate(() => { const s = Peng.stato; s.invulnerabile = true; Logica.raccogli(s, 'soffio'); }); await p.locator('#bDifesa').waitFor(); }
       await p.setViewportSize({ width, height }); await p.waitForTimeout(60); const dove = `${width}x${height}, spazio ${spazio}`;
       await p.evaluate(() => Logica.raccogli(Peng.stato, 'erba')); await p.locator('.casella[data-c="tempo"]').waitFor();
-      const r = await p.evaluate(() => ['#bGraffio', '#bDifesa', '#tasti', '#stato', '.casella[data-c="tempo"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [q, b.left, b.top, b.right, b.bottom]; }));
+      const r = await p.evaluate(() => ['#bGraffio', '#bDifesa', '#tasti', '#leva', '#stato', '.casella[data-c="tempo"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [q, b.left, b.top, b.right, b.bottom]; }));
       for (const [q, x, y, c, e] of r) assert.ok(x >= -0.5 && y >= -0.5 && c <= width + 0.5 && e <= height + 0.5, `${dove}: ${q} esce dallo schermo (${[x, y, c, e]})`);
       for (const x of r) for (const y of r) if (x[0] < y[0]) assert.ok(x[3] <= y[1] + 0.5 || y[3] <= x[1] + 0.5 || x[4] <= y[2] + 0.5 || y[4] <= x[2] + 0.5, `${dove}: ${x[0]} sopra ${y[0]}`);
       // Il campo sta tutto nello schermo (del pavimento si può tagliare poco) e ne riempie la larghezza o l'altezza.
       const q = await p.evaluate(() => Peng.quadro), destro = q.x + 800 * q.scala, largo = Math.max(width, height), px = q.w / largo;
-      assert.ok(q.x >= 0 && q.y >= 0 && destro <= q.w + 1 && q.y + 429 * q.scala <= q.h, `${dove}: campo tagliato ${JSON.stringify(q)}`);
+      assert.ok(q.x >= 0 && q.y >= 0 && destro <= q.w + 1 && q.y + 421 * q.scala <= q.h, `${dove}: campo tagliato ${JSON.stringify(q)}`);
       // Levetta e pulsanti stanno tutti sotto il campo, ma sopra la zona dove Android ascolta i gesti per cambiare app (32 pixel) e lontano dai lati.
-      const c = await p.evaluate(() => { const f = (e) => { const g = document.getElementById(e), m = g.id === 'leva' ? new DOMMatrix(getComputedStyle(g).transform) : null; let x = 0, y = 0; for (let n = g; n && n.id !== 'app'; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: x + (m ? m.e : 0), y: y + (m ? m.f : 0), w: g.offsetWidth, h: g.offsetHeight }; }; return { alto: document.getElementById('app').offsetHeight, lista: ['bGraffio', 'bDifesa', 'leva'].map(f) }; });
-      for (const e of c.lista) { assert.ok(c.alto - e.y - e.h >= 35, `${dove}: comando nella zona dei gesti ${JSON.stringify(e)}`); assert.ok(e.x >= 40 && e.x + e.w <= largo - 40 && e.h >= 41, `${dove}: comando troppo di lato o piccolo ${JSON.stringify(e)}`); assert.ok(e.y * px >= q.y + 429 * q.scala, `${dove}: comando sopra il campo ${JSON.stringify(e)}`); }
-      assert.ok(800 * q.scala > q.w - 2 || q.y + 429 * q.scala > q.h - 153 * px, `${dove}: spazio sprecato ${JSON.stringify(q)}`);
+      const c = await p.evaluate(() => { const f = (e) => { const g = document.getElementById(e), m = g.id === 'leva' ? new DOMMatrix(getComputedStyle(g).transform) : null; let x = 0, y = 0; for (let n = g; n && n.id !== 'app'; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: x + (m ? m.e : 0), y: y + (m ? m.f : 0), w: g.offsetWidth, h: g.offsetHeight }; }; return { alto: document.getElementById('app').offsetHeight, lista: ['bGraffio', 'bDifesa', 'leva'].map(f), scritte: ['stato', 'tasti', 'caselle'].map((id) => { const v = document.getElementById(id), b = v.getBoundingClientRect(); return [id, document.getElementById('app').classList.contains('ruotato') ? innerWidth - b.right : b.top]; }) }; });
+      for (const [id, su] of c.scritte) assert.ok(su * px >= q.y + 421 * q.scala - 1, `${dove}: ${id} non sta nella barra (${su})`);
+      for (const e of c.lista) { assert.ok(c.alto - e.y - e.h >= 35, `${dove}: comando nella zona dei gesti ${JSON.stringify(e)}`); assert.ok(e.x >= 40 && e.x + e.w <= largo - 40 && e.h >= 41, `${dove}: comando troppo di lato o piccolo ${JSON.stringify(e)}`); assert.ok(e.y * px >= q.y + 421 * q.scala, `${dove}: comando sopra il campo ${JSON.stringify(e)}`); }
+      assert.ok(800 * q.scala > q.w - 2 || q.y + 421 * q.scala > q.h - 153 * px, `${dove}: spazio sprecato ${JSON.stringify(q)}`);
     }
   }));
 
