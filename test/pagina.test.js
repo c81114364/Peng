@@ -69,11 +69,11 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.equal(await vista(p), 'pausa');
   }));
 
-  test('fine livello: dice che cosa resta e con tutto al massimo si va avanti', () => conPagina({}, async (p) => {
+  test('fine livello: si sceglie un miglioramento e con tutto al massimo si va avanti', () => conPagina({}, async (p) => {
     await inGioco(p);
     await p.evaluate(() => { for (const o of ['soffio', 'doppio', 'scatola']) Logica.raccogli(Peng.stato, o); });
     await svuota(p); await quando(p, () => Peng.vista === 'scelta');
-    assert.match(await p.textContent('#pannello'), /Porti con te: Soffio/);
+    assert.match(await p.textContent('#pannello'), /Scegli un miglioramento/);
     assert.equal(await p.locator('.scelte button').count(), 3);
     await pannelloPronto(p); await p.click('[data-v="graffio"]');
     assert.deepEqual(await p.evaluate(() => [Peng.stato.caselle, Peng.stato.scatola]), [{ graffio: null, difesa: 'soffio' }, false]);
