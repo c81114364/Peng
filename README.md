@@ -13,7 +13,7 @@ Non serve installare nulla: basta aprire `index.html`.
 | Usare la Difesa | `↓`, `X` o `S` | Pulsante piccolo a destra: c'è solo se hai l'oggetto, l'anello mostra la ricarica |
 | Pausa / menu di prova | `P` / `T` | Pulsante in alto a destra; il menu di prova è nella pausa |
 
-La levetta nasce dove si appoggia il pollice; distanze in `LEVA`, dentro `js/principale.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/logica.js`.
+A riposo la levetta mostra dove appoggiare il pollice, nella striscia a sinistra del campo, ma nasce ovunque lo si appoggi nella metà sinistra; distanze in `LEVA`, dentro `js/principale.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/logica.js`.
 Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sito pubblico questi tasti e il menu di prova non ci sono (`PUBBLICA`, dentro `js/principale.js`).
 
 ## Oggetti e miglioramenti
@@ -69,7 +69,7 @@ Le prove si eseguono con `node --test` dalla cartella del progetto. Quelle della
 
 ## Telefono e app
 
-Col tocco il campo copre lo schermo e i comandi stanno sopra il disegno; misure in `inquadra`, dentro `js/principale.js`. Con la tastiera restano la barra in alto e la cornice.
+Col tocco il campo copre lo schermo e i comandi stanno sopra il disegno; misure in `inquadra`, dentro `js/principale.js`. Nelle impostazioni si sceglie lo spazio per le dita: quanto sono larghe le due strisce accanto al campo (`DITA`). I comandi restano almeno 44 pixel sopra il bordo basso (`BORDO`): negli ultimi 32 Android ascolta i gesti per cambiare app, e una pagina web non può spegnerli. Con la tastiera restano la barra in alto e la cornice.
 
 Su un sito HTTPS il gioco si installa come app: si apre a schermo intero in orizzontale e funziona senza rete. I file si salvano tutti insieme, quindi prima di pubblicare va aggiornata la versione, altrimenti i telefoni tengono la copia vecchia:
 

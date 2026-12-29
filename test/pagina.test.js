@@ -111,20 +111,21 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     const centro = async (sel) => { const r = await p.locator(sel).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; return girato ? [y, v.width - x] : [x, y]; };
     return { centro, giu: (id, x, y) => { punti.set(id, [x, y]); return manda('touchStart'); }, muovi: (id, x, y) => { punti.set(id, [x, y]); return manda('touchMove'); }, su: (id) => { punti.delete(id); return manda('touchEnd'); } };
   }
+  const aRiposo = (p) => p.evaluate(() => document.getElementById('leva').className === 'riposo');
   const velocita = (p) => p.evaluate(() => Math.round(Peng.stato.gatto.vx));
 
   for (const [nome, viewport] of [['orizzontale', { width: 915, height: 412 }], ['verticale', { width: 412, height: 780 }]]) {
     test(`tocco, telefono ${nome}: levetta a due velocità e pulsanti, anche insieme`, () => conPagina({ viewport, hasTouch: true, isMobile: true }, async (p, ctx) => {
       await inGioco(p, true); const d = await dita(p, ctx), grande = await d.centro('#bGraffio'), libero = () => quando(p, () => !Peng.stato.graffi.length);
       const va = (v) => quando(p, (n) => Math.round(Peng.stato.gatto.vx) === n, v), a = await stato(p);
-      assert.equal(await p.locator('#leva').isVisible(), false, 'finché non si tocca non si vede');
-      await d.giu(1, 90, 300); assert.equal(await p.locator('#leva').isVisible(), true); await p.waitForTimeout(60); assert.equal(await velocita(p), 0, 'appena appoggiato sta fermo');
+      assert.equal(await aRiposo(p), true, 'finché non si tocca sta a riposo nella striscia');
+      await d.giu(1, 90, 300); assert.equal(await aRiposo(p), false); await p.waitForTimeout(60); assert.equal(await velocita(p), 0, 'appena appoggiato sta fermo');
       await d.muovi(1, 104, 300); await va(80); await d.muovi(1, 122, 290); await va(200); await d.muovi(1, 113, 290); await va(200); await d.muovi(1, 106, 290); await va(80);
       await d.muovi(1, 150, 300); await va(200); await d.muovi(1, 80, 300); await va(-200); // il centro ha seguito il pollice: inverte subito
       assert.equal((await stato(p)).lanci, a.lanci, 'muovendosi non graffia');
       await d.giu(2, ...grande); await quando(p, (n) => Peng.stato.lanci === n + 1, a.lanci); assert.equal(await velocita(p), -200, 'graffia di corsa');
       await libero(); await p.waitForTimeout(150); assert.equal((await stato(p)).lanci, a.lanci + 1, 'tenendo premuto non ripete'); await d.su(2);
-      await p.evaluate(() => { Peng.stato.gatto.x = 500; }); await d.su(1); await va(0); assert.equal(await p.locator('#leva').isVisible(), false); assert.equal((await stato(p)).lanci, a.lanci + 1, 'rilasciando non graffia');
+      await p.evaluate(() => { Peng.stato.gatto.x = 500; }); await d.su(1); await va(0); assert.equal(await aRiposo(p), true); assert.equal((await stato(p)).lanci, a.lanci + 1, 'rilasciando non graffia');
 
       assert.equal(await p.locator('#bDifesa').isVisible(), false); await p.evaluate(() => Logica.raccogli(Peng.stato, 'scatto')); await p.locator('#bDifesa').waitFor(); const piccolo = await d.centro('#bDifesa');
       for (const verso of [1, -1]) {
@@ -132,8 +133,8 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
         await d.giu(1, 90, 300); await d.muovi(1, 90 + verso * 12, 300); await d.giu(2, ...piccolo); await quando(p, ([x, w]) => (Peng.stato.gatto.x - x) * w > 100, [b.x, verso]); await d.su(2); await d.su(1);
       }
       assert.equal((await stato(p)).lanci, a.lanci + 1, 'la Difesa non graffia');
-      await d.giu(1, 700, 200); await p.waitForTimeout(60); assert.equal(await p.locator('#leva').isVisible(), false, 'la levetta sta solo a sinistra'); await d.su(1);
-      await d.giu(1, 90, 300); await d.muovi(1, 140, 300); await va(200); await p.tap('#bPausa'); await quando(p, () => Peng.vista === 'pausa'); assert.equal(await p.locator('#leva').isVisible(), false);
+      await d.giu(1, 700, 200); await p.waitForTimeout(60); assert.equal(await aRiposo(p), true, 'la levetta sta solo a sinistra'); await d.su(1);
+      await d.giu(1, 90, 300); await d.muovi(1, 140, 300); await va(200); await p.tap('#bPausa'); await quando(p, () => Peng.vista === 'pausa'); assert.equal(await aRiposo(p), true);
       await pannelloPronto(p); await p.tap('[data-f="chiudi"]'); await quando(p, () => Peng.vista === 'gioco'); await va(0);
     }));
   }
@@ -149,8 +150,9 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.evaluate(() => { const s = Peng.stato; Logica.raccogli(s, 'doppio'); Logica.raccogli(s, 'soffio'); }); await p.locator('#bDifesa').waitFor();
     assert.deepEqual(await nomi(), ['Graffio: Doppio graffio', 'Difesa: Soffio']); assert.notEqual(await p.evaluate(() => document.querySelector('#bGraffio canvas').toDataURL()), vuoto);
     await p.evaluate(() => Object.assign(Peng.stato.gatto, { ricarica: 5, ricaricaPiena: 10 })); await quando(p, () => { const b = document.getElementById('bDifesa'), q = +b.style.getPropertyValue('--carica'); return b.classList.contains('scarica') && q >= 0.5 && q < 0.6; });
-    for (const [width, height] of [[915, 412], [844, 390], [740, 360], [915, 330], [640, 360], [1024, 768], [1280, 800], [412, 780], [360, 640]]) {
-      await p.setViewportSize({ width, height }); await p.waitForTimeout(80); const dove = `${width}x${height}`;
+    for (const spazio of [0, 1, 2]) for (const [width, height] of [[998, 448], [915, 412], [844, 390], [740, 360], [915, 330], [640, 360], [1024, 768], [1280, 800], [412, 780], [360, 640]]) {
+      await p.evaluate((n) => localStorage.setItem('peng.dita', n), spazio); if (width === 998) { await p.reload(); await inGioco(p, true); await p.evaluate(() => { const s = Peng.stato; s.invulnerabile = true; Logica.raccogli(s, 'soffio'); }); await p.locator('#bDifesa').waitFor(); }
+      await p.setViewportSize({ width, height }); await p.waitForTimeout(60); const dove = `${width}x${height}, spazio ${spazio}`;
       await p.evaluate(() => Logica.raccogli(Peng.stato, 'erba')); await p.locator('.casella[data-c="tempo"]').waitFor();
       const r = await p.evaluate(() => ['#bGraffio', '#bDifesa', '#tasti', '#stato', '.casella[data-c="tempo"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [q, b.left, b.top, b.right, b.bottom]; }));
       for (const [q, x, y, c, e] of r) assert.ok(x >= -0.5 && y >= -0.5 && c <= width + 0.5 && e <= height + 0.5, `${dove}: ${q} esce dallo schermo (${[x, y, c, e]})`);
@@ -158,12 +160,24 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
       // Il campo sta tutto nello schermo (del pavimento si può tagliare poco) e ne riempie la larghezza o l'altezza.
       const q = await p.evaluate(() => Peng.quadro), destro = q.x + 800 * q.scala, largo = Math.max(width, height), px = q.w / largo;
       assert.ok(q.x >= 0 && q.y >= 0 && destro <= q.w + 1 && q.y + 429 * q.scala <= q.h, `${dove}: campo tagliato ${JSON.stringify(q)}`);
-      assert.ok(800 * q.scala > q.w * 0.93 || q.y + 429 * q.scala > q.h - 2 || q.w - 800 * q.scala <= 61 * px, `${dove}: spazio sprecato ${JSON.stringify(q)}`);
+      if (!spazio) assert.ok(800 * q.scala > q.w * 0.93 || q.y + 429 * q.scala > q.h - 2 || q.w - 800 * q.scala <= 61 * px, `${dove}: spazio sprecato ${JSON.stringify(q)}`);
+      // I comandi stanno sopra la zona in basso dove Android ascolta i gesti per cambiare app (32 pixel) e, con lo spazio per le dita, fuori dal campo.
+      const c = await p.evaluate(() => { const f = (e) => { const g = document.getElementById(e), m = g.id === 'leva' ? new DOMMatrix(getComputedStyle(g).transform) : null; let x = 0, y = 0; for (let n = g; n && n.id !== 'app'; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: x + (m ? m.e : 0), y: y + (m ? m.f : 0), w: g.offsetWidth, h: g.offsetHeight, visibile: getComputedStyle(g).visibility === 'visible' }; }; return { alto: document.getElementById('app').offsetHeight, lista: ['bGraffio', 'bDifesa', 'leva'].map(f) }; });
+      for (const e of c.lista) assert.ok(c.alto - e.y - e.h >= 43.5, `${dove}: comando nella zona dei gesti ${JSON.stringify(e)}`);
+      const [g, , l] = c.lista, accanto = q.x > 56 * px && q.y === 0;
+      if (spazio && width / height !== 4 / 3 && largo / Math.min(width, height) > 1.7) { assert.ok(accanto && l.visibile, `${dove}: manca la striscia`); assert.ok(g.x * px >= 800 * q.scala + q.x - 1, `${dove}: il graffio copre il campo`); assert.ok((l.x + 58) * px <= q.x + 1, `${dove}: il pollice sinistro copre il campo`); }
       // Con il gatto nell'angolo destro il pulsante ne copre al massimo un pezzetto.
       const bottone = await p.evaluate(() => { const b = document.getElementById('bGraffio'), c = document.getElementById('azioni'); return { x: c.offsetLeft + b.offsetLeft, y: c.offsetTop + b.offsetTop }; });
       assert.ok(bottone.x * px > q.x + 780 * q.scala || bottone.y * px > q.y + 412 * q.scala, `${dove}: il pulsante copre il gatto`);
     }
   }));
+
+  test('impostazioni: lo spazio per le dita cambia subito il campo, resta salvato e col mouse non c’è', () => conPagina({ viewport: { width: 998, height: 448 }, hasTouch: true, isMobile: true }, async (p) => {
+    const scala = () => p.evaluate(() => Peng.quadro.scala), scelto = () => p.evaluate(() => document.querySelector('[data-f="dita"][aria-pressed="true"]').textContent);
+    await inGioco(p, true); const media = await scala(); await p.tap('#bPausa'); await pannelloPronto(p); await p.tap('[data-f="impostazioni"]'); await pannelloPronto(p); assert.equal(await scelto(), 'Medio');
+    await p.tap('[data-f="dita"][data-v="0"]'); assert.equal(await scelto(), 'Poco'); assert.ok(await scala() > media * 1.05); await p.tap('[data-f="dita"][data-v="2"]'); assert.ok(await scala() < media * 0.95);
+    await p.reload(); await p.tap('#bImpostazioni'); assert.equal(await scelto(), 'Tanto');
+  }).then(() => conPagina({}, async (p) => { await p.click('#bImpostazioni'); assert.equal(await p.locator('[data-f="dita"]').count(), 0); })));
 
   test('menu: impostazioni dal titolo e dalla pausa, e si torna da dove si era', () => conPagina({}, async (p) => {
     const visti = () => p.evaluate(() => ['bGioca', 'bNuova', 'bInstalla'].map((id) => !document.getElementById(id).hidden)), premi = async (q) => { await pannelloPronto(p); await p.click(q); };

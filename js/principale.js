@@ -13,17 +13,22 @@
   let vista = 'titolo';        // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni
   let tornaA = 'titolo';       // da dove si sono aperte le impostazioni: titolo o pausa
   let touch = matchMedia('(pointer: coarse)').matches;
+  let leva = null, riposo = { x: 0, y: 0 };
   let ruotato = false, scala = 1, quadro = null, apertoA = 0, orologio = 0, daCadere = [];
   const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito'].includes(st.fase);
 
   /* ---------- misure ---------- */
   /* Col tocco il campo prende tutta l'altezza e i comandi stanno sopra il disegno. Il pavimento sotto il gatto si può
-     tagliare un po' (ALTO_MINIMO), e a destra resta una striscia per il pollice. Sui tablet la striscia va sotto. */
+     tagliare un po' (ALTO_MINIMO), e ai lati restano due strisce per i pollici, larghe quanto si sceglie nelle impostazioni (DITA, parte
+     della larghezza). Sui tablet la striscia va sotto. I comandi stanno alti: in fondo allo schermo Android ascolta i suoi gesti per
+     cambiare app (32 pixel) e una pagina non può spegnerli. */
   const ALTO_MINIMO = 430, POLLICE = { minimo: 60, comodo: 84, sotto: 140 }, SOPRA = 48, PIXEL_MASSIMI = 2.6e6;
+  const DITA = [0, 0.12, 0.15], BORDO = { minimo: 44, parte: 0.14 }; // BORDO = quanto stanno alti i comandi, come in --bordo
+  let dita = 1; try { const v = localStorage.getItem('peng.dita'); if (v !== null && DITA[v] !== undefined) dita = +v; } catch (e) { /* senza memoria resta Medio */ }
   function inquadra(w, h) {
-    const lato = Math.min((w - POLLICE.minimo) / L.CAMPO.w, h / ALTO_MINIMO), sotto = Math.min(w / L.CAMPO.w, (h - POLLICE.sotto) / L.CAMPO.h);
+    const lato = Math.min((w - Math.max(POLLICE.minimo, 2 * DITA[dita] * w)) / L.CAMPO.w, h / ALTO_MINIMO), sotto = Math.min(w / L.CAMPO.w, (h - POLLICE.sotto) / L.CAMPO.h);
     const s = Math.max(lato, sotto), libero = w - L.CAMPO.w * s, destra = Math.max(libero / 2, Math.min(libero, POLLICE.comodo));
-    return { s, x: libero - destra, y: Math.max(0, Math.min(h - L.CAMPO.h * s, SOPRA)), destra, sotto: sotto > lato };
+    return { s, x: libero - destra, y: sotto > lato ? Math.max(0, Math.min(h - L.CAMPO.h * s, SOPRA)) : 0, destra, sotto: sotto > lato };
   }
   function misura() {
     const vw = innerWidth, vh = innerHeight;
@@ -45,6 +50,8 @@
       scala = campo.width / L.CAMPO.w; quadro = null;
     }
     app.classList.toggle('fianchi', !!q && q.x >= 56); app.classList.toggle('sotto', !!q && q.sotto);
+    const bordo = q && q.sotto ? BORDO.minimo : Math.max(BORDO.minimo, BORDO.parte * h);
+    app.style.setProperty('--bordo', bordo + 'px'); riposo = { x: q && !q.sotto ? q.x / 2 : 80, y: h - bordo - 40 }; if (!leva) lasciaLeva();
     if (app.dataset.vista === 'titolo') {
       const m = $('manifesto'); m.width = Math.round(w * dpr); m.height = Math.round(h * dpr);
       D.manifesto(m.getContext('2d'), w, h, dpr);
@@ -93,7 +100,7 @@
      Metà sinistra: levetta che nasce dove si appoggia il pollice. Poca inclinazione = passo lento, tanta = corsa.
      A destra i pulsanti: agiscono appena premuti, e tenerli giù non ripete (accorcerebbe da solo l'artiglio appeso). */
   const LEVA = { morto: 7, corsa: 25, torna: 21, raggio: 36 }; // pixel dal centro; torna = sotto, chi correva cammina
-  let leva = null;             // { id, x, y, dir, piano }: x e y sono il centro
+  // leva = { id, x, y, dir, piano }: x e y sono il centro. Senza dita sta a riposo nella striscia, a far vedere dove mettere il pollice.
   function inclina(x) {
     if (Math.abs(x - leva.x) > LEVA.raggio) leva.x = x - Math.sign(x - leva.x) * LEVA.raggio; // il centro segue il pollice: invertire è subito
     let d = x - leva.x;
@@ -103,7 +110,7 @@
     const el = $('leva'); el.style.transform = `translate(${leva.x}px, ${leva.y}px)`; el.classList.toggle('corsa', verso !== 0 && !leva.piano);
     el.firstElementChild.style.transform = `translateX(${x - leva.x}px)`;
   }
-  function lasciaLeva() { leva = null; $('leva').hidden = true; }
+  function lasciaLeva() { leva = null; const el = $('leva'); el.className = 'riposo'; el.style.transform = `translate(${riposo.x}px, ${riposo.y}px)`; el.firstElementChild.style.transform = ''; }
   app.addEventListener('pointerdown', (e) => {
     S.sveglia();
     if (e.pointerType === 'mouse') return;
@@ -112,7 +119,7 @@
     e.preventDefault();
     const p = locale(e);
     if (p.x > app.offsetWidth / 2) return;
-    leva = { id: e.pointerId, x: p.x, y: p.y, dir: 0, piano: true }; $('leva').hidden = false; inclina(p.x); // vale l'ultimo dito appoggiato
+    leva = { id: e.pointerId, x: p.x, y: p.y, dir: 0, piano: true }; $('leva').className = ''; inclina(p.x); // vale l'ultimo dito appoggiato
     try { app.setPointerCapture(e.pointerId); } catch (x) { /* il tocco funziona anche senza */ }
   });
   app.addEventListener('pointermove', (e) => { if (leva && e.pointerId === leva.id) inclina(locale(e).x); });
@@ -213,7 +220,7 @@
     pausa: () => `<h2>Pausa</h2><p>Livello ${st.livello + 1}, ${L.STANZE[L.LIVELLI[st.livello].stanza].nome.toLowerCase()}. I gomitoli aspettano.</p><button class="forte" data-f="chiudi">Riprendi</button>
       <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}${PUBBLICA ? '' : '<button data-f="prova">Menu di prova</button>'}</div>
       <div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
-    impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>
+    impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>${touch ? `<div class="voce"><span id="voceDita">Spazio per le dita</span><div class="fila" role="group" aria-labelledby="voceDita">${['Poco', 'Medio', 'Tanto'].map((n, i) => `<button data-f="dita" data-v="${i}" aria-pressed="${dita === i}">${n}</button>`).join('')}</div></div>` : ''}
       <button class="forte" data-f="indietro">Indietro</button>`,
     finita: () => `<h2>Fine partita</h2>${dati()}<div class="fila"><button class="forte" data-f="nuova">Ricomincia</button><button data-f="menu">Menu principale</button></div>`,
     vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p>${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
@@ -254,6 +261,7 @@
     impostazioni: () => { tornaA = vista; mostra('impostazioni'); },
     indietro: () => { if (tornaA === 'pausa') { mostra('pausa'); return; } velo.hidden = true; cambiaVista('titolo'); $('bImpostazioni').focus({ preventScroll: true }); },
     volume: (v) => { S.imposta(+v); S.suona({ tipo: 'raccolto', oggetto: 'vita' }); mostraAudio(); riempi(); pannello.querySelector(`[data-f="volume"][data-v="${v}"]`).focus(); },
+    dita: (v) => { dita = +v; try { localStorage.setItem('peng.dita', v); } catch (e) { /* vale fino alla chiusura */ } misura(); riempi(); pannello.querySelector(`[data-f="dita"][data-v="${v}"]`).focus(); },
     schermo: () => schermoIntero(),
     prova: () => mostra('prova'),
     scegli: (v) => { if (L.scegli(st, v)) chiudi(); },
