@@ -23,7 +23,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, 400, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 19, 30, 31, 27, 29, 24, 23, 45, 28, 28, 37, 21, 30, 45, 26, 26].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 19, 30, 31, 27, 29, 24, 23, 45, 28, 28, 37, 21, 30, 45, 26, 26, 38, 28].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -432,6 +432,33 @@ test('corridoio: da fermo c’è tempo, ogni graffio accorcia un filo, ogni spor
   assert.equal(st.piattaforme.filter((p) => p.aspetto === 'sportello').length, 9); assert.equal(st.gomitoli.filter((g) => g.y > 260).length, 2); assert.equal(st.gomitoli.filter((g) => g.y < 240).length, 18);
 });
 
+// Vento da solo: un gomitolo in aria, lontano da tutto.
+function colVento(t, x, verso) { const st = inGioco(20); st.invulnerabile = true; st.vuoti = -1e9; st.piattaforme = []; st.gomitoli = [L.gomitolo(t, x, 200, verso)]; st.vento.t = 0; return st; }
+const finoA = (st, t) => { while (st.vento.t < t - 1e-9) L.passo(st, FERMO, L.PASSO); };
+
+test('vento: calma, avviso, raffica, e la volta dopo dall’altra parte', () => {
+  const V = L.VENTO, st = colVento('S', 400, 1), giro = V.calma + V.avviso + V.raffica, visti = []; let massimo = 0;
+  for (let i = 0; i < 2 * giro / L.PASSO + 5; i++) { st.eventi = []; L.passo(st, FERMO, L.PASSO); for (const e of st.eventi) if (e.dir) visti.push([e.tipo, e.dir]); massimo = Math.max(massimo, st.vento.soffio); if (st.vento.t < V.calma + V.avviso) assert.equal(st.vento.soffio, 0); }
+  assert.deepEqual(visti, [['avviso', 1], ['raffica', 1], ['avviso', -1], ['raffica', -1]]); assert.equal(massimo, 1);
+});
+
+test('vento: sposta i piccoli più dei grandi, non ferma né inverte nessuno e non tocca il gatto', () => {
+  const V = L.VENTO, strada = (t, verso) => { const st = colVento(t, 400, verso); finoA(st, V.calma + V.avviso + V.sale); st.gatto.x = 300; const g = st.gomitoli[0]; g.x = 400; g.y = 200; g.vx = 105 * verso; for (let i = 0; i < 60; i++) L.passo(st, FERMO, L.PASSO); assert.equal(st.gatto.x, 300); assert.equal(Math.sign(g.vx), verso); return (g.x - 400) * verso * 2; };
+  for (const t of L.TAGLIE) { const spinta = 45 * V.leggero[t]; assert.ok(Math.abs(strada(t, 1) - 105 - spinta) < 1, t); assert.ok(Math.abs(strada(t, -1) - 105 + spinta) < 1, t); }
+  for (const l of L.LIVELLI) if (l.vento) assert.ok(l.vento * Math.max(...Object.values(V.leggero)) < 80, 'contro vento si va piano, ma si va');
+});
+
+test('vento: fermo con il focus, più lento con l’erba gatta, assente negli altri livelli', () => {
+  for (const [oggetto, passa] of [[null, 1], ['erba', 0.4], ['focus', 0]]) { const st = colVento('S', 400, 1); if (oggetto) L.raccogli(st, oggetto); avanza(st, 1); assert.ok(Math.abs(st.vento.t - passa) < 0.02, `${oggetto} ${st.vento.t}`); }
+  const st = colVento('S', 400, 1); L.caricaLivello(st, 0); assert.equal(st.vento, null); avanza(st, 2);
+});
+
+test('tetto: da fermo c’è tempo, le casette si rompono e le scatole no, e nel setaccio passano solo gli S', () => {
+  for (const n of [20, 21]) { const st = inGioco(n); st.vuoti = -1e9; avanza(st, 3.5); assert.equal(st.fase, 'gioco', `livello ${n + 1}`); }
+  for (const [x, resta] of [[50, 14], [150, 15]]) { const st = inGioco(20); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 790, 380, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; L.passo(st, { dir: 0, fuoco: true }, L.PASSO); avanza(st, 0.7); assert.equal(st.piattaforme.length, resta); }
+  for (const [t, passa] of [['M', false], ['S', true]]) { const st = inGioco(21); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = [L.gomitolo(t, 120, 80, 1)]; let basso = 0; for (let i = 0; i < 20 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); basso = Math.max(basso, st.gomitoli[0].y); } assert.equal(basso > 200, passa, `${t} ${basso}`); }
+});
+
 test('passo lento: 40% della corsa, anche in festa; sulle pozze ci arriva scivolando', () => {
   const PIANO = { dir: 1, piano: true };
   let st = inGioco(0); st.invulnerabile = true; st.gatto.x = 100; avanza(st, 1, PIANO); assert.ok(Math.abs(st.gatto.x - 180) < 1, String(st.gatto.x)); assert.equal(st.gatto.moto, 1);
@@ -800,7 +827,7 @@ test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () 
     st.gomitoli[0].vx = 0; L.passo(st, FUOCO, L.PASSO); avanza(st, 2.5);
     if (l < L.LIVELLI.length - 1) {
       assert.equal(st.fase, 'scelta'); const v = L.velocitaGatto(st);
-      assert.equal(L.scegli(st, 'gatto'), l < L.GRADO_MAX); if (l >= L.GRADO_MAX) L.scegli(st, 'durata'); else assert.ok(L.velocitaGatto(st) > v); assert.equal(st.livello, l + 1); avanza(st, 1.2);
+      assert.equal(L.scegli(st, 'gatto'), l < L.GRADO_MAX); if (l >= L.GRADO_MAX) assert.ok(L.scegli(st, l < 2 * L.GRADO_MAX ? 'durata' : 'graffio')); else assert.ok(L.velocitaGatto(st) > v); assert.equal(st.livello, l + 1); avanza(st, 1.2);
     }
   }
   assert.equal(st.fase, 'vittoria');

@@ -46,6 +46,8 @@
     riaperta: () => { nota(880, 880, 0.07, 'sine', 0.1); fruscio(0.04, 1600, 0.2, undefined, 0.02); },
     piume: () => { fruscio(0.4, 480, 0.6, 180); nota(150, 60, 0.14, 'sine', 0.16); },
     mangiato: () => { fruscio(0.35, 500, 0.5, 2400); nota(300, 900, 0.2, 'sine', 0.14); nota(520, 390, 0.12, 'triangle', 0.14, 0.26); },
+    avviso: () => { [0, 0.16, 0.3, 0.42, 0.52].forEach((r, i) => nota(520 + i * 60, 460 + i * 60, 0.05, 'triangle', 0.05, r)); fruscio(1, 420, 0.1, 900); },
+    raffica: () => { fruscio(1.5, 500, 0.42, 1500); fruscio(2.4, 1100, 0.3, 380, 0.7); },
     urto: () => { nota(880, 880, 0.05, 'square', 0.03); nota(660, 660, 0.07, 'square', 0.03, 0.07); },
     rottura: (e) => { if (e.aspetto === 'perline') { [2600, 3300, 2100, 2900, 1800].forEach((f, i) => nota(f, f * 0.97, 0.06, 'triangle', 0.09, i * 0.032)); fruscio(0.08, 4200, 0.2); return; } if (e.aspetto === 'carta' || e.aspetto === 'asciugamano') { fruscio(0.16, e.aspetto === 'carta' ? 2600 : 1200, 0.45, 900); return; } if (e.aspetto === 'piatto') { fruscio(0.1, 4800, 0.4); [2300, 3100, 1850].forEach((f, i) => nota(f, f * 0.94, 0.1, 'triangle', 0.11, i * 0.045)); return; } fruscio(0.25, 900, 0.6); nota(180, 70, 0.2, 'triangle', 0.2); },
     scatolaRotta: () => { fruscio(0.3, 600, 0.7); nota(240, 90, 0.22, 'triangle', 0.2); },

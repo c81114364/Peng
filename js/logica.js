@@ -61,6 +61,10 @@
   // quindi stargli davanti protegge un oggetto. bocca = quanto deve essere vicino, gusto = secondi per mandarlo giù.
   const ASPIRAPOLVERE = { v: 80, r: 24, bocca: 20, gusto: 0.4 };
 
+  // Vento a raffiche, una volta per parte: sposta i gomitoli, mai il gatto. Durante l'avviso la girandola gira già dalla
+  // parte in cui soffierà. leggero = quanto prende ogni taglia; la spinta resta sotto VX, quindi un gomitolo rallenta ma non torna indietro.
+  const VENTO = { calma: 3.2, avviso: 1.1, raffica: 3.2, sale: 0.4, leggero: { XS: 1.2, S: 1, M: 0.8, L: 0.6, XL: 0.45 } };
+
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   // Fa eccezione tempo: focus ed erba gatta si sovrappongono, ognuno con il suo conto alla rovescia.
   const OGGETTI = {
@@ -101,6 +105,7 @@
     { nome: 'Bagno', materiale: 'piastrelle', finale: 'Bagno in ordine!' },
     { nome: 'Camera da letto', materiale: 'carta', finale: 'Letto rifatto!' },
     { nome: 'Corridoio', materiale: 'carta', finale: 'Corridoio in ordine!' },
+    { nome: 'Tetto', materiale: 'piastrelle', finale: 'Tetto sgombro!' },
   ];
 
   // Due livelli per stanza. Gomitoli: taglia, x, y, verso.
@@ -157,6 +162,8 @@
     { x, y: y - 12, w: n * 50 + 10, h: 12, aspetto: 'montante', dentro: { x, y: y - 12, w: n * 50 + 10, h: alto + 12, s: 10 } }, ...conta(n + 1, (i) => ({ x: x + i * 50, y, w: 10, h: alto, aspetto: 'montante' })),
     ...conta(n, (i) => ({ x: x + 10 + i * 50, y: y + alto - 14, w: 40, h: 14, colpi: 1, aspetto: 'sportello' })),
   ];
+  // Blocchetti appesi a un cavo: casette per uccelli, che si rompono, e scatole elettriche fisse. chi = una lettera per blocchetto, c o s.
+  const cavo = (x, y, distanza, chi) => [...chi].map((t, i) => (t === 'c' ? { x: x + i * distanza - 13, y, w: 26, h: 26, colpi: 1, aspetto: 'casetta' } : { x: x + i * distanza - 13, y, w: 26, h: 26, aspetto: 'scatolaFissa' }));
   const LIVELLI = [
     { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
     { stanza: 0, gomitoli: [['L', 140, 130, 1], ['M', 690, 170, -1]], piattaforme: [] },
@@ -236,6 +243,13 @@
       gomitoli: [...conta(20, (i) => ['XS', 168 + (i % 10) * 50 + (i < 10 ? 0 : 14), 90 + ((i % 10) * 23) % 40 + (i < 10 ? 0 : 60), i % 2 ? 1 : -1]), ['S', 70, 120, 1], ['S', 730, 120, -1]],
       piattaforme: scarpiera(145, 60, 10, 180),
     },
+    // vento: quanto spinge, in pixel al secondo. Due file sfalsate di blocchetti, come in Pang: il gomitolo grande ci rimbalza sopra.
+    { stanza: 10, vento: 45, gomitoli: [['XL', 690, 80, -1], ['M', 90, 90, 1]], piattaforme: [...cavo(100, 165, 100, 'scscscs'), ...cavo(50, 230, 100, 'cscccscc')] },
+    // Setaccio: fra i blocchetti di sopra passano solo gli S. Rotta una casetta passano anche gli altri, e intanto il vento li sposta.
+    {
+      stanza: 10, vento: 60, gomitoli: [['M', 120, 80, 1], ['M', 300, 80, -1], ['M', 500, 80, 1], ['M', 680, 80, -1]],
+      piattaforme: [...cavo(40, 150, 72, 'ccsccccsccc'), ...cavo(76, 225, 92, 'sccscscc')],
+    },
   ];
 
   const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 2 };
@@ -273,6 +287,7 @@
     st.pozze = (l.pozze || []).map(([x, w]) => ({ x, w }));
     st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
     st.robot = l.robot ? { x: l.robot, dir: l.robot < CAMPO.w / 2 ? 1 : -1, base: l.robot, tipo: null, gusto: 0 } : null; // tipo e gusto: l'oggetto che sta mangiando
+    st.vento = l.vento ? { forza: l.vento, dir: 1, t: 0, soffio: 0, giro: 0, vel: 0 } : null; // t = a che punto è il ciclo; soffio = da 0 a 1; giro e vel = la girandola
     st.corda = 0;                  // secondi di corsa delle ceste appese
     st.cuscini = [];               // cuscini che stanno cadendo
     st.bucato = [];                // gomitoli in viaggio fra due oblò: nessuno li può toccare
@@ -429,8 +444,19 @@
   const pozza = (st, x) => qui(st.pozze, x);
   const spintaLetto = (r, vr) => Math.sqrt(Math.min(vr * vr * LETTO.altezza, 2 * GRAVITA * (CAMPO.pavimento - 2 * r - LETTO.soffitto)));
 
+  function muoviVento(st, dt) {
+    const v = st.vento, prima = v.t, soffia = VENTO.calma + VENTO.avviso;
+    v.t += dt;
+    if (prima < VENTO.calma && v.t >= VENTO.calma) evento(st, 'avviso', { dir: v.dir });
+    if (prima < soffia && v.t >= soffia) evento(st, 'raffica', { dir: v.dir });
+    if (v.t >= soffia + VENTO.raffica) { v.t = 0; v.dir = -v.dir; }
+    v.vel += ((v.t < VENTO.calma ? 0 : v.t < soffia ? 7 : 17) * v.dir - v.vel) * Math.min(1, dt * 4); v.giro += v.vel * dt;
+    v.soffio = limita(Math.min(v.t - soffia, soffia + VENTO.raffica - v.t) / VENTO.sale, 0, 1);
+  }
+
   function muoviGomitolo(st, g, dt) {
     const r = g.r, vr = GOMITOLI[g.t].vr;
+    if (st.vento) g.x += st.vento.dir * st.vento.soffio * st.vento.forza * VENTO.leggero[g.t] * dt;
     g.x += g.vx * dt;
     g.y += g.vy * dt + 0.5 * GRAVITA * dt * dt;
     g.vy += GRAVITA * dt;
@@ -811,6 +837,7 @@
     if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     for (const l of st.letti) l.colpo = Math.max(0, l.colpo - dtg);
+    if (dtg > 0 && st.vento) muoviVento(st, dtg);
     if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
     if (st.cuscini.length) muoviCuscini(st, dtg);
     if (dtg > 0 && st.oblo.length) { muoviBucato(st, dtg); st.gomitoli = st.gomitoli.filter((g) => !aspirato(st, g)); }
@@ -861,7 +888,7 @@
   }
 
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ASPIRAPOLVERE, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ASPIRAPOLVERE, VENTO, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, effetto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

@@ -25,6 +25,7 @@
     { muro: '#66704e', riga: '#6d7755', scuro: '#465033', zoccolo: '#d6d0b6', legno: '#bfb79a', fuga: '#a0987c' },
     { muro: '#4b6b80', riga: '#527489', scuro: '#364f60', zoccolo: '#e2d6c2', legno: '#a8764f', fuga: '#8a5d3b' },
     { muro: '#86693f', riga: '#8f7247', scuro: '#5d4629', zoccolo: '#e6d7b4', legno: '#7d4f3a', fuga: '#643e2d' },
+    { muro: '#7f4e52', riga: '#89575b', scuro: '#5b3843', zoccolo: '#76808f', legno: '#a5674f', fuga: '#7f4a3a' },
   ];
   // Il secondo livello di ogni stanza è a un'altra ora del giorno.
   const ORE = [
@@ -38,6 +39,7 @@
     [{ cielo: ['#b8e2ee', '#f5f2da'] }, { cielo: ['#1f2a55', '#6a5a86'], velo: 'rgba(18,16,52,.26)', sera: true }],
     [{ cielo: ['#b2dcee', '#fbf0d6'] }, { cielo: ['#182048', '#4b4c86'], velo: 'rgba(12,14,52,.3)', sera: true }],
     [{ cielo: ['#a9dcea', '#f9f0d4'] }, { cielo: ['#1a2148', '#56508a'], velo: 'rgba(18,12,48,.3)', sera: true }],
+    [{ cielo: ['#2f2f68', '#e2926f'], buio: 0.12, sera: true }, { cielo: ['#0f1436', '#3a4380'], buio: 0.4, sera: true }],
   ];
   const CASELLA = { graffio: '#c8453b', difesa: '#3c74b8', tempo: '#c98a14', vita: '#b8407a', scatola: '#2c7f74' };
 
@@ -924,6 +926,60 @@
     for (let x = 92; x < w - 84; x += 34) poli(c, [[x, 418.4], [x + 8, 424.4], [x, 430.4], [x - 8, 424.4]], '#8a5350'); c.fillStyle = '#c9b48c'; for (let y = 412; y < 437; y += 3.4) { c.fillRect(63, y, 7, 1.6); c.fillRect(w - 70, y, 7, 1.6); }
   }
 
+  /* ---------- tetto ---------- */
+  const COLMO = 208; // da qui in giù ci sono le tegole, sopra il cielo
+  const mescola = (a, b, q) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - q) + parseInt(b.slice(i, i + 2), 16) * q).toString(16).padStart(2, '0')).join('');
+  function tetto(c, ora, quale, w) {
+    const s = STANZE[10], T = (col) => mescola(col, '#14123c', ora.buio), d = T(s.scuro), luce = '#ffd98c';
+    const g = c.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, ora.cielo[0]); g.addColorStop(1, ora.cielo[1]); c.fillStyle = g; c.fillRect(0, 0, w, 240);
+    for (let i = 0; i < (quale ? 46 : 16); i++) disco(c, (i * 137 + 23) % w, 22 + (i * 71) % (quale ? 150 : 70), i % 5 ? 1.1 : 1.8, undefined, quale ? '#e9ebff' : 'rgba(255,240,225,.7)');
+    if (quale) { disco(c, 612, 84, 58, undefined, 'rgba(250,244,214,.1)'); disco(c, 612, 84, 40, undefined, '#f8f1d3'); for (const [x, y, r] of [[600, 72, 8], [626, 92, 10], [604, 100, 5], [628, 66, 4]]) disco(c, x, y, r, undefined, '#e8dfb8'); }
+    else { for (const [x, y, rx] of [[150, 92, 90], [230, 100, 60], [590, 70, 100], [660, 78, 70], [470, 128, 80]]) disco(c, x, y, rx, 5, 'rgba(244,170,140,.32)'); c.fillStyle = '#fdf1d2'; c.beginPath(); c.arc(676, 58, 14, 0.35, Math.PI + 1.25); c.quadraticCurveTo(673, 64, 676 + 14 * Math.cos(0.35), 58 + 14 * Math.sin(0.35)); c.fill(); }
+    // città in lontananza
+    const lontano = quale ? '#232a57' : '#6d4a70', case_ = [[0, 160, 70], [62, 176, 60], [210, 150, 46], [250, 170, 90], [336, 156, 50], [382, 178, 80], [470, 164, 60], [526, 150, 36], [560, 172, 90], [690, 158, 60], [744, 174, 60]];
+    for (const [x, y, lw] of case_) { c.fillStyle = lontano; c.fillRect(x, y, lw, 60); poli(c, [[x - 4, y], [x + lw / 2, y - 12], [x + lw + 4, y]], lontano); for (let i = 0; i * 14 < lw - 14; i++) if ((x + i * 5) % 3) { c.fillStyle = quale ? 'rgba(255,214,130,.6)' : 'rgba(255,214,130,.45)'; c.fillRect(x + 8 + i * 14, y + 9 + ((x + i) % 2) * 13, 5, 7); } }
+    // comignoli e antenna, prima delle tegole che ne coprono la base
+    const comignolo = (x, y, lw) => { c.fillStyle = T('#6d434a'); c.fillRect(x, y, lw, COLMO + 20 - y); c.fillStyle = d; for (let r = 0; y + 14 + r * 12 < COLMO; r++) { c.fillRect(x, y + 14 + r * 12, lw, 1.6); for (let k = 0; k * 18 < lw; k++) c.fillRect(x + (r % 2 ? 9 : 0) + k * 18, y + 14 + r * 12, 1.6, 12); } rett(c, x - 6, y - 4, lw + 12, 12, 2, d); };
+    comignolo(116, 116, 64); for (const x of [132, 160]) rett(c, x - 8, 98, 18, 16, [4, 4, 0, 0], T('#8c5650')); comignolo(708, 142, 46); rett(c, 720, 124, 22, 16, [4, 4, 0, 0], T('#8c5650'));
+    tratto(c, d, 2.4, () => { c.moveTo(268, COLMO + 6); c.lineTo(268, 112); for (const [y, a] of [[118, 26], [130, 20], [142, 14]]) { c.moveTo(268 - a, y); c.lineTo(268 + a, y); } });
+    // tegole: dal basso in alto, ogni fila copre quella sotto
+    c.fillStyle = d; c.fillRect(0, COLMO, w, 390 - COLMO);
+    for (let r = 6; r >= 0; r--) for (let x = r % 2 ? -17 : 0, i = 0; x < w; x += 34, i++) { const y = COLMO - 6 + r * 27; rett(c, x, y, 34, 35, [0, 0, 17, 17], d); rett(c, x + 1.2, y, 31.6, 32.6, [0, 0, 16, 16], T((i * 5 + r * 3) % 7 < 2 ? s.riga : (i + r) % 5 ? s.muro : '#784a50')); }
+    for (let x = -10; x < w; x += 46) { rett(c, x, COLMO - 13, 50, 17, [8, 8, 3, 3], d); rett(c, x + 1.4, COLMO - 11.6, 45, 14, [7, 7, 2, 2], T('#8f5c5c')); }
+    // abbaino e lucernario
+    c.fillStyle = T('#6d434a'); c.fillRect(556, 262, 108, 92); poli(c, [[542, 266], [610, 218], [678, 266]], d); poli(c, [[556, 264], [610, 226], [664, 264]], T('#8f5c5c')); rett(c, 580, 276, 60, 66, [30, 30, 2, 2], d); rett(c, 585, 281, 50, 58, [25, 25, 1, 1], quale ? luce : '#c78f78');
+    c.fillStyle = d; c.fillRect(608, 281, 4, 58); c.fillRect(585, 312, 50, 4); if (quale) { c.fillStyle = 'rgba(90,50,50,.75)'; c.beginPath(); c.ellipse(596, 338, 8, 11, 0, Math.PI, TAU); c.fill(); disco(c, 596, 324, 5.6, undefined, '#7a4a44'); poli(c, [[591, 322], [591.4, 314], [595, 319]], '#7a4a44'); poli(c, [[601, 322], [600.6, 314], [597, 319]], '#7a4a44'); } // un altro gatto alla finestra
+    poli(c, [[176, 262], [262, 262], [274, 336], [164, 336]], d); poli(c, [[182, 267], [256, 267], [266, 331], [172, 331]], quale ? '#e8bd78' : T('#7b7a9c')); c.fillStyle = d; poli(c, [[217, 267], [221, 267], [222, 331], [216, 331]], d); poli(c, [[186, 270], [206, 270], [190, 328], [177, 328]], 'rgba(255,250,230,.18)');
+    // piccione addormentato
+    disco(c, 352, 187, 12, 8, d); disco(c, 361, 180, 5, undefined, d); poli(c, [[342, 186], [328, 192], [342, 192]], d);
+  }
+  function colmo(c, ora, w) { // grondaia, e sotto le tegole di colmo su cui cammina il gatto
+    const s = STANZE[10], T = (col) => mescola(col, '#14123c', ora.buio * 0.6);
+    c.fillStyle = T(s.zoccolo); c.fillRect(0, 384, w, 13); c.fillStyle = T('#97a1ae'); c.fillRect(0, 384, w, 3); c.fillStyle = 'rgba(40,20,30,.35)'; c.fillRect(0, 394, w, 3);
+    c.fillStyle = T(s.legno); c.fillRect(0, 397, w, H - 397); c.fillStyle = T('#b97a60'); c.fillRect(0, 400, w, 5); c.fillStyle = T('#8d5443'); c.fillRect(0, 430, w, H - 430);
+    for (let x = 30; x < w; x += 82) { rett(c, x, 397, 15, H - 397, 2, T(s.fuga)); rett(c, x + 2, 397, 10, H - 397, 2, T('#b3705a')); c.fillStyle = T('#c98a70'); c.fillRect(x + 2, 400, 10, 5); }
+  }
+  function filo(c, y) { tratto(c, '#2b2440', 2.6, () => { c.moveTo(0, y); c.lineTo(W, y); }); }
+  // Lucine in alto, girandola che annuncia il vento e strisce d'aria durante la raffica. Tutto senza contorno: i gomitoli ci passano davanti.
+  function vento(c, st, finito) {
+    const v = st.vento, piega = v.vel / 17, gx = 438, gy = 96;
+    tratto(c, '#2b2440', 2, () => { for (let x = 0; x < W; x += 100) { c.moveTo(x, 4); c.quadraticCurveTo(x + 50 + piega * 8, 26, x + 100, 4); } });
+    for (let x = 0; x < W; x += 100) for (const [q, y] of [[0.22, 13], [0.5, 19], [0.78, 13]]) { const bx = x + q * 100 + piega * 7, by = y + 2; disco(c, bx, by, 8, undefined, 'rgba(255,220,140,.16)'); disco(c, bx, by, 3.4, undefined, '#ffe3a0'); }
+    // asta, nastro e pale
+    tratto(c, '#d9b98f', 3.2, () => { c.moveTo(gx, gy); c.lineTo(gx, COLMO - 8); });
+    for (const [col, l, giu] of [['#f0846a', 34, 0], ['#ffe2b0', 27, 5]]) { const a = Math.min(1, Math.abs(piega)), sx = Math.sign(piega) || 1, onda = Math.sin(st.mondo * 13 + giu) * 4 * a; tratto(c, col, 3.4, () => { c.moveTo(gx, gy + 32 + giu); c.quadraticCurveTo(gx + sx * l * 0.5 * a, gy + 32 + giu + l * 0.4 * (1 - a) - onda, gx + sx * l * (0.12 + 0.88 * a), gy + 32 + giu + l * (1 - a) + onda); }); }
+    c.save(); c.translate(gx, gy); c.rotate(v.giro);
+    for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * TAU / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -27); c.quadraticCurveTo(19, -24, 13, -9); c.closePath(); c.fillStyle = i % 2 ? '#ffe2b0' : '#f0846a'; c.fill(); poli(c, [[0, 0], [0, -27], [5, -13]], i % 2 ? '#e3b97e' : '#c65f4c'); c.restore(); }
+    disco(c, 0, 0, 4.4, undefined, '#fff4dc'); c.restore();
+    const forza = finito ? 0 : v.soffio; if (!forza) return;
+    c.save(); c.globalAlpha = 0.34 * forza;
+    for (let i = 0; i < 11; i++) {
+      const l = 60 + (i * 37) % 70, giro = W + 300, x = ((i * 173 + v.dir * st.mondo * (430 + (i % 3) * 90)) % giro + giro) % giro - 150, y = 46 + (i * 61) % 320, q = v.dir;
+      tratto(c, '#f3f0ff', 2.2, () => { c.moveTo(x - q * l, y); c.lineTo(x, y); if (i % 3 === 0) c.bezierCurveTo(x + q * 16, y, x + q * 16, y - 13, x + q * 5, y - 12); });
+    }
+    c.restore();
+  }
+
   function stanza(c, n, quale = 0, w = W, sfondoSolo = false) {
     const s = STANZE[n], ora = ORE[n][quale];
     if (n === 3) { giardino(c, ora, w); if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, 0, w, 400); } prato(c, w); return; }
@@ -933,6 +989,7 @@
     if (n === 7) { bagno(c, ora, quale, w); if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, 0, w, 384); } if (quale) lampadine(c); mattonelle(c, ora, w); return; }
     if (n === 8) { camera(c, ora, quale, w); if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, 0, w, 384); } if (quale) lucine(c); parquet(c, s, w); return; }
     if (n === 9) { corridoio(c, quale, ora, w); if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, 0, w, 384); } if (quale) applique(c); passatoia(c, s, w); return; }
+    if (n === 10) { tetto(c, ora, quale, w); colmo(c, ora, w); return; }
     c.fillStyle = s.muro; c.fillRect(0, 0, w, H);
     if (n < 2) { c.fillStyle = s.riga; for (let x = 0; x < w; x += 50) c.fillRect(x, 0, 25, 390); }
     else { c.fillStyle = s.riga; for (let x = 0; x < w; x += 62) c.fillRect(x + 2, 0, 58, 390); }
@@ -1068,7 +1125,7 @@
   }
   function piattaforma(c, p) {
     c.save(); c.translate(p.x, p.y);
-    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
+    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello', 'casetta', 'scatolaFissa'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
     if (p.aspetto === 'fioriera') {
       for (const x of [16, p.w - 24]) { rett(c, x - 1.4, p.h - 2, 10.8, 15, 2, NERO); rett(c, x, p.h - 2, 8, 13.4, 1, '#6d7280'); }
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 5, NERO);
@@ -1102,6 +1159,16 @@
       rett(c, p.w / 2 - 5.4, p.h - 2, 10.8, 11, 2, NERO); rett(c, p.w / 2 - 4, p.h - 2, 8, 9.4, 1, '#8d96a6');
       rett(c, -0.4, -1.6, p.w + 0.8, p.h + 3.2, 3, NERO); rett(c, 1, 0, p.w - 2, p.h, 2, '#ecc795'); c.fillStyle = '#f9e3bd'; c.fillRect(2, 0, p.w - 4, 3.4); c.fillStyle = '#c79a62'; c.fillRect(2, p.h - 3, p.w - 4, 3);
     } else if (p.aspetto === 'perline') perline(c, p);
+    else if (p.aspetto === 'casetta') { // casetta per uccelli
+      const casa = [[1, 9], [13, 0], [25, 9], [25, 25], [1, 25]], falda = () => { c.moveTo(-1.5, 10.5); c.lineTo(13, 0.5); c.lineTo(27.5, 10.5); };
+      tratto(c, NERO, 2.6, () => { c.moveTo(13, -9); c.lineTo(13, 0); }); tratto(c, NERO, 3.6, () => { casa.forEach(([x, y]) => c.lineTo(x, y)); c.closePath(); });
+      poli(c, casa, '#f0cf9a'); c.fillStyle = '#ddb57b'; c.fillRect(1, 21.4, 24, 3.6); c.fillRect(21.6, 9, 3.4, 13);
+      disco(c, 13, 13.6, 4.1, undefined, '#4a2f25'); tratto(c, NERO, 6.4, falda); tratto(c, '#fdebc8', 3.4, falda);
+    } else if (p.aspetto === 'scatolaFissa') {
+      const [m, chiaro, scuro] = FISSO.metallo; tratto(c, NERO, 2.6, () => { c.moveTo(13, -9); c.lineTo(13, 0); });
+      rett(c, -1.6, -1.6, 29.2, 29.2, 4, NERO); rett(c, 0, 0, 26, 26, 2.5, m); c.fillStyle = scuro; c.fillRect(0, 21, 26, 5); c.fillStyle = chiaro; c.fillRect(1, 0, 24, 3.4);
+      poli(c, [[14.6, 6.4], [8, 15], [12.4, 15], [11, 21], [18, 11.8], [13.6, 11.8]], scuro); for (const x of [3.4, 22.6]) disco(c, x, 6.6, 1.2, undefined, scuro);
+    }
     else if (p.aspetto === 'montante') { // le colonne finiscono sotto il cappello
       const giu = p.h > p.w; rett(c, -1.6, giu ? -3 : -1.6, p.w + 3.2, p.h + (giu ? 4.6 : 3.2), 3, NERO); rett(c, 0, giu ? -3 : 0, p.w, p.h + (giu ? 3 : 0), 2, FISSO.legno[0]); c.fillStyle = FISSO.legno[1]; if (giu) c.fillRect(0.6, 0, 3, p.h - 1); else c.fillRect(1, 0, p.w - 2, 3.6);
     } else if (p.aspetto === 'sportello') {
@@ -1216,11 +1283,15 @@
     preparaSprite(k);
     const livello = LIVELLI[st.livello], n = livello.stanza, quale = livello.quale ?? (LIVELLI[st.livello - 1] && LIVELLI[st.livello - 1].stanza === n ? 1 : 0);
     const chiave = st.livello + ':' + k, ora = ORE[n][quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
-    if (chiave !== chiaveFondo || segniFatti !== st.segni) { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); stanza(f, n, quale); for (const p of ante) pensile(f, p, ora); for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora); chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0; }
+    if (chiave !== chiaveFondo || segniFatti !== st.segni) { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); stanza(f, n, quale); for (const p of ante) pensile(f, p, ora); for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora); if (n === 10) for (const y of new Set(livello.piattaforme.map((p) => p.y))) filo(f, y - 9); chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0; }
     // il contorno si fa dallo sfondo pulito, prima dei segni
     const chiaveQ = quadro ? [st.livello, k, quadro.x, quadro.y, quadro.w, quadro.h].join(':') : '';
     if (quadro && chiaveQ !== chiaveContorno) { contorno = incornicia(k, quadro); chiaveContorno = chiaveQ; }
-    if (quantiSegni < st.segni.length) { const f = fondo.getContext('2d'); while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++], STANZE_NOMI[n].materiale); }
+    if (quantiSegni < st.segni.length) {
+      const f = fondo.getContext('2d'); f.save(); if (n === 10) { f.beginPath(); f.rect(0, COLMO - 10, W, H); f.clip(); } // nel cielo non restano segni
+      while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++], STANZE_NOMI[n].materiale);
+      f.restore();
+    }
     if (quadro) {
       const q = quadro, a = Math.floor(q.x + W * k), giu = Math.floor(q.y + H * k);
       c.setTransform(1, 0, 0, 1, 0, 0);
@@ -1237,6 +1308,7 @@
     if (resta > 0) st.pozze.forEach((p, i) => { c.save(); disegnaPozza(c, p, resta); increspa(c, p, i, st.mondo); c.restore(); });
     for (const l of st.letti) letto(c, l, gk.x, resta);
     if (st.robot) aspirapolvere(c, st, t, fermo, finito);
+    if (st.vento) vento(c, st, finito);
     if (erba) { c.fillStyle = 'rgba(170,230,90,.13)'; c.fillRect(0, 0, W, H); }
     if (fermo) { c.fillStyle = 'rgba(150,215,255,.16)'; c.fillRect(0, 0, W, H); }
 

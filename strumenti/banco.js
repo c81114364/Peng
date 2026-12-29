@@ -15,7 +15,7 @@ const AIUTO = `Uso: node strumenti/banco.js [opzioni]
   --difesa scatto       parte con scatto, pancia o soffio
   --graffio doppio      parte con doppio, artiglio o tiragraffi
   --scatola             parte con la scatola addosso
-  --senza pozze         toglie ante, oblo, pozze, letti o robot (anche più d'una, con la virgola)
+  --senza pozze         toglie ante, oblo, pozze, letti, robot o vento (anche più d'una, con la virgola)
   --cadute              lascia cadere anche gli oggetti a caso (di solito sono spenti)
   --intera gatto,graffio  partite intere, scegliendo quei miglioramenti a rotazione; "nessuno" per non sceglierne
   --da 1000             usa altre partite: serve a ricontrollare un risultato`;
@@ -44,7 +44,7 @@ function leggi(argomenti) {
     gioco: {
       giocatore: fra('giocatore', o.giocatore || 'pronto', Object.keys(G.GIOCATORI)), gradi,
       difesa: casella('difesa'), graffio: casella('graffio'), scatola: !!o.scatola, cadute: !!o.cadute,
-      senza: o.senza ? o.senza.split(',').map((s) => fra('senza', s, ['ante', 'oblo', 'pozze', 'letti', 'robot'])) : [],
+      senza: o.senza ? o.senza.split(',').map((s) => fra('senza', s, ['ante', 'oblo', 'pozze', 'letti', 'robot', 'vento'])) : [],
       crescita: o.intera && (o.intera === 'nessuno' ? [null] : o.intera.split(',').map((k) => fra('intera', k, Object.keys(L.STATISTICHE)))),
     },
   };
