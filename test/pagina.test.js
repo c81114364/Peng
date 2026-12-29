@@ -150,10 +150,48 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.deepEqual(await nomi(), ['Graffio: Doppio graffio', 'Difesa: Soffio']); assert.notEqual(await p.evaluate(() => document.querySelector('#bGraffio canvas').toDataURL()), vuoto);
     await p.evaluate(() => Object.assign(Peng.stato.gatto, { ricarica: 5, ricaricaPiena: 10 })); await quando(p, () => { const b = document.getElementById('bDifesa'), q = +b.style.getPropertyValue('--carica'); return b.classList.contains('scarica') && q >= 0.5 && q < 0.6; });
     for (const [width, height] of [[915, 412], [844, 390], [740, 360], [915, 330], [640, 360], [1024, 768], [1280, 800], [412, 780], [360, 640]]) {
-      await p.setViewportSize({ width, height }); await p.waitForTimeout(80);
-      const r = await p.evaluate(() => ['#cornice', '#bGraffio', '#bDifesa', '#tasti', '#stato', '.casella[data-c="tempo"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [q, b.left, b.top, b.right, b.bottom]; }));
-      for (const [q, a, b, c, e] of r) assert.ok(a >= -0.5 && b >= -0.5 && c <= width + 0.5 && e <= height + 0.5, `${width}x${height}: ${q} esce dallo schermo (${[a, b, c, e]})`);
-      for (const x of r) for (const y of r) if (x[0] < y[0]) assert.ok(x[3] <= y[1] + 0.5 || y[3] <= x[1] + 0.5 || x[4] <= y[2] + 0.5 || y[4] <= x[2] + 0.5, `${width}x${height}: ${x[0]} sopra ${y[0]}`);
+      await p.setViewportSize({ width, height }); await p.waitForTimeout(80); const dove = `${width}x${height}`;
+      await p.evaluate(() => Logica.raccogli(Peng.stato, 'erba')); await p.locator('.casella[data-c="tempo"]').waitFor();
+      const r = await p.evaluate(() => ['#bGraffio', '#bDifesa', '#tasti', '#stato', '.casella[data-c="tempo"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [q, b.left, b.top, b.right, b.bottom]; }));
+      for (const [q, x, y, c, e] of r) assert.ok(x >= -0.5 && y >= -0.5 && c <= width + 0.5 && e <= height + 0.5, `${dove}: ${q} esce dallo schermo (${[x, y, c, e]})`);
+      for (const x of r) for (const y of r) if (x[0] < y[0]) assert.ok(x[3] <= y[1] + 0.5 || y[3] <= x[1] + 0.5 || x[4] <= y[2] + 0.5 || y[4] <= x[2] + 0.5, `${dove}: ${x[0]} sopra ${y[0]}`);
+      // Il campo sta tutto nello schermo (del pavimento si può tagliare poco) e ne riempie la larghezza o l'altezza.
+      const q = await p.evaluate(() => Peng.quadro), destro = q.x + 800 * q.scala, largo = Math.max(width, height), px = q.w / largo;
+      assert.ok(q.x >= 0 && q.y >= 0 && destro <= q.w + 1 && q.y + 429 * q.scala <= q.h, `${dove}: campo tagliato ${JSON.stringify(q)}`);
+      assert.ok(800 * q.scala > q.w * 0.93 || q.y + 429 * q.scala > q.h - 2 || q.w - 800 * q.scala <= 61 * px, `${dove}: spazio sprecato ${JSON.stringify(q)}`);
+      // Con il gatto nell'angolo destro il pulsante ne copre al massimo un pezzetto.
+      const bottone = await p.evaluate(() => { const b = document.getElementById('bGraffio'), c = document.getElementById('azioni'); return { x: c.offsetLeft + b.offsetLeft, y: c.offsetTop + b.offsetTop }; });
+      assert.ok(bottone.x * px > q.x + 780 * q.scala || bottone.y * px > q.y + 412 * q.scala, `${dove}: il pulsante copre il gatto`);
+    }
+  }));
+
+  test('menu: impostazioni dal titolo e dalla pausa, e si torna da dove si era', () => conPagina({}, async (p) => {
+    const visti = () => p.evaluate(() => ['bGioca', 'bNuova', 'bInstalla'].map((id) => !document.getElementById(id).hidden)), premi = async (q) => { await pannelloPronto(p); await p.click(q); };
+    assert.deepEqual(await visti(), [true, false, false]); await p.click('#bImpostazioni'); assert.equal(await vista(p), 'impostazioni'); assert.equal(await p.evaluate(() => Suoni.volume()), 3);
+    await premi('[data-f="volume"][data-v="1"]'); assert.deepEqual(await p.evaluate(() => [Suoni.volume(), localStorage.getItem('peng.volume'), document.activeElement.textContent, document.activeElement.getAttribute('aria-pressed')]), [1, '1', 'Basso', 'true']);
+    await p.click('[data-f="indietro"]'); assert.equal(await vista(p), 'titolo'); await p.click('#bGioca');
+    await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, 4); s.fase = 'gioco'; s.invulnerabile = true; }); await p.keyboard.press('p'); await premi('[data-f="impostazioni"]'); await p.keyboard.press('Escape'); assert.equal(await vista(p), 'pausa');
+    await premi('[data-f="menu"]'); assert.deepEqual([await vista(p), await p.textContent('#bGioca'), await visti()], ['titolo', 'Continua dal livello 5', [true, true, false]]);
+    await p.click('#bGioca'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello]), ['gioco', 4]);
+    await p.keyboard.press('p'); await premi('[data-f="menu"]'); await p.click('#bNuova'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello, Peng.stato.vite]), ['gioco', 0, 3]);
+    await p.click('#bAudio'); assert.equal(await p.evaluate(() => Suoni.volume()), 0); await p.click('#bAudio'); assert.equal(await p.evaluate(() => Suoni.volume()), 1, 'torna al volume di prima');
+  }));
+
+  for (const fase of ['finita', 'vittoria']) test(`partita ${fase}: dal pannello si torna al menu principale con una partita nuova`, () => conPagina({}, async (p) => {
+    await inGioco(p); await p.evaluate((f) => { const s = Peng.stato; Logica.caricaLivello(s, 6); s.gradi.gatto = 2; s.vite = 0; s.fase = f; }, fase); await quando(p, (f) => Peng.vista === f, fase);
+    await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.vite, Peng.stato.livello, Peng.stato.gradi.gatto, Peng.avviata, document.getElementById('bGioca').textContent]), ['titolo', 3, 0, 0, false, 'Gioca']);
+    await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco'); await quando(p, () => Peng.stato.fase === 'gioco');
+  }));
+
+  test('audio: chi l’aveva spento con la versione vecchia lo ritrova spento', () => conPagina({ prima: () => localStorage.setItem('peng.muto', '1') }, async (p) => {
+    assert.equal(await p.evaluate(() => Suoni.eMuto()), true); await p.click('#bGioca'); await p.click('#bAudio'); assert.equal(await p.evaluate(() => Suoni.volume()), 3);
+  }));
+
+  test('menu principale: niente esce dallo schermo, anche con tutti i pulsanti', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 915, height: 412 } }, async (p) => {
+    for (const [width, height] of [[915, 412], [844, 390], [740, 360], [915, 330], [640, 360], [1024, 768], [412, 780], [360, 640]]) for (const tutti of [false, true]) {
+      await p.setViewportSize({ width, height }); await p.evaluate((t) => { for (const id of ['bNuova', 'bInstalla']) document.getElementById(id).hidden = !t; document.getElementById('bGioca').textContent = t ? 'Continua dal livello 20' : 'Gioca'; }, tutti); await p.waitForTimeout(60);
+      const fuori = await p.evaluate(() => [...document.querySelectorAll('#titolo .testo, #titolo button, #titolo li, #titolo h1')].filter((e) => e.offsetParent).map((e) => [e.id || e.tagName, e.getBoundingClientRect()]).filter(([, b]) => b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight).map(([n]) => n));
+      assert.deepEqual(fuori, [], `${width}x${height}${tutti ? ' con tutti i pulsanti' : ''}`);
     }
   }));
 

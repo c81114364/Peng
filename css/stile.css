@@ -1,3 +1,6 @@
+/* Caratteri inclusi nel gioco: funzionano anche senza rete. Licenze nella cartella caratteri. */
+@font-face { font-family: "Lilita One"; font-weight: 400; font-display: swap; src: url(../caratteri/lilita-one.woff2) format("woff2"); }
+@font-face { font-family: "Nunito Sans"; font-weight: 200 1000; font-display: swap; src: url(../caratteri/nunito-sans.woff2) format("woff2"); }
 :root { color-scheme: dark; --crema: #fff4dc; --nero: #2a1a1c; --lana: #ef7d2d; --fondo: #174a4f; --piano: #0f383c; }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }
@@ -48,26 +51,53 @@ button svg { width: 24px; height: 24px; display: block; margin: auto; fill: none
 kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; background: var(--crema); color: var(--nero); border-radius: 5px; padding: 4px 7px; margin: 0 2px 0 8px; }
 
 /* Schermo largo e basso, come un telefono in orizzontale: comandi ai lati, campo a tutta altezza. */
-#app.largo { gap: 6px 10px; padding: 6px 8px; justify-content: stretch; grid-template: "stato campo caselle" 1fr "tasti campo caselle" auto / minmax(96px, 1fr) auto minmax(96px, 1fr); }
-#app.largo #stato { display: block; align-self: start; justify-self: center; text-align: center; }
-#app.largo #stato h2 { font-size: 20px; }
-#app.largo #vite { justify-content: center; margin-top: 6px; }
-#app.largo #vite svg { width: 21px; }
-#app.largo #caselle { flex-direction: column; align-self: center; justify-self: center; gap: 6px; width: 100%; max-width: 116px; }
-#app.largo .casella { width: 100%; flex-direction: column; gap: 3px; padding: 6px 4px 9px; text-align: center; font-size: 13px; }
-#app.largo .casella span { min-height: 2.3em; display: grid; place-items: center; }
-#app.largo .casella i { left: 10px; right: 10px; bottom: 4px; }
-#app.largo #tasti { display: grid; grid-template-columns: 44px 44px; justify-content: center; align-self: end; }
-#app.largo #cornice { border-width: 4px; border-radius: 10px; }
+#app.largo:not(.touch) { gap: 6px 10px; padding: 6px 8px; justify-content: stretch; grid-template: "stato campo caselle" 1fr "tasti campo caselle" auto / minmax(96px, 1fr) auto minmax(96px, 1fr); }
+#app.largo:not(.touch) #stato { display: block; align-self: start; justify-self: center; text-align: center; }
+#app.largo:not(.touch) #stato h2 { font-size: 20px; }
+#app.largo:not(.touch) #vite { justify-content: center; margin-top: 6px; }
+#app.largo:not(.touch) #vite svg { width: 21px; }
+#app.largo:not(.touch) #caselle { flex-direction: column; align-self: center; justify-self: center; gap: 6px; width: 100%; max-width: 116px; }
+#app.largo:not(.touch) .casella { width: 100%; flex-direction: column; gap: 3px; padding: 6px 4px 9px; text-align: center; font-size: 13px; }
+#app.largo:not(.touch) .casella span { min-height: 2.3em; display: grid; place-items: center; }
+#app.largo:not(.touch) .casella i { left: 10px; right: 10px; bottom: 4px; }
+#app.largo:not(.touch) #tasti { display: grid; grid-template-columns: 44px 44px; justify-content: center; align-self: end; }
+#app.largo:not(.touch) #cornice { border-width: 4px; border-radius: 10px; }
 #app.largo #legenda, #app.touch #legenda { display: none; }
-/* Tocco: i pulsanti dicono anche che cosa si ha, quindi delle caselle resta solo Tempo. */
+/* Tocco: il campo copre lo schermo e tutto il resto sta sopra il disegno. I pulsanti dicono anche che cosa si ha,
+   quindi delle caselle resta solo Tempo, e solo quando serve. --sinistra e --destra = strisce accanto al campo. */
 #azioni, #leva { display: none; }
-#app.touch .casella[data-c="graffio"], #app.touch .casella[data-c="difesa"] { display: none; }
-#app.touch #azioni { grid-area: azioni; display: flex; gap: 22px; align-items: flex-end; justify-self: end; padding: 4px 10px 6px; }
-.azione { --lato: 84px; position: relative; flex: none; width: var(--lato); height: var(--lato); padding: 6px; border-radius: 50%; touch-action: none; background: var(--nero); }
+#app.touch { display: block; padding: 0; background: var(--piano); --su: env(safe-area-inset-top, 0px); }
+#app.touch.ruotato { --su: env(safe-area-inset-right, 0px); }
+#app.touch #cornice { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; }
+#app.touch :is(#stato, #tasti, #caselle, #azioni) { z-index: 1; }
+#app.touch #stato { position: absolute; left: 16px; top: calc(8px + var(--su)); display: flex; align-items: center; gap: 10px; pointer-events: none; }
+#app.touch #stato h2 { font-size: 17px; -webkit-text-stroke: 4px var(--nero); paint-order: stroke fill; }
+#app.touch #stato p { display: none; }
+#app.touch #vite { font-size: 17px; }
+#app.touch #vite svg { width: 21px; height: 19px; }
+#app.touch.fianchi #stato { left: 0; top: calc(20px + var(--su)); width: var(--sinistra); flex-direction: column; gap: 5px; text-align: center; }
+#app.touch.fianchi #stato h2 { width: min-content; }
+#app.touch.fianchi #vite { height: auto; flex-wrap: wrap; justify-content: center; gap: 1px; }
+#app.touch.fianchi #vite svg { width: 20px; height: 18px; }
+#app.touch #tasti { position: absolute; top: calc(10px + var(--su)); right: clamp(10px, calc((var(--destra) - 44px) / 2), 44px); }
+#app.touch #tasti button { background: rgba(22, 10, 22, .55); }
+#app.touch #tasti button:not(#bPausa) { display: none; }
+#app.touch .casella:not([data-c="tempo"]), #app.touch .casella.vuota { display: none; }
+#app.touch #caselle { position: absolute; top: calc(64px + var(--su)); right: clamp(8px, calc((var(--destra) - 48px) / 2), 42px); pointer-events: none; }
+#app.touch.sotto #caselle { top: calc(8px + var(--su)); right: 66px; }
+#app.touch .casella { width: 48px; height: 48px; padding: 5px; border-radius: 50%; background: conic-gradient(#ffd45c calc(var(--carica, 1) * 1turn), rgba(255, 244, 220, .25) 0); box-shadow: 0 0 0 2.5px var(--nero); }
+#app.touch .casella canvas { width: 38px; height: 38px; border-radius: 50%; background: var(--nero); }
+#app.touch .casella span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#app.touch .casella i { display: none; }
+#app.touch #azioni { position: absolute; bottom: 10px; right: clamp(3px, calc((var(--destra) - 80px) / 2), 26px); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+#app.touch.sotto #azioni { flex-direction: row; align-items: flex-end; right: 20px; bottom: 16px; }
+.azione { --lato: 80px; position: relative; flex: none; width: var(--lato); height: var(--lato); padding: 6px; border-radius: 50%; touch-action: none; background: var(--nero); opacity: .94; }
 #bDifesa { --lato: 62px; padding: 7px; background: conic-gradient(#ffd45c calc(var(--carica, 1) * 1turn), rgba(255, 244, 220, .25) 0); box-shadow: 0 0 0 2.5px var(--nero); }
-.azione::before { content: ""; position: absolute; inset: -10px; border-radius: 50%; } /* risponde anche un po' fuori dal disegno */
-#bGraffio::before { inset: -10px -14px -16px -16px; }
+/* Con la striscia stretta i pulsanti si rimpiccioliscono, così il gatto nell'angolo si vede. */
+#app.touch:not(.sotto) #bGraffio { --lato: clamp(60px, calc(var(--destra) - 4px), 80px); }
+#app.touch:not(.sotto) #bDifesa { --lato: clamp(52px, calc(var(--destra) - 22px), 62px); }
+.azione::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; } /* risponde anche un po' fuori dal disegno */
+#bGraffio::before { inset: -8px -14px -16px -16px; }
 .azione span { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--nero); }
 .azione canvas { width: 116%; height: 116%; margin: -8%; }
 .azione.scarica canvas { opacity: .45; }
@@ -75,31 +105,31 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.touch #leva { display: block; position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; border: 2px solid rgba(255, 244, 220, .4); background: rgba(255, 244, 220, .1); pointer-events: none; }
 #leva i { position: absolute; left: 20px; top: 20px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 244, 220, .35); }
 #leva.corsa i { background: rgba(255, 244, 220, .65); }
-#app.touch { grid-template: "stato caselle tasti" auto "campo campo campo" auto "azioni azioni azioni" auto / auto 1fr auto; }
-#app.touch.largo { grid-template: "stato campo caselle" auto "tasti campo azioni" 1fr / minmax(96px, 1fr) auto minmax(96px, 1fr); }
-#app.touch.largo #tasti { align-self: start; margin-top: 4px; }
-#app.touch.largo #caselle { align-self: start; }
-#app.touch.largo #azioni { flex-direction: column; align-items: center; justify-self: center; align-self: end; padding: 0 0 12px; }
 /* Riquadro stretto accanto a una chat. */
-#app.stretto { grid-template: "stato tasti" auto "caselle caselle" auto "campo campo" auto "legenda legenda" auto / 1fr auto; }
-#app.stretto .casella { flex: 1; width: auto; font-size: 13px; }
-#app.touch.stretto #azioni { position: absolute; right: 0; bottom: 0; }
+#app.stretto:not(.touch) { grid-template: "stato tasti" auto "caselle caselle" auto "campo campo" auto "legenda legenda" auto / 1fr auto; }
+#app.stretto:not(.touch) .casella { flex: 1; width: auto; font-size: 13px; }
 
-#titolo { position: absolute; inset: 0; background: #2f8186; }
+#titolo { position: absolute; inset: 0; z-index: 2; background: #2f8186; }
 #app:not([data-vista="titolo"]) #titolo { display: none; }
 #manifesto { position: absolute; inset: 0; width: 100%; height: 100%; }
-#titolo .testo { position: absolute; left: max(6%, 20px); top: 45%; transform: translateY(-50%); width: min(44%, 420px); }
+#titolo .testo { position: absolute; left: max(6%, 20px); top: 45%; transform: translateY(-50%); width: min(50%, 480px); }
 #titolo h1 { font-size: clamp(72px, 15vmin, 140px); line-height: .9; color: var(--crema); -webkit-text-stroke: 12px var(--nero); paint-order: stroke fill; }
 #titolo p { font-size: 18px; line-height: 1.35; margin: 30px 0 16px; }
+.menu { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.menu button:not(.forte) { background: rgba(23, 74, 79, .82); padding: 8px 16px; }
 .comandi { list-style: none; margin-top: 18px; font-size: 15px; font-weight: 500; line-height: 1.6; }
 .comandi kbd { margin-left: 0; }
 #app.touch .tastiera, #app:not(.touch) .tocco { display: none; }
 #app.alto #titolo .testo { top: 24px; transform: none; width: min(50%, 400px); left: 20px; }
 #app.largo #titolo p { font-size: 16px; margin: 22px 0 12px; }
 #app.largo .comandi { font-size: 14px; line-height: 1.45; margin-top: 12px; }
-#app.largo #titolo .testo { top: 47%; width: 46%; }
+#app.largo #titolo .testo { top: 47%; width: min(52%, 480px); }
+/* Schermi bassi: niente sottotitolo. Con una partita da riprendere le istruzioni non servono più. */
+#app.basso #titolo h1 { font-size: 60px; margin-bottom: 18px; }
+#app.basso #titolo p { display: none; }
+#app.basso #titolo .testo:has(#bNuova:not([hidden])) .comandi { display: none; }
 
-#velo { position: absolute; inset: 0; background: rgba(20, 10, 22, .66); display: grid; place-items: center; padding: 10px; }
+#velo { position: absolute; inset: 0; z-index: 3; background: rgba(20, 10, 22, .66); display: grid; place-items: center; padding: 10px; }
 #pannello { width: min(100%, 680px); max-height: 100%; overflow-y: auto; touch-action: auto; background: var(--crema); color: var(--nero); border-radius: 18px; padding: clamp(14px, 3vmin, 26px); box-shadow: 0 0 0 3px var(--nero); text-align: center; }
 #pannello h2 { font-size: clamp(26px, 6vmin, 40px); }
 #pannello > p { margin: 6px 0 14px; font-weight: 500; }
@@ -108,6 +138,9 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #pannello button:not(.forte):hover { background: #e2c994; }
 #pannello button:focus-visible { outline-color: #a3222b; }
 #pannello button:disabled { opacity: .5; cursor: default; }
+#pannello .voci { margin-top: 12px; }
+#pannello .voce { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: center; margin: 14px 0 20px; }
+#pannello .voce button[aria-pressed="true"] { background: var(--lana); }
 #pannello .scelte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 #pannello .scelte button { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 12px 8px; }
 #pannello .scelte canvas { width: 52px; height: 52px; }

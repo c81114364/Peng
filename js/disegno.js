@@ -1198,13 +1198,36 @@
 
   /* ---------- scena ---------- */
   let fondo = null, chiaveFondo = '', segniFatti = null, quantiSegni = 0;
-  function scena(c, st, k, t, fx) {
+  // Col tocco la tela copre lo schermo: attorno al campo la stanza continua, specchiata e in ombra, oltre una cornice di legno.
+  let contorno = null, chiaveContorno = '';
+  function incornicia(k, q) {
+    const t = tela(q.w, q.h), c = t.getContext('2d'), lw = W * k, a = q.x + lw;
+    for (const x of [q.x, a + lw]) { c.save(); c.translate(x, q.y); c.scale(-1, 1); c.drawImage(fondo, 0, 0, lw, H * k); c.restore(); }
+    c.drawImage(fondo, q.x, q.y, lw, H * k);
+    if (q.y > 0) c.drawImage(t, 0, q.y + 1, q.w, 1, 0, 0, q.w, q.y);
+    const giu = q.y + H * k; if (giu < q.h) c.drawImage(t, 0, Math.floor(giu) - 2, q.w, 1, 0, Math.floor(giu) - 1, q.w, q.h - giu + 2);
+    c.fillStyle = 'rgba(22,10,22,.62)'; c.fillRect(0, 0, q.w, q.h);
+    c.translate(q.x, q.y); c.scale(k, k); c.lineJoin = 'round';
+    for (const [col, lw2] of [[NERO, 13], ['#6b3a24', 9], ['#8a5034', 4]]) { c.strokeStyle = col; c.lineWidth = lw2; c.strokeRect(-1, -1, W + 2, H + 2); }
+    return t;
+  }
+  // quadro: { x, y, w, h } in pixel della tela, cioè dove comincia il campo e quanto è grande la tela. Senza, la tela è il campo.
+  function scena(c, st, k, t, fx, quadro) {
     preparaSprite(k);
     const livello = LIVELLI[st.livello], n = livello.stanza, quale = livello.quale ?? (LIVELLI[st.livello - 1] && LIVELLI[st.livello - 1].stanza === n ? 1 : 0);
     const chiave = st.livello + ':' + k, ora = ORE[n][quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
     if (chiave !== chiaveFondo || segniFatti !== st.segni) { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); stanza(f, n, quale); for (const p of ante) pensile(f, p, ora); for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora); chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0; }
+    // il contorno si fa dallo sfondo pulito, prima dei segni
+    const chiaveQ = quadro ? [st.livello, k, quadro.x, quadro.y, quadro.w, quadro.h].join(':') : '';
+    if (quadro && chiaveQ !== chiaveContorno) { contorno = incornicia(k, quadro); chiaveContorno = chiaveQ; }
     if (quantiSegni < st.segni.length) { const f = fondo.getContext('2d'); while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++], STANZE_NOMI[n].materiale); }
-    c.setTransform(k, 0, 0, k, 0, 0);
+    if (quadro) {
+      const q = quadro, a = Math.floor(q.x + W * k), giu = Math.floor(q.y + H * k);
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      for (const [x, y, w, h] of [[0, 0, q.x, q.h], [a, 0, q.w - a, q.h], [q.x, 0, a - q.x, q.y], [q.x, giu, a - q.x, q.h - giu]]) if (w > 0 && h > 0) c.drawImage(contorno, x, y, w, h, x, y, w, h);
+    }
+    c.save(); c.setTransform(k, 0, 0, k, quadro ? quadro.x : 0, quadro ? quadro.y : 0);
+    if (quadro) { c.beginPath(); c.rect(0, 0, W, H); c.clip(); }
     c.drawImage(fondo, 0, 0, W, H);
     const gk = st.gatto, focus = globale.Logica.effetto(st, 'focus'), erba = !!globale.Logica.effetto(st, 'erba'), fermo = !!focus;
     // A livello finito la stanza si spegne: pozze asciutte e lavatrici ferme.
@@ -1253,6 +1276,7 @@
     if (fx) fx(c);
     if (st.fase === 'pronti') cartello(c, st.tFase < 0.75 ? 'Pronti…' : 'Via!');
     if (st.fase === 'ripulito') cartello(c, STANZE_NOMI[n].finale);
+    c.restore();
   }
   function cartello(c, testo) {
     c.save(); c.font = '46px "Lilita One", "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
@@ -1277,5 +1301,13 @@
     scalaSprite = 0;
   }
 
-  globale.Disegno = { scena, manifesto, gettone, gatto, LANA, NERO, tratto };
+  // Icona dell'app, in un quadrato di lato 100: muso in primo piano con un gomitolo.
+  function icona(c) {
+    preparaSprite(12);
+    c.save(); c.translate(49, 128); c.scale(2.15, 2.15); gatto(c, { dir: 1, t: 1 }); c.restore();
+    c.save(); c.translate(80, 80); c.scale(0.46, 0.46); gomitolo(c, { t: 'L', x: 0, y: 0, r: GOMITOLI.L.r, vx: -1, rot: 0.4, id: 1 }, 0, true); c.restore();
+    scalaSprite = 0;
+  }
+
+  globale.Disegno = { scena, manifesto, icona, gettone, gatto, LANA, NERO, tratto };
 })(window);

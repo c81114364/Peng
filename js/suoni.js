@@ -1,25 +1,29 @@
 /* Peng: effetti sonori sintetizzati, nessun file audio. */
 (function (globale) {
   'use strict';
-  let ctx = null, muto = false;
-  try { muto = localStorage.getItem('peng.muto') === '1'; } catch (e) { /* memoria non disponibile */ }
+  const VOLUMI = [0, 0.3, 0.6, 1]; // spento, basso, medio, alto
+  let ctx = null, uscita = null, volume = 3, ultimo = 3; // ultimo = a che livello tornare quando si riattiva
+  try {
+    const v = localStorage.getItem('peng.volume'); // prima si salvava solo acceso o spento
+    volume = v !== null && VOLUMI[v] !== undefined ? +v : localStorage.getItem('peng.muto') === '1' ? 0 : 3; ultimo = volume || 3;
+  } catch (e) { /* memoria non disponibile */ }
 
   // Il browser permette l'audio solo dopo un tocco o un tasto.
   function sveglia() {
-    try { ctx = ctx || new (globale.AudioContext || globale.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) { ctx = null; }
+    try { if (!ctx) { ctx = new (globale.AudioContext || globale.webkitAudioContext)(); uscita = ctx.createGain(); uscita.gain.value = VOLUMI[volume]; uscita.connect(ctx.destination); } if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) { ctx = null; }
   }
   function nota(da, a, dur, forma, vol, ritardo) {
     const t = ctx.currentTime + (ritardo || 0), o = ctx.createOscillator(), g = ctx.createGain();
     o.type = forma; o.frequency.setValueAtTime(da, t); o.frequency.exponentialRampToValueAtTime(a, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur);
+    o.connect(g).connect(uscita); o.start(t); o.stop(t + dur);
   }
   function fruscio(dur, freq, vol, finale, ritardo) {
     const n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     s.buffer = b; const t = ctx.currentTime + (ritardo || 0);
-    f.type = 'bandpass'; f.Q.value = finale ? 2.5 : 1; f.frequency.setValueAtTime(freq, t); if (finale) f.frequency.exponentialRampToValueAtTime(finale, t + dur); g.gain.value = vol; s.connect(f).connect(g).connect(ctx.destination); s.start(t);
+    f.type = 'bandpass'; f.Q.value = finale ? 2.5 : 1; f.frequency.setValueAtTime(freq, t); if (finale) f.frequency.exponentialRampToValueAtTime(finale, t + dur); g.gain.value = vol; s.connect(f).connect(g).connect(uscita); s.start(t);
   }
   const ALTEZZA = { XL: 150, L: 210, M: 300, S: 430, XS: 640 };
   const EFFETTI = {
@@ -58,12 +62,16 @@
   // Suoni uguali nello stesso istante si sommerebbero fino a gracchiare: ne basta uno.
   let istante = -1; const suonati = new Set();
   function suona(e) {
-    if (muto || !ctx || !EFFETTI[e.tipo]) return;
+    if (!volume || !ctx || !EFFETTI[e.tipo]) return;
     if (ctx.currentTime !== istante) { istante = ctx.currentTime; suonati.clear(); }
     const chiave = e.tipo + (e.t || ''); if (suonati.has(chiave)) return;
     suonati.add(chiave);
     try { EFFETTI[e.tipo](e); } catch (x) { /* senza audio si gioca lo stesso */ }
   }
-  function cambiaMuto() { muto = !muto; try { localStorage.setItem('peng.muto', muto ? '1' : '0'); } catch (e) { /* idem */ } return muto; }
-  globale.Suoni = { sveglia, suona, cambiaMuto, eMuto: () => muto };
+  function imposta(n) {
+    volume = n; if (n) ultimo = n;
+    if (uscita) uscita.gain.value = VOLUMI[n];
+    try { localStorage.setItem('peng.volume', n); } catch (e) { /* idem */ }
+  }
+  globale.Suoni = { sveglia, suona, imposta, cambiaMuto: () => imposta(volume ? 0 : ultimo), volume: () => volume, eMuto: () => !volume };
 })(window);

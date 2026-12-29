@@ -11,7 +11,7 @@ Non serve installare nulla: basta aprire `index.html`.
 | Muoversi | `←` `→` oppure `A` `D` | Metà sinistra dello schermo: appoggia il pollice e spostalo. Poco, il gatto cammina; tanto, corre |
 | Graffiare | `Spazio`, `↑` o `W` | Pulsante grande a destra; tenerlo premuto non ripete |
 | Usare la Difesa | `↓`, `X` o `S` | Pulsante piccolo a destra: c'è solo se hai l'oggetto, l'anello mostra la ricarica |
-| Pausa / menu di prova | `P` / `T` | Pulsanti |
+| Pausa / menu di prova | `P` / `T` | Pulsante in alto a destra; il menu di prova è nella pausa |
 
 La levetta nasce dove si appoggia il pollice; distanze in `LEVA`, dentro `js/principale.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/logica.js`.
 Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova.
@@ -54,13 +54,29 @@ Per aggiungerne uno basta una riga in `LIVELLI`, dentro `js/logica.js`; un ambie
 - `js/logica.js`: regole, livelli e valori da bilanciare (velocità, rimbalzi, durate, probabilità). Non dipende dalla pagina.
 - `js/disegno.js`: grafica su canvas.
 - `js/principale.js`: comandi, ciclo di gioco, pannelli.
-- `js/suoni.js`: effetti sonori sintetizzati.
+- `js/suoni.js`: effetti sonori sintetizzati e volume.
+- `js/app.js`, `sw.js`, `manifest.webmanifest`: installazione come app, funzionamento senza rete, aggiornamenti.
+- `caratteri/`: Lilita One e Nunito Sans, licenza SIL Open Font.
+- `icone/`: disegnate con la grafica del gioco da `strumenti/icone.js`.
 - `test/logica.test.js`: prove delle regole.
 - `test/pagina.test.js`: prove della pagina vera (tastiera, tocco, pannelli, disegno di ogni livello).
 - `test/banco.test.js`: prove del banco di bilanciamento.
+- `test/app.test.js`: prove dell'app installata (senza rete, aggiornamento).
 - `strumenti/banco.js` e `strumenti/giocatore.js`: banco di bilanciamento, vedi sotto. Il gioco non li usa.
 
 Le prove si eseguono con `node --test` dalla cartella del progetto. Quelle della pagina usano Playwright con Chromium e, se non c'è, vengono saltate.
+
+## Telefono e app
+
+Col tocco il campo copre lo schermo e i comandi stanno sopra il disegno; misure in `inquadra`, dentro `js/principale.js`. Con la tastiera restano la barra in alto e la cornice.
+
+Su un sito HTTPS il gioco si installa come app: si apre a schermo intero in orizzontale e funziona senza rete. I file si salvano tutti insieme, quindi prima di pubblicare va aggiornata la versione, altrimenti i telefoni tengono la copia vecchia:
+
+```
+node strumenti/versione.js
+```
+
+Una versione nuova si carica da sola nel menu principale; se c'è una partita in corso, all'apertura dopo.
 
 ## Misurare il bilanciamento
 

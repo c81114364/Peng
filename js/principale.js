@@ -7,25 +7,42 @@
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let st = L.nuovaPartita();
-  let vista = 'titolo';        // titolo | gioco | pausa | scelta | finita | vittoria | prova
+  let vista = 'titolo';        // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni
+  let tornaA = 'titolo';       // da dove si sono aperte le impostazioni: titolo o pausa
   let touch = matchMedia('(pointer: coarse)').matches;
-  let ruotato = false, scala = 1, apertoA = 0, orologio = 0, daCadere = [];
+  let ruotato = false, scala = 1, quadro = null, apertoA = 0, orologio = 0, daCadere = [];
   const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito'].includes(st.fase);
 
   /* ---------- misure ---------- */
+  /* Col tocco il campo prende tutta l'altezza e i comandi stanno sopra il disegno. Il pavimento sotto il gatto si può
+     tagliare un po' (ALTO_MINIMO), e a destra resta una striscia per il pollice. Sui tablet la striscia va sotto. */
+  const ALTO_MINIMO = 430, POLLICE = { minimo: 60, comodo: 84, sotto: 140 }, SOPRA = 48, PIXEL_MASSIMI = 2.6e6;
+  function inquadra(w, h) {
+    const lato = Math.min((w - POLLICE.minimo) / L.CAMPO.w, h / ALTO_MINIMO), sotto = Math.min(w / L.CAMPO.w, (h - POLLICE.sotto) / L.CAMPO.h);
+    const s = Math.max(lato, sotto), libero = w - L.CAMPO.w * s, destra = Math.max(libero / 2, Math.min(libero, POLLICE.comodo));
+    return { s, x: libero - destra, y: Math.max(0, Math.min(h - L.CAMPO.h * s, SOPRA)), destra, sotto: sotto > lato };
+  }
   function misura() {
     const vw = innerWidth, vh = innerHeight;
     ruotato = touch && vh > vw;
     const w = ruotato ? vh : vw, h = ruotato ? vw : vh, largo = w / h > (touch ? 1.6 : 1.85), stretto = !largo && w < 760;
     app.style.width = w + 'px'; app.style.height = h + 'px'; app.style.setProperty('--giro', vw + 'px');
-    for (const [k, v] of Object.entries({ ruotato, touch, largo, stretto, alto: !largo && w < h })) app.classList.toggle(k, v);
-    const spazioW = largo ? w - 2 * 96 - 36 - 8 : w - 32 - 12;
-    const spazioH = largo ? h - 12 - 8 : h - (stretto ? 128 : 70) - (touch ? (stretto ? 0 : 104) : 40) - 40; // sotto il campo: i pulsanti col tocco, la legenda con la tastiera
-    const fw = Math.max(240, Math.floor(Math.min(spazioW, spazioH * L.CAMPO.w / L.CAMPO.h))), dpr = Math.min(devicePixelRatio || 1, 3);
-    campo.style.width = fw + 'px'; campo.style.height = fw * L.CAMPO.h / L.CAMPO.w + 'px';
-    campo.width = Math.round(fw * dpr); campo.height = Math.round(fw * L.CAMPO.h / L.CAMPO.w * dpr);
-    scala = campo.width / L.CAMPO.w;
-    if (vista === 'titolo') {
+    for (const [k, v] of Object.entries({ ruotato, touch, largo, stretto, alto: !largo && w < h, basso: h < 390 })) app.classList.toggle(k, v);
+    const dpr = Math.min(devicePixelRatio || 1, 3), q = touch && inquadra(w, h);
+    if (q) {
+      const d = Math.min(dpr, Math.sqrt(PIXEL_MASSIMI / (w * h)));
+      campo.style.width = w + 'px'; campo.style.height = h + 'px'; campo.width = Math.round(w * d); campo.height = Math.round(h * d);
+      scala = q.s * d; quadro = { x: Math.round(q.x * d), y: Math.round(q.y * d), w: campo.width, h: campo.height };
+      app.style.setProperty('--sinistra', q.x + 'px'); app.style.setProperty('--destra', q.destra + 'px');
+    } else {
+      const spazioW = largo ? w - 2 * 96 - 36 - 8 : w - 32 - 12, spazioH = largo ? h - 12 - 8 : h - (stretto ? 128 : 70) - 40 - 40; // sotto il campo c'è la legenda dei tasti
+      const fw = Math.max(240, Math.floor(Math.min(spazioW, spazioH * L.CAMPO.w / L.CAMPO.h)));
+      campo.style.width = fw + 'px'; campo.style.height = fw * L.CAMPO.h / L.CAMPO.w + 'px';
+      campo.width = Math.round(fw * dpr); campo.height = Math.round(fw * L.CAMPO.h / L.CAMPO.w * dpr);
+      scala = campo.width / L.CAMPO.w; quadro = null;
+    }
+    app.classList.toggle('fianchi', !!q && q.x >= 56); app.classList.toggle('sotto', !!q && q.sotto);
+    if (app.dataset.vista === 'titolo') {
       const m = $('manifesto'); m.width = Math.round(w * dpr); m.height = Math.round(h * dpr);
       D.manifesto(m.getContext('2d'), w, h, dpr);
     }
@@ -59,9 +76,10 @@
     }
     // Un tasto ancora premuto dal gioco non deve confermare un pannello.
     if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
+    if (vista === 'impostazioni' && e.code === 'Escape') { e.preventDefault(); AZIONI.indietro(); return; }
     if (['pausa', 'prova'].includes(vista) && (e.code === 'KeyP' || e.code === 'Escape' || (vista === 'prova' && e.code === 'KeyT'))) { e.preventDefault(); chiudi(); return; }
     if (vista === 'titolo' && (e.code === 'Space' || e.code === 'Enter') && !$('titolo').contains(document.activeElement)) { e.preventDefault(); $('bGioca').click(); return; }
-    const bottoni = [...(vista === 'titolo' ? $('titolo') : pannello).querySelectorAll('button:not(:disabled)')];
+    const bottoni = [...(vista === 'titolo' ? $('titolo') : pannello).querySelectorAll('button:not(:disabled)')].filter((b) => b.offsetParent);
     if (vista === 'scelta' && /^Digit[1-3]$/.test(e.code)) { pannello.querySelectorAll('.scelte button')[e.code[5] - 1].click(); return; }
     const verso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
     if (verso && bottoni.length) { e.preventDefault(); const i = bottoni.indexOf(document.activeElement); bottoni[i < 0 ? 0 : (i + verso + bottoni.length) % bottoni.length].focus(); }
@@ -181,7 +199,7 @@
       const barra = el.querySelector('i');
       if (!barra) continue;
       const quanto = !o ? 0 : k === 'tempo' ? primo.resto / primo.pieno : 1 - st.gatto.ricarica / st.gatto.ricaricaPiena;
-      barra.style.transform = `scaleX(${quanto})`; if (k === 'difesa') $('bDifesa').style.setProperty('--carica', quanto);
+      barra.style.transform = `scaleX(${quanto})`; el.style.setProperty('--carica', quanto); if (k === 'difesa') $('bDifesa').style.setProperty('--carica', quanto);
     }
   }
 
@@ -189,9 +207,13 @@
   const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const dati = () => `<div class="dati"><div><b>${st.livello + 1}</b>livello</div><div><b>${durata(st.tempoTotale)}</b>tempo di gioco</div><div><b>${st.lanci ? Math.round(100 * Math.min(1, st.colpi / st.lanci)) : 0}%</b>graffi a segno</div></div>`;
   const PANNELLI = {
-    pausa: () => '<h2>Pausa</h2><p>I gomitoli aspettano.</p><div class="fila"><button class="forte" data-f="chiudi">Riprendi</button><button data-f="nuova">Ricomincia da capo</button></div>',
-    finita: () => `<h2>Fine partita</h2>${dati()}<button class="forte" data-f="nuova">Ricomincia</button>`,
-    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p>${dati()}<button class="forte" data-f="nuova">Gioca ancora</button>`,
+    pausa: () => `<h2>Pausa</h2><p>Livello ${st.livello + 1}, ${L.STANZE[L.LIVELLI[st.livello].stanza].nome.toLowerCase()}. I gomitoli aspettano.</p><button class="forte" data-f="chiudi">Riprendi</button>
+      <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}<button data-f="prova">Menu di prova</button></div>
+      <div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
+    impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>
+      <button class="forte" data-f="indietro">Indietro</button>`,
+    finita: () => `<h2>Fine partita</h2>${dati()}<div class="fila"><button class="forte" data-f="nuova">Ricomincia</button><button data-f="menu">Menu principale</button></div>`,
+    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p>${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
     scelta: () => `<h2>Livello ${st.livello + 1} superato</h2><p>${L.alMassimo(st) ? 'Hai già tutti i miglioramenti.' : 'Scegli un miglioramento: resta fino a fine partita.'}<br>${st.caselle.difesa ? `Porti con te: ${L.OGGETTI[st.caselle.difesa].nome}. Gli altri oggetti si perdono.` : 'Gli oggetti si perdono, tranne la Difesa.'}</p>${L.alMassimo(st) ? '<button class="forte" data-f="scegli">Avanti</button>' : scelte()}`,
     prova: () => `<h2>Menu di prova</h2><div class="prova">
       <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(L.OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}" aria-pressed="${daCadere.includes(k)}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
@@ -202,9 +224,10 @@
   const scelte = () => `<div class="scelte">${Object.entries(L.STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${st.gradi[k] >= L.GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`;
   const gradi = (k) => `<div class="gradi">${Array.from({ length: L.GRADO_MAX }, (_, i) => `<i class="${i < st.gradi[k] ? 'si' : ''}"></i>`).join('')}</div>`;
   function riempi() { pannello.innerHTML = PANNELLI[vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i)); }
-  function cambiaVista(v) { vista = v; app.dataset.vista = v; $('tasti').inert = $('azioni').inert = v !== 'gioco'; lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
-  function apri(v) {
-    if ((v === 'pausa' || v === 'prova') && (vista !== 'gioco' || !inGioco())) return;
+  function cambiaVista(v) { vista = v; if (v !== 'impostazioni') app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('tasti').inert = $('azioni').inert = v !== 'gioco'; lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
+  // Pausa e menu di prova si aprono solo giocando.
+  function apri(v) { if ((v === 'pausa' || v === 'prova') && (vista !== 'gioco' || !inGioco())) return; mostra(v); }
+  function mostra(v) {
     cambiaVista(v); riempi(); velo.hidden = false; apertoA = performance.now();
     pannello.setAttribute('aria-label', pannello.querySelector('h2').textContent); pannello.scrollTop = 0;
     const b = pannello.querySelector('.forte'); if (b) b.focus({ preventScroll: true });
@@ -214,10 +237,22 @@
     daCadere.forEach((o, i) => L.lasciaOggetto(st, o, st.gatto.x + (i % 2 ? -1 : 1) * (60 + 45 * i) * (st.gatto.x > 400 ? -1 : 1), 30 - i * 26)); daCadere = [];
   }
   function cadeDaProva(tipo) { L.lasciaOggetto(st, tipo, st.gatto.x + (st.gatto.x > 400 ? -70 : 70), 30); }
+  // Dalla pausa la partita resta lì e si può riprendere; da finita se ne prepara una nuova.
+  function alMenu() {
+    if (st.fase === 'finita' || st.fase === 'vittoria') { st = L.nuovaPartita(); fili = []; scritte = []; }
+    velo.hidden = true; cambiaVista('titolo'); mostraTitolo(); misura(); aggiornaStato(); $('bGioca').focus({ preventScroll: true });
+  }
+  const avviata = () => st.livello > 0 || st.tempoTotale > 0 || st.vite !== L.VITE_INIZIALI || st.fase === 'scelta';
+  function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + (st.livello + (st.fase === 'scelta' ? 2 : 1)) : 'Gioca'; $('bNuova').hidden = !avviata(); }
   function nuova() { const inv = st.invulnerabile; st = L.nuovaPartita(); st.invulnerabile = inv; fili = []; scritte = []; chiudi(); }
 
   const AZIONI = {
-    chiudi, nuova,
+    chiudi, nuova, menu: alMenu,
+    impostazioni: () => { tornaA = vista; mostra('impostazioni'); },
+    indietro: () => { if (tornaA === 'pausa') { mostra('pausa'); return; } velo.hidden = true; cambiaVista('titolo'); $('bImpostazioni').focus({ preventScroll: true }); },
+    volume: (v) => { S.imposta(+v); S.suona({ tipo: 'raccolto', oggetto: 'vita' }); mostraAudio(); riempi(); pannello.querySelector(`[data-f="volume"][data-v="${v}"]`).focus(); },
+    schermo: () => schermoIntero(),
+    prova: () => mostra('prova'),
     scegli: (v) => { if (L.scegli(st, v)) chiudi(); },
     cade: (v, b) => { daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
     livello: (v) => { if (st.vite <= 0) st.vite = L.VITE_INIZIALI; L.caricaLivello(st, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
@@ -234,14 +269,22 @@
   $('bProva').onclick = () => apri('prova');
   $('bAudio').onclick = (e) => { S.cambiaMuto(); mostraAudio(); e.currentTarget.blur(); };
   function mostraAudio() { const m = S.eMuto(); $('bAudio').classList.toggle('muto', m); $('bAudio').setAttribute('aria-label', m ? 'Attiva l’audio' : 'Disattiva l’audio'); }
-  $('bSchermo').onclick = async (e) => {
-    e.currentTarget.blur();
+  // Installato come app è già a schermo intero; su iPhone il browser non lo permette. In quei casi il pulsante non serve.
+  const installata = matchMedia('(display-mode: fullscreen)'), schermoPossibile = () => !!document.fullscreenEnabled && (!installata.matches || !!document.fullscreenElement);
+  const nomeSchermo = () => (document.fullscreenElement ? 'Esci da schermo intero' : 'Schermo intero');
+  async function schermoIntero() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (touch) await screen.orientation.lock('landscape'); }
     } catch (x) { /* non permesso qui: la scena è comunque orizzontale */ }
-  };
+  }
+  function mostraSchermo() { for (const b of [$('bSchermo'), $('bSchermoTitolo')]) { b.hidden = !schermoPossibile(); b.setAttribute('aria-label', nomeSchermo()); } $('bSchermoTitolo').textContent = nomeSchermo(); if (vista === 'pausa') riempi(); }
+  document.addEventListener('fullscreenchange', mostraSchermo);
+  $('bSchermo').onclick = (e) => { e.currentTarget.blur(); schermoIntero(); };
+  $('bSchermoTitolo').onclick = schermoIntero;
+  $('bImpostazioni').onclick = () => { S.sveglia(); AZIONI.impostazioni(); };
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
+  $('bNuova').onclick = () => { S.sveglia(); nuova(); misura(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) apri('pausa'); });
   addEventListener('blur', () => { premuti.clear(); apri('pausa'); }); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
 
@@ -263,7 +306,7 @@
       muoviEffetti(dt);
       if (['scelta', 'finita', 'vittoria'].includes(st.fase)) apri(st.fase);
     }
-    if (vista !== 'titolo') { D.scena(c, st, scala, orologio, disegnaEffetti); aggiornaStato(); }
+    if (vista !== 'titolo') { D.scena(c, st, scala, orologio, disegnaEffetti, quadro); aggiornaStato(); }
   }
 
   function avvia(salvato) {
@@ -277,9 +320,8 @@
       for (const k in st.gradi) st.gradi[k] = Math.min(L.GRADO_MAX, st.gradi[k]);
       Object.assign(st, salvato.conti);
       if (salvato.scelta) { st.gomitoli = []; st.fase = 'scelta'; } // livello già finito: si riparte dalla scelta
-      if (salvato.livello || salvato.scelta || salvato.vite !== L.VITE_INIZIALI) $('bGioca').textContent = 'Continua dal livello ' + (salvato.livello + (salvato.scelta ? 2 : 1));
     }
-    $('tasti').inert = $('azioni').inert = true; mostraAudio(); misura(); aggiornaStato(); requestAnimationFrame(giro);
+    $('tasti').inert = $('azioni').inert = true; mostraTitolo(); mostraAudio(); mostraSchermo(); misura(); aggiornaStato(); requestAnimationFrame(giro);
     if (document.fonts) document.fonts.ready.then(misura);
   }
   addEventListener('resize', misura);
@@ -289,5 +331,5 @@
     conti: { tempoTotale: st.tempoTotale, lanci: st.lanci, colpi: st.colpi },
   } : {}));
   if (caldo && caldo.ready) caldo.ready(avvia); else avvia(caldo && caldo.data);
-  window.Peng = { get stato() { return st; }, get vista() { return vista; } }; // per le prove automatiche
+  window.Peng = { get stato() { return st; }, get vista() { return vista; }, get avviata() { return avviata(); }, get quadro() { return quadro && { ...quadro, scala }; } }; // per app.js e per le prove automatiche
 })();
