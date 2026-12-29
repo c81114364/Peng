@@ -887,13 +887,26 @@
     return true;
   }
 
-  // PROVA: campo in verticale, stretto e alto, solo per il livello 2. Rimbalzi e graffi crescono con l'altezza. Rimette tutto com'era con false.
-  const IN_PIEDI = { campo: { w: 460, h: 700, pavimento: 662 }, rimbalzo: 1.5, graffio: 1.4, gomitoli: [['L', 90, 170, 1], ['M', 370, 230, -1]] };
-  const COLCATO = { campo: { ...CAMPO }, graffio: GRAFFIO.v, gomitoli: LIVELLI[1].gomitoli, rimbalzi: TAGLIE.map((t) => GOMITOLI[t].rimbalzo) };
-  function orienta(inPiedi) {
-    Object.assign(CAMPO, inPiedi ? IN_PIEDI.campo : COLCATO.campo);
+  // PROVA: campo in verticale, stretto e alto, con alcuni livelli ridisposti. Rimbalzi e graffi crescono con l'altezza.
+  // Il pavimento è a 600 dal soffitto: il punto più alto a cui arriva un gomitolo rimbalzando da terra è 585, la metà
+  // di un XL colpito in cima al rimbalzo. I letti non contano: portano i gomitoli grandi fin quasi al soffitto, non oltre.
+  const IN_PIEDI = {
+    campo: { w: 460, h: 638, pavimento: 600 }, rimbalzo: 1.5, graffio: 1.4,
+    // numero = quello del livello in orizzontale da cui viene; quale = ambientazione
+    livelli: [
+      { numero: 2, stanza: 0, quale: 1, gomitoli: [['L', 90, 130, 1], ['M', 370, 190, -1]], piattaforme: [] },
+      { numero: 7, stanza: 3, quale: 0, gomitoli: [['XL', 230, 230, 1]], piattaforme: riquadro('cassa', 134, 150, 8, 7) },
+      { numero: 9, stanza: 4, quale: 0, gomitoli: [['M', 92, 190, 1], ['L', 230, 90, 1], ['M', 368, 190, -1]], piattaforme: [...cesta(20, 160, 90), fioriera(170, 350), ...cesta(296, 160, -90)] },
+      { numero: 17, stanza: 8, quale: 0, gomitoli: [['L', 98, 310, 1], ['L', 362, 310, -1]], piattaforme: [...riquadro('quadro', 14, 250, 7, 5), ...riquadro('quadro', 278, 250, 7, 5)], letti: [[135, 190]] },
+      { numero: 21, stanza: 10, quale: 0, vento: 45, gomitoli: [['XL', 370, 90, -1], ['M', 70, 100, 1]], piattaforme: [...cavo(80, 200, 100, 'cscs'), ...cavo(30, 295, 100, 'scccs'), ...cavo(80, 390, 100, 'cscc')] },
+    ],
+  };
+  const COLCATO = { campo: { ...CAMPO }, graffio: GRAFFIO.v, livelli: [...LIVELLI], rimbalzi: TAGLIE.map((t) => GOMITOLI[t].rimbalzo) };
+  function orienta(inPiedi) { // con false torna tutto com'era
+    Object.assign(CAMPO, (inPiedi ? IN_PIEDI : COLCATO).campo);
+    LIVELLI.splice(0, LIVELLI.length, ...(inPiedi ? IN_PIEDI : COLCATO).livelli);
     TAGLIE.forEach((t, i) => { const g = GOMITOLI[t]; g.rimbalzo = COLCATO.rimbalzi[i] * (inPiedi ? IN_PIEDI.rimbalzo : 1); g.vr = Math.sqrt(2 * GRAVITA * g.rimbalzo); });
-    GRAFFIO.v = COLCATO.graffio * (inPiedi ? IN_PIEDI.graffio : 1); LIVELLI[1].gomitoli = inPiedi ? IN_PIEDI.gomitoli : COLCATO.gomitoli;
+    GRAFFIO.v = COLCATO.graffio * (inPiedi ? IN_PIEDI.graffio : 1);
   }
 
   const Logica = {

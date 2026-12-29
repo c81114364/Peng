@@ -460,8 +460,19 @@ test('tetto: da fermo c’è tempo, le casette si rompono e le scatole no, e nel
 });
 
 test('prova in verticale: il campo cambia, si gioca e poi torna tutto com’era', () => {
-  const foto = () => JSON.stringify([L.CAMPO, L.GOMITOLI, L.LIVELLI[1]]), prima = foto();
-  try { L.orienta(true); const st = inGioco(1); st.invulnerabile = true; st.vuoti = -1e9; assert.ok(L.CAMPO.h > L.CAMPO.w); let cima = 1e9; avanza(st, 6); for (let i = 0; i < 1200; i++) { L.passo(st, FERMO, L.PASSO); for (const g of st.gomitoli) { assert.ok(g.x >= g.r && g.x <= L.CAMPO.w - g.r && g.y <= L.CAMPO.pavimento); if (g.t === 'L') cima = Math.min(cima, g.y); } } assert.ok(Math.abs(L.CAMPO.pavimento - 36 - cima - 375) < 4, `${cima}`); } finally { L.orienta(false); }
+  const foto = () => JSON.stringify([L.CAMPO, L.GOMITOLI, L.LIVELLI, L.GRAFFIO]), prima = foto();
+  try {
+    L.orienta(true); assert.ok(L.CAMPO.h > L.CAMPO.w);
+    // Soffitto: nemmeno un XL diviso nel punto più alto del rimbalzo ci arriva, e un gomitolo sul letto si ferma prima.
+    const { r, rimbalzo } = L.GOMITOLI.XL, cima = rimbalzo + r + 225 ** 2 / 1040 + L.GOMITOLI.L.r; assert.ok(cima < L.CAMPO.pavimento - 5 && cima > L.CAMPO.pavimento - 30, `${cima}`);
+    for (let n = 0; n < L.LIVELLI.length; n++) {
+      const st = inGioco(n); st.invulnerabile = true; st.vuoti = -1e9;
+      for (const p of st.piattaforme) assert.ok(p.x >= 0 && p.x + p.w <= L.CAMPO.w, `livello ${n}`);
+      for (let i = 0; i < 2400; i++) { L.passo(st, i % 90 ? FERMO : { ...FERMO, dir: 0, fuoco: true }, L.PASSO); for (const g of st.gomitoli) assert.ok(g.x >= g.r - 1 && g.x <= L.CAMPO.w - g.r + 1 && g.y >= g.r - 1 && g.y <= L.CAMPO.pavimento, `livello ${n}`); }
+    }
+    const st = inGioco(L.LIVELLI.findIndex((l) => l.letti)), l = st.letti[0]; st.invulnerabile = true; st.piattaforme = []; let alto = 1e9;
+    st.gomitoli = [Object.assign(L.gomitolo('XL', l.x + l.w / 2, 300, 1), { vx: 0 })]; for (let i = 0; i < 720; i++) { L.passo(st, FERMO, L.PASSO); alto = Math.min(alto, st.gomitoli[0].y - r); } assert.ok(alto > 3 && alto < 12, `${alto}`);
+  } finally { L.orienta(false); }
   assert.equal(foto(), prima);
 });
 

@@ -13,7 +13,8 @@
   let vista = 'titolo';        // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni
   let tornaA = 'titolo';       // da dove si sono aperte le impostazioni: titolo o pausa
   let touch = matchMedia('(pointer: coarse)').matches;
-  let inPiedi = false, orizzontale = null; // PROVA: livello 2 in verticale; orizzontale = la partita vera, messa da parte
+  let inPiedi = false, orizzontale = null; // PROVA: alcuni livelli in verticale; orizzontale = la partita vera, messa da parte
+  const numero = (n = st.livello) => L.LIVELLI[n].numero || n + 1;
   let leva = null, riposo = { x: 0, y: 0 };
   let ruotato = false, scala = 1, quadro = null, apertoA = 0, orologio = 0, daCadere = [];
   const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito'].includes(st.fase);
@@ -26,7 +27,7 @@
   let dita = 1; try { const v = localStorage.getItem('peng.dita'); if (v !== null && BARRA.parte[v] !== undefined) dita = +v; } catch (e) { /* senza memoria resta Medio */ }
   function inquadra(w, h) {
     if (inPiedi && h > w) { // la barra ha due righe: sopra livello, vite e pausa, sotto i comandi
-      const tasto = Math.min(84, 0.19 * w), minima = Math.max(tasto + 112, Math.min(210, 0.22 * h)), alto = L.CAMPO.pavimento + 10, s = Math.min(w / L.CAMPO.w, (h - minima) / alto), resto = h - minima - alto * s;
+      const tasto = Math.min(84, 0.19 * w), minima = Math.max(tasto + 112, Math.min(210, 0.22 * h)), corto = L.CAMPO.pavimento + 10, s = Math.min(w / L.CAMPO.w, (h - minima) / corto), alto = Math.min(L.CAMPO.h, (h - minima) / s), resto = h - minima - alto * s; // se c'è posto si vede tutto il pavimento
       const barra = minima + Math.min(resto, 90); return { s, x: (w - L.CAMPO.w * s) / 2, y: h - barra - alto * s, barra, tasto, alza: barra - 62 - tasto - 10 };
     }
     const barra = Math.min(BARRA.massima, Math.max(BARRA.minima, BARRA.parte[dita] * h)), s = Math.min(w / L.CAMPO.w, (h - barra) / ALTO_MINIMO);
@@ -206,7 +207,7 @@
   function seCambia(chiave, valore, f) { if (mostrato[chiave] !== valore) { mostrato[chiave] = valore; f(valore); } }
   function icona(tela, tipo) { const k = tela.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, tela.width, tela.height); if (!tipo) return; k.translate(tela.width / 2, tela.height / 2); D.gettone(k, tipo, tela.width * 0.98); }
   function aggiornaStato() {
-    seCambia('livello', st.livello, (n) => { const s = L.LIVELLI[n].stanza; app.dataset.stanza = s; $('nomeLivello').textContent = 'Livello ' + (n + 1); $('nomeStanza').textContent = L.STANZE[s].nome; });
+    seCambia('livello', st.livello, (n) => { const s = L.LIVELLI[n].stanza; app.dataset.stanza = s; $('nomeLivello').textContent = 'Livello ' + numero(n); $('nomeStanza').textContent = L.STANZE[s].nome; });
     seCambia('vite', st.vite, (n) => { $('vite').innerHTML = n > 4 ? MUSO + '× ' + n : MUSO.repeat(n); $('vite').setAttribute('aria-label', n === 1 ? '1 vita' : n + ' vite'); });
     for (const el of document.querySelectorAll('.casella')) {
       const k = el.dataset.c, primo = st.tempi[0], o = k === 'tempo' ? (primo ? primo.tipo : null) : st.caselle[k]; // di focus ed erba si vede il primo preso
@@ -227,20 +228,19 @@
 
   /* ---------- pannelli ---------- */
   const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-  const dati = () => `<div class="dati"><div><b>${st.livello + 1}</b>livello</div><div><b>${durata(st.tempoTotale)}</b>tempo di gioco</div><div><b>${st.lanci ? Math.round(100 * Math.min(1, st.colpi / st.lanci)) : 0}%</b>graffi a segno</div></div>`;
+  const dati = () => `<div class="dati"><div><b>${numero()}</b>livello</div><div><b>${durata(st.tempoTotale)}</b>tempo di gioco</div><div><b>${st.lanci ? Math.round(100 * Math.min(1, st.colpi / st.lanci)) : 0}%</b>graffi a segno</div></div>`;
   const PANNELLI = {
-    verticale: () => `<h2>Superato in verticale</h2><p>Che te ne pare?</p>${dati()}<div class="fila"><button class="forte" data-f="nuova">Rigioca</button><button data-f="menu">Menu principale</button></div>`,
-    pausa: () => `<h2>Pausa</h2><p>Livello ${st.livello + 1}, ${L.STANZE[L.LIVELLI[st.livello].stanza].nome.toLowerCase()}. I gomitoli aspettano.</p><button class="forte" data-f="chiudi">Riprendi</button>
+    pausa: () => `<h2>Pausa</h2><p>Livello ${numero()}, ${L.STANZE[L.LIVELLI[st.livello].stanza].nome.toLowerCase()}. I gomitoli aspettano.</p><button class="forte" data-f="chiudi">Riprendi</button>
       <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}${PUBBLICA ? '' : '<button data-f="prova">Menu di prova</button>'}</div>
       <div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
-    impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>${touch ? `<div class="voce"><span id="voceDita">Spazio per le dita</span><div class="fila" role="group" aria-labelledby="voceDita">${['Poco', 'Medio', 'Tanto'].map((n, i) => `<button data-f="dita" data-v="${i}" aria-pressed="${dita === i}">${n}</button>`).join('')}</div></div>` : ''}
+    impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>${touch && !inPiedi ? `<div class="voce"><span id="voceDita">Spazio per le dita</span><div class="fila" role="group" aria-labelledby="voceDita">${['Poco', 'Medio', 'Tanto'].map((n, i) => `<button data-f="dita" data-v="${i}" aria-pressed="${dita === i}">${n}</button>`).join('')}</div></div>` : ''}
       <button class="forte" data-f="indietro">Indietro</button>`,
     finita: () => `<h2>Fine partita</h2>${dati()}<div class="fila"><button class="forte" data-f="nuova">Ricomincia</button><button data-f="menu">Menu principale</button></div>`,
-    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p>${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
-    scelta: () => `<h2>Livello ${st.livello + 1} superato</h2><p>${L.alMassimo(st) ? 'Hai già tutti i miglioramenti.' : 'Scegli un miglioramento: resta fino a fine partita.'}<br>${st.caselle.difesa ? `Porti con te: ${L.OGGETTI[st.caselle.difesa].nome}. Gli altri oggetti si perdono.` : 'Gli oggetti si perdono, tranne la Difesa.'}</p>${L.alMassimo(st) ? '<button class="forte" data-f="scegli">Avanti</button>' : scelte()}`,
+    vittoria: () => `<h2>${inPiedi ? 'Prova finita!' : 'Casa in ordine!'}</h2><p>${inPiedi ? 'Per ora i livelli in verticale sono questi.' : 'Gomitoli finiti. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.'}</p>${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
+    scelta: () => `<h2>Livello ${numero()} superato</h2><p>${L.alMassimo(st) ? 'Hai già tutti i miglioramenti.' : 'Scegli un miglioramento: resta fino a fine partita.'}<br>${st.caselle.difesa ? `Porti con te: ${L.OGGETTI[st.caselle.difesa].nome}. Gli altri oggetti si perdono.` : 'Gli oggetti si perdono, tranne la Difesa.'}</p>${L.alMassimo(st) ? '<button class="forte" data-f="scegli">Avanti</button>' : scelte()}`,
     prova: () => `<h2>Menu di prova</h2><div class="prova">
       <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(L.OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}" aria-pressed="${daCadere.includes(k)}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
-      <div><h3>Vai al livello</h3><div class="fila">${L.STANZE.map((s, n) => `<div class="gruppo"><span>${s.nome}</span>${L.LIVELLI.map((l, i) => (l.stanza === n ? `<button class="testo" data-f="livello" data-v="${i}" aria-label="Livello ${i + 1}, ${s.nome}" aria-pressed="${i === st.livello}">${i + 1}</button>` : '')).join('')}</div>`).join('')}</div></div>
+      <div><h3>Vai al livello</h3><div class="fila">${L.STANZE.map((s, n) => (!L.LIVELLI.some((l) => l.stanza === n) ? '' : `<div class="gruppo"><span>${s.nome}</span>${L.LIVELLI.map((l, i) => (l.stanza === n ? `<button class="testo" data-f="livello" data-v="${i}" aria-label="Livello ${numero(i)}, ${s.nome}" aria-pressed="${i === st.livello}">${numero(i)}</button>` : '')).join('')}</div>`)).join('')}</div></div>
       <div><h3>Altro</h3><div class="fila"><button class="testo" data-f="xl">Aggiungi un gomitolo XL</button><button class="testo" data-f="invulnerabile" aria-pressed="${st.invulnerabile}">Gatto invulnerabile</button>${Object.entries(L.STATISTICHE).map(([k, s]) => `<button class="testo" data-f="grado" data-v="${k}">${s.nome} ${st.gradi[k]}/${L.GRADO_MAX}</button>`).join('')}</div></div>
       </div><button class="forte" data-f="chiudi">Torna al gioco</button>`,
   };
@@ -257,9 +257,10 @@
   }
   function chiudi() {
     velo.hidden = true; cambiaVista('gioco'); if (document.activeElement) document.activeElement.blur();
-    daCadere.forEach((o, i) => L.lasciaOggetto(st, o, st.gatto.x + (i % 2 ? -1 : 1) * (60 + 45 * i) * (st.gatto.x > 400 ? -1 : 1), 30 - i * 26)); daCadere = [];
+    daCadere.forEach((o, i) => L.lasciaOggetto(st, o, st.gatto.x + (i % 2 ? -1 : 1) * (60 + 45 * i) * (aDestra() ? -1 : 1), 30 - i * 26)); daCadere = [];
   }
-  function cadeDaProva(tipo) { L.lasciaOggetto(st, tipo, st.gatto.x + (st.gatto.x > 400 ? -70 : 70), 30); }
+  function cadeDaProva(tipo) { L.lasciaOggetto(st, tipo, st.gatto.x + (aDestra() ? -70 : 70), 30); }
+  const aDestra = () => st.gatto.x > L.CAMPO.w / 2;
   // Dalla pausa la partita resta lì e si può riprendere; da finita se ne prepara una nuova.
   function alMenu() {
     if (inPiedi) gira(false);
@@ -272,10 +273,10 @@
   function gira(si) {
     if (si === inPiedi) return;
     L.orienta(si); D.misure(); inPiedi = si; fili = []; scritte = [];
-    if (si) { orizzontale = st; st = L.nuovaPartita(); L.caricaLivello(st, 1); } else { st = orizzontale; orizzontale = null; }
+    if (si) { orizzontale = st; st = L.nuovaPartita(); } else { st = orizzontale; orizzontale = null; }
     misura();
   }
-  function nuova() { const inv = st.invulnerabile; st = L.nuovaPartita(); if (inPiedi) L.caricaLivello(st, 1); st.invulnerabile = inv; fili = []; scritte = []; chiudi(); }
+  function nuova() { const inv = st.invulnerabile; st = L.nuovaPartita(); st.invulnerabile = inv; fili = []; scritte = []; chiudi(); }
 
   const AZIONI = {
     chiudi, nuova, menu: alMenu,
@@ -287,8 +288,8 @@
     prova: () => mostra('prova'),
     scegli: (v) => { if (L.scegli(st, v)) chiudi(); },
     cade: (v, b) => { daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
-    livello: (v) => { gira(false); if (st.vite <= 0) st.vite = L.VITE_INIZIALI; L.caricaLivello(st, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
-    xl: () => { st.gomitoli.push(L.gomitolo('XL', st.gatto.x > 400 ? 90 : 710, 90, st.gatto.x > 400 ? 1 : -1)); chiudi(); },
+    livello: (v) => { if (st.vite <= 0) st.vite = L.VITE_INIZIALI; L.caricaLivello(st, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
+    xl: () => { st.gomitoli.push(L.gomitolo('XL', aDestra() ? 90 : L.CAMPO.w - 90, 90, aDestra() ? 1 : -1)); chiudi(); },
     invulnerabile: () => { st.invulnerabile = !st.invulnerabile; riempi(); },
     grado: (v) => { st.gradi[v] = (st.gradi[v] + 1) % (L.GRADO_MAX + 1); riempi(); },
   };
@@ -337,7 +338,7 @@
       }
       for (const e of st.eventi.splice(0)) reagisci(e);
       muoviEffetti(dt);
-      if (['scelta', 'finita', 'vittoria'].includes(st.fase)) apri(inPiedi && st.fase === 'scelta' ? 'verticale' : st.fase);
+      if (['scelta', 'finita', 'vittoria'].includes(st.fase)) apri(st.fase);
     }
     if (vista !== 'titolo') { D.scena(c, st, scala, orologio, disegnaEffetti, quadro); aggiornaStato(); }
   }
