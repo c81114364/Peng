@@ -17,7 +17,7 @@
   for (const t of TAGLIE) GOMITOLI[t].vr = Math.sqrt(2 * GRAVITA * GOMITOLI[t].rimbalzo);
   const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
   function gomitolo(t, x, y, verso, vy) {
-    return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, sopra: [-1, -1], sotto: [-1, -1] };
+    return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, sopra: [-1, -1], sotto: [-1, -1], fessura: {} };
   }
 
   // Un cuscino in caduta conta: ha dentro due gomitoli.
@@ -40,15 +40,21 @@
         // Sopra la piattaforma il gomitolo conserva l'energia che ha, misurata rispetto a lei: su una cesta che scende non prende la rincorsa.
         if (ny < 0 && g.vy > (p.vy || 0)) g.vy = (p.vy || 0) - limita(g.vy - (p.vy || 0), VR_MIN, vr);
         else if (ny > 0 && g.vy < 0) g.vy = -g.vy;
+        if (nx) g.fessura = { ...g.fessura, [ny > 0 ? 'su' : 'giu']: { quando: st.mondo, y: cy, lato: Math.sign(nx) } };
       } else {
         if (nx * g.vx < 0) g.vx = -g.vx;
         (ny < 0 ? g.sopra : g.sotto)[nx > 0 ? 0 : 1] = st.mondo; // quando ha toccato il bordo di sinistra e quello di destra, standoci sopra o sotto
+        // Fra la piattaforma e la parete del campo non ci passa: rimbalza sullo spigolo, invece di infilarsi a forza.
+        if ((nx < 0 ? p.x : CAMPO.w - p.x - p.w) < 2 * r) { if (ny < 0 && g.vy > 0) g.vy = -limita(g.vy, VR_MIN, vr); else if (ny > 0 && g.vy < 0) g.vy = -g.vy; }
       }
     }
     // Tocca quasi insieme i due bordi di un buco più stretto di lui: rimbalza, altrimenti ci resterebbe incastrato.
     const incastrato = (bordi) => st.mondo - Math.min(...bordi) < 0.05;
     if (g.vy > 0 && incastrato(g.sopra)) g.vy = -limita(g.vy, VR_MIN, vr);
     else if (g.vy < 0 && incastrato(g.sotto)) g.vy = -g.vy;
+    // Lo stesso con una fessura in un muro: se tocca insieme lo spigolo di sopra e quello di sotto e non ci passa, torna indietro.
+    const { su, giu } = g.fessura;
+    if (su && giu && su.lato === giu.lato && giu.y - su.y < 2 * r && st.mondo - Math.min(su.quando, giu.quando) < 0.05) g.vx = su.lato * Math.abs(g.vx);
   }
 
   function muoviGomitolo(st, g, dt) {

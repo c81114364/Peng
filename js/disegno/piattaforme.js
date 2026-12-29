@@ -7,9 +7,9 @@
      Il mobile chiuso fa parte dello sfondo: niente contorno nero, perché non ferma niente.
      Aprendosi si vede l'interno e l'anta diventa una mensola con il contorno, come le altre. */
   // Chiaro = si può rompere (PEZZI), scuro = fisso (FISSO). Quello che chiede due colpi, dopo il primo si vede rovinato.
-  const FISSO = { legno: ['#5b3828', '#7f523b', '#3e251a'], vetro: ['#3c616c', '#638f99', '#294650'], anta: ['#54685a', '#74897a', '#3b4b41'], metallo: ['#56616a', '#7a8790', '#3c454d'] };
+  const FISSO = { legno: ['#5b3828', '#7f523b', '#3e251a'], vetro: ['#3c616c', '#638f99', '#294650'], anta: ['#54685a', '#74897a', '#3b4b41'], metallo: ['#56616a', '#7a8790', '#3c454d'], muro: ['#6b3f4c', '#93606a', '#4a2935'] };
   // colore, luce sopra, ombra sotto
-  const PEZZI = { cassa: ['#e8bb82', '#f8dcab', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa', '#bb9140'], scatolone: ['#ecc795', '#f9e3bd', '#c79a62'], mattone: ['#eeaa93', '#fbcfbd', '#c67e68'], graticcio: ['#efe5cc', '#fffaea', '#c3b595'], vimini: ['#edc688', '#fbe4b5', '#c29354'] };
+  const PEZZI = { cassa: ['#e8bb82', '#f8dcab', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa', '#bb9140'], scatolone: ['#ecc795', '#f9e3bd', '#c79a62'], mattone: ['#eeaa93', '#fbcfbd', '#c67e68'], graticcio: ['#efe5cc', '#fffaea', '#c3b595'], vimini: ['#edc688', '#fbe4b5', '#c29354'], bancale: ['#e6be8a', '#f8e0b4', '#b98d56'] };
 
   // Crepe e buchi si vedono solo dopo il primo colpo, sulle piattaforme che ne chiedono due.
   const crepa = (c, ...linee) => tratto(c, NERO, 1.7, () => { for (const l of linee) l.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); });
@@ -33,6 +33,10 @@
     if (aspetto === 'montante') { // scarpiera appesa: interno scuro, con due staffe al soffitto
       c.fillStyle = '#33251d'; for (const x of [60, w - 72]) c.fillRect(x, -d.y, 12, d.y); c.fillStyle = '#3d2c22'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(20,10,14,.35)'; c.fillRect(0, 0, w, 26);
       c.fillStyle = '#46342a'; for (let x = 10; x < w - 10; x += 50) for (let y = 66; y < h - 30; y += 46) c.fillRect(x, y, 40, 2);
+      c.restore(); return;
+    }
+    if (aspetto === 'muro') { // una stanza abbandonata: si vede la carta da parati di una volta
+      c.fillStyle = '#5a5f92'; c.fillRect(0, 0, w, h); c.fillStyle = '#6469a0'; for (let x = 4; x < w; x += 20) c.fillRect(x, 0, 9, h); c.fillStyle = 'rgba(24,20,54,.28)'; c.fillRect(0, 0, w, s + 10);
       c.restore(); return;
     }
     if (aspetto === 'mattone') { // interno annerito dalla fuliggine
@@ -83,19 +87,27 @@
     }
     c.drawImage(perle[chiave], -3, -3, 18, 44);
   }
+  function muro(c, p) { // mattoni scuri: i corsi continuano da un pezzo all'altro
+    const [base, luce, ombra] = FISSO.muro, { w, h, dentro: d } = p, su = d && p.y === d.y + d.s ? 3 : 0; // i lati finiscono sotto il soffitto
+    rett(c, -1.6, -1.6 - su, w + 3.2, h + 3.2 + su, 2, NERO); c.save(); c.beginPath(); c.rect(0, -su, w, h + su); c.clip(); c.fillStyle = base; c.fillRect(0, -su, w, h + su); c.fillStyle = ombra;
+    for (let r = Math.floor(p.y / 9); r * 9 < p.y + h; r++) { const y = r * 9 - p.y; c.fillRect(0, y, w, 1.6); for (let x = (r % 2 ? 6 : 15) - 20; x < w; x += 20) c.fillRect(x, y, 1.6, 9); }
+    c.fillStyle = luce; c.fillRect(0, 0, su ? 2.6 : w, su ? h : 2.8); if (!su) c.fillRect(0, 0, 2.6, h); c.fillStyle = ombra; c.fillRect(0, h - 3, w, 3); c.restore();
+  }
   function pezzo(c, p) {
+    if (p.aspetto === 'muro') { muro(c, p); return; }
     if (p.aspetto === 'piatto') { piatto(c, p); return; }
     if (p.aspetto === 'asciugamano') { asciugamano(c, p); return; }
     const cassa = p.aspetto === 'cassa', [base, luce, ombra] = PEZZI[p.aspetto], piano = p.w > p.h, { w, h, dentro: d } = p;
     const angolo = piano && (p.x === d.x || p.x + w === d.x + d.w);
     rett(c, -1.4, -1.4, w + 2.8, h + 2.8, 3, NERO); rett(c, 0.4, 0.4, w - 0.8, h - 0.8, 2, base); c.fillStyle = luce; if (piano) c.fillRect(1.5, 0.4, w - 3, 3.4); else c.fillRect(0.4, 1.5, 3.4, h - 3); c.fillStyle = ombra; if (piano) c.fillRect(1.5, h - 3.2, w - 3, 2.8); else c.fillRect(w - 3.2, 1.5, 2.8, h - 3);
     if (p.aspetto === 'scatolone' && piano) tratto(c, '#a8743c', 1.2, () => { for (let x = 3; x < w - 6; x += 6) { c.moveTo(x, h - 2); c.lineTo(x + 3, h - 6); c.lineTo(x + 6, h - 2); } });
+    if (p.aspetto === 'bancale') { c.fillStyle = ombra; c.fillRect(1.5, 7, w - 3, 2); for (const x of [6, w - 6]) disco(c, x, 5, 1.1, undefined, '#8a6236'); }
     if (p.aspetto === 'vimini') tratto(c, ombra, 1.4, () => { const l = piano ? w : h; for (let x = 4; x < l - 3; x += 6) { if (piano) { c.moveTo(x, h - 2); c.lineTo(x + 3, 2); } else { c.moveTo(2, x + 3); c.lineTo(w - 2, x); } } });
     if (cassa) { if (angolo) disco(c, p.x === d.x ? 6 : w - 6, h / 2, 2, undefined, '#8a6236'); } else if (p.aspetto === 'quadro' && angolo) { const x = p.x === d.x ? 7 : w - 7; disco(c, x, h / 2, 5, 5, ombra); disco(c, x, h / 2, 3, 3, luce); }
   }
   function piattaforma(c, p) {
     c.save(); c.translate(p.x, p.y);
-    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello', 'casetta', 'scatolaFissa'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
+    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello', 'casetta', 'scatolaFissa', 'muro'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
     if (p.aspetto === 'fioriera') {
       for (const x of [16, p.w - 24]) { rett(c, x - 1.4, p.h - 2, 10.8, 15, 2, NERO); rett(c, x, p.h - 2, 8, 13.4, 1, '#6d7280'); }
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 5, NERO);
@@ -129,6 +141,7 @@
       rett(c, p.w / 2 - 5.4, p.h - 2, 10.8, 11, 2, NERO); rett(c, p.w / 2 - 4, p.h - 2, 8, 9.4, 1, '#8d96a6');
       rett(c, -0.4, -1.6, p.w + 0.8, p.h + 3.2, 3, NERO); rett(c, 1, 0, p.w - 2, p.h, 2, '#ecc795'); c.fillStyle = '#f9e3bd'; c.fillRect(2, 0, p.w - 4, 3.4); c.fillStyle = '#c79a62'; c.fillRect(2, p.h - 3, p.w - 4, 3);
     } else if (p.aspetto === 'perline') perline(c, p);
+    else if (p.aspetto === 'muro') muro(c, p);
     else if (p.aspetto === 'casetta') { // casetta per uccelli
       const casa = [[1, 9], [13, 0], [25, 9], [25, 25], [1, 25]], falda = () => { c.moveTo(-1.5, 10.5); c.lineTo(13, 0.5); c.lineTo(27.5, 10.5); };
       tratto(c, NERO, 2.6, () => { c.moveTo(13, -9); c.lineTo(13, 0); }); tratto(c, NERO, 3.6, () => { casa.forEach(([x, y]) => c.lineTo(x, y)); c.closePath(); });

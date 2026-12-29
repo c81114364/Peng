@@ -24,7 +24,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, C, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 23, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 28].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 23, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 28, 35, 38].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -474,6 +474,35 @@ test('vento: un oggetto fermo su una scatola che non si rompe viene buttato giù
 test('tetto: le casette si rompono e le scatole no, e nel setaccio passano solo gli S', () => {
   for (const [x, resta] of [[80, 12], [180, 13]]) { const st = inGioco(20); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; L.passo(st, { dir: 0, fuoco: true }, L.PASSO); avanza(st, 0.7); assert.equal(st.piattaforme.length, resta); }
   for (const [t, passa] of [['M', false], ['S', true]]) { const st = inGioco(21); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = [L.gomitolo(t, 120, 80, 1)]; let basso = 0; for (let i = 0; i < 20 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); basso = Math.max(basso, st.gomitoli[0].y); } assert.equal(basso > 235, passa, `${t} ${basso}`); }
+});
+
+test('vicolo: dalle stanze sospese escono da soli solo i piccoli; rotto il pavimento cade anche l’M; l’L resta nel pozzo finché reggono le assicelle', () => {
+  const fuori = (t, x, togli, secondi) => { const st = inGioco(22); st.invulnerabile = true; st.piattaforme = st.piattaforme.filter((p) => !togli(p)); st.gomitoli = [L.gomitolo(t, x, 160, 1)]; for (let i = 0; i < secondi / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); if (st.gomitoli[0].y > 340) return true; } return false; };
+  const nessuno = () => false, bancali = (p) => p.aspetto === 'bancale', assicelle = (p) => p.aspetto === 'assicella';
+  for (const x of [90, 110, 130]) assert.deepEqual([fuori('XS', x, nessuno, 30), fuori('S', x, nessuno, 30), fuori('M', x, nessuno, 60), fuori('M', x, bancali, 10)], [true, true, false, true], `da ${x}`);
+  assert.deepEqual([fuori('L', 230, nessuno, 60), fuori('L', 230, assicelle, 10)], [false, true]);
+});
+
+test('vicolo: nel muro ogni taglia ha la sua fessura, e i grandi restano dalla loro parte', () => {
+  const cambi = (t) => { let n = 0; for (let k = 0; k < 8; k++) { const st = inGioco(23); st.invulnerabile = true; st.gomitoli = [L.gomitolo(t, 60 + k * 9, 300 + k * 11, k % 2 ? 1 : -1)]; let lato = -1; for (let i = 0; i < 40 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); const x = st.gomitoli[0].x - C, l = Math.abs(x) > 30 ? Math.sign(x) : lato; if (l !== lato) { n++; lato = l; } } } return n; };
+  for (const t of ['XL', 'L']) assert.equal(cambi(t), 0, t);
+  for (const t of ['M', 'S', 'XS']) assert.ok(cambi(t) >= 16, `${t}: ${cambi(t)}`); // almeno tre volte al minuto
+});
+
+test('una fessura in un muro più stretta del gomitolo non lo incastra: torna indietro', () => {
+  for (const [t, alta] of [['XL', 90], ['XL', 38], ['L', 64], ['L', 38], ['M', 38], ['M', 30], ['S', 20]]) for (const v of [1, -1]) for (let dy = -30; dy <= 30; dy += 3) {
+    const st = inGioco(0); st.invulnerabile = true; st.piattaforme = [{ x: 217, y: 0, w: 26, h: 300 }, { x: 217, y: 300 + alta, w: 26, h: 260 - alta }]; const g = L.gomitolo(t, C - v * 120, 300 + alta / 2 + dy, v, -100); st.gomitoli = [g];
+    for (let i = 0, x = 0, fermo = 0; i < 6 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); if (Math.abs(g.x - x) > 3) { x = g.x; fermo = 0; } else fermo += L.PASSO; assert.ok(fermo < 0.4 && (g.x - C) * v < 0, `${t}, fessura ${alta}: ${g.x.toFixed()}, ${g.y.toFixed()}`); }
+  }
+});
+
+test('un gomitolo non si infila a forza fra una piattaforma e la parete, né da sopra né da sotto', () => {
+  for (const [t, spazio] of [['XL', 90], ['L', 60], ['M', 40], ['M', 26], ['S', 24], ['XS', 14]]) for (const destra of [false, true]) for (let k = 0; k < 24; k++) for (const sopra of [true, false]) {
+    const st = inGioco(0), r = L.GOMITOLI[t].r; st.invulnerabile = true; st.piattaforme = [{ x: destra ? 200 : spazio, y: 300, w: 260 - spazio, h: 120 }];
+    const x = r + k * 4, g = L.gomitolo(t, destra ? 460 - x : x, sopra ? 180 : 600 - r, k % 2 ? 1 : -1, sopra ? 0 : -L.GOMITOLI[t].vr); st.gomitoli = [g];
+    const nelCanale = () => (destra ? 460 - g.x : g.x) < spazio && g.y > 300 && g.y < 420;
+    for (let i = 0; i < 8 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); assert.ok(!nelCanale(), `${t} in ${spazio}, ${g.x.toFixed()}, ${g.y.toFixed()}`); }
+  }
 });
 
 test('soffitto e pareti: nessun gomitolo esce dal campo, e il soffitto sta appena sopra il punto più alto che si raggiunge', () => {

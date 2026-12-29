@@ -58,6 +58,15 @@
   // Blocchetti appesi a un cavo: casette per uccelli, che si rompono, e scatole elettriche fisse. chi = una lettera per blocchetto, c o s.
   const cavo = (x, y, distanza, chi) => [...chi].map((t, i) => (t === 'c' ? { x: x + i * distanza - 13, y, w: 26, h: 26, colpi: 1, aspetto: 'casetta' } : { x: x + i * distanza - 13, y, w: 26, h: 26, aspetto: 'scatolaFissa' }));
 
+  // Muro fisso con le fessure: tratti = da che altezza a che altezza è pieno. Una fessura larga poco più di una taglia, messa
+  // all'altezza a cui quella taglia arriva rimbalzando da terra, fa passare quasi solo lei.
+  const muro = (x, w, ...tratti) => tratti.map(([da, a]) => ({ x, y: da, w, h: a - da, aspetto: 'muro' }));
+  // Stanza sospesa, come in Pang: soffitto fisso, pareti a fessure da cui escono solo S e XS, pavimento di bancali da rompere.
+  const stanzetta = (x, y) => {
+    const w = 140, h = 236, s = 16, dentro = { x, y, w, h, s }, lati = [[s, 44], [82, 98], [136, 152], [190, h]].map(([da, a]) => [y + da, y + a]);
+    return [{ x, y, w, h: s, aspetto: 'muro' }, ...muro(x, s, ...lati), ...muro(x + w - s, s, ...lati), ...conta(4, (i) => ({ x: x + s + i * 27, y: y + h - s, w: 27, h: s, colpi: 1, aspetto: 'bancale' }))].map((p) => ({ ...p, dentro }));
+  };
+
   Object.assign(L, { mensola, cartone, fioriera, telo, cuscino, vaso, assicella, conta, riquadro, aperto, cesta, canna, graticcio, fila, rotolo,
-    anta, ventaglio, tenda, scarpiera, cavo });
+    anta, ventaglio, tenda, scarpiera, cavo, muro, stanzetta });
 })(globalThis.Logica = globalThis.Logica || {});

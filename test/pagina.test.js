@@ -220,7 +220,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await pannelloPronto(p); await p.click('[data-f="nuova"]'); await partita(p, 900, 1, 'finita'); await quando(p, () => Peng.vista === 'finita');
     assert.equal(await p.textContent('.punteggio'), '900 puntiRecord 12.450, livello 5'); assert.equal((await primato(p)).punti, 12450);
     await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.equal(await p.textContent('#record'), 'Record 12.450, livello 5'); await p.reload(); assert.equal(await p.textContent('#record'), 'Record 12.450, livello 5');
-    await p.click('#bGioca'); await partita(p, 170000, 21, 'vittoria'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('.punteggio'), /170\.000 puntiNuovo record!/);
+    await p.click('#bGioca'); await partita(p, 170000, 23, 'vittoria'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('.punteggio'), /170\.000 puntiNuovo record!/);
     await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.equal(await p.textContent('#record'), 'Record 170.000, gioco finito');
   }));
 

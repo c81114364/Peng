@@ -4,7 +4,7 @@
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, anta, assicella, telo, rotolo,
-    cuscino, tenda, scarpiera, cavo } = L;
+    cuscino, tenda, scarpiera, cavo, muro, stanzetta } = L;
 
   // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
   const STANZE = [
@@ -19,6 +19,7 @@
     { nome: 'Camera da letto', materiale: 'carta', finale: 'Letto rifatto!' },
     { nome: 'Corridoio', materiale: 'carta', finale: 'Corridoio in ordine!' },
     { nome: 'Tetto', materiale: 'piastrelle', finale: 'Tetto sgombro!' },
+    { nome: 'Vicolo buio', materiale: 'piastrelle', finale: 'Vicolo tranquillo!' },
   ];
   const LIVELLI = [
     // ---- 1. Soggiorno
@@ -126,6 +127,16 @@
       stanza: 10, vento: 60, gomitoli: [['M', 60, 80, 1], ['M', 180, 80, -1], ['M', 300, 80, 1], ['M', 400, 80, -1]],
       piattaforme: [...cavo(50, 195, 72, 'ccsccc'), ...cavo(46, 295, 92, 'sccsc'), ...cavo(50, 395, 120, 'cscc')],
     },
+    // ---- 23. Vicolo buio
+    // Due stanze con le pareti a fessure: i piccoli escono dai lati, gli M solo rompendo il pavimento. L'L sta nel pozzo in mezzo finché reggono le assicelle.
+    {
+      stanza: 11,
+      gomitoli: [['L', 230, 130, 1], ['M', 95, 170, 1], ['M', 365, 170, -1], ['S', 130, 150, -1], ['S', 330, 150, 1]],
+      piattaforme: [...stanzetta(40, 90), ...stanzetta(280, 90), assicella(205, 250), assicella(205, 312)],
+    },
+    // ---- 24. Vicolo buio
+    // Un muro divide il vicolo: dalla fessura alta passano gli M, da quella bassa gli S, da sotto i piccoli e il gatto. XL e L restano dalla loro parte.
+    { stanza: 11, gatto: 330, gomitoli: [['XL', 90, 90, 1], ['M', 370, 160, 1]], piattaforme: muro(217, 26, [0, 268], [332, 372], [426, 532]) },
   ];
 
   Object.assign(L, { STANZE, LIVELLI });
