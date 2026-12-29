@@ -183,6 +183,17 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.reload(); await p.tap('#bImpostazioni'); assert.equal(await scelto(), 'Tanto');
   }).then(() => conPagina({}, async (p) => { await p.click('#bImpostazioni'); assert.equal(await p.locator('[data-f="dita"]').count(), 0); })));
 
+  test('prova in verticale: si gioca senza ruotare, si finisce e la partita vera è rimasta com’era', () => conPagina({ viewport: { width: 412, height: 780 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
+    await p.tap('#bGioca'); await p.evaluate(() => Logica.caricaLivello(Peng.stato, 6)); await p.tap('#bPausa'); await pannelloPronto(p); await p.tap('[data-f="menu"]');
+    await p.tap('#bVerticale'); await quando(p, () => Peng.stato.fase === 'gioco'); assert.deepEqual(await p.evaluate(() => [Peng.stato.livello, document.getElementById('app').classList.contains('ruotato')]), [1, false]); await p.evaluate(() => { Peng.stato.invulnerabile = true; });
+    const r = await p.evaluate(() => ['stato', 'tasti', 'bGraffio', 'leva'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; })), q = await p.evaluate(() => Peng.quadro), px = q.w / 412;
+    for (const [x, y, c, e] of r) assert.ok(x >= 0 && c <= 412 && e <= 780 - 35 && y * px >= q.y + 670 * q.scala, JSON.stringify(r)); for (const a of r) for (const b of r) if (a !== b) assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], JSON.stringify(r));
+    const cdp = await ctx.newCDPSession(p), tocca = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 650 }] : [] }); await tocca('touchStart', 90); await tocca('touchMove', 130); await quando(p, () => Peng.stato.gatto.vx === 200); await tocca('touchEnd');
+    await p.evaluate(() => { Peng.stato.gomitoli = []; }); await p.evaluate(() => { const g = Logica.gomitolo('XS', Peng.stato.gatto.x, 500, 1); g.vx = 0; Peng.stato.gomitoli = [g]; }); await p.tap('#bGraffio'); await quando(p, () => Peng.vista === 'verticale');
+    await pannelloPronto(p); await p.tap('[data-f="nuova"]'); await quando(p, () => Peng.stato.livello === 1 && Peng.vista === 'gioco'); await p.tap('#bPausa'); await pannelloPronto(p); await p.tap('[data-f="menu"]');
+    assert.deepEqual(await p.evaluate(() => [Peng.stato.livello, Logica.CAMPO.w, document.getElementById('app').classList.contains('ruotato'), document.getElementById('bGioca').textContent]), [6, 800, true, 'Continua dal livello 7']);
+  }));
+
   test('menu: impostazioni dal titolo e dalla pausa, e si torna da dove si era', () => conPagina({}, async (p) => {
     const visti = () => p.evaluate(() => ['bGioca', 'bNuova', 'bInstalla'].map((id) => !document.getElementById(id).hidden)), premi = async (q) => { await pannelloPronto(p); await p.click(q); };
     assert.deepEqual(await visti(), [true, false, false]); await p.click('#bImpostazioni'); assert.equal(await vista(p), 'impostazioni'); assert.equal(await p.evaluate(() => Suoni.volume()), 3);

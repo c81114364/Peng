@@ -13,6 +13,7 @@
   let vista = 'titolo';        // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni
   let tornaA = 'titolo';       // da dove si sono aperte le impostazioni: titolo o pausa
   let touch = matchMedia('(pointer: coarse)').matches;
+  let inPiedi = false, orizzontale = null; // PROVA: livello 2 in verticale; orizzontale = la partita vera, messa da parte
   let leva = null, riposo = { x: 0, y: 0 };
   let ruotato = false, scala = 1, quadro = null, apertoA = 0, orologio = 0, daCadere = [];
   const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito'].includes(st.fase);
@@ -24,6 +25,10 @@
   const ALTO_MINIMO = 422, BARRA = { parte: [0.21, 0.24, 0.28], minima: 84, massima: 150, fondo: 36 }, SOPRA = 48, PIXEL_MASSIMI = 2.6e6;
   let dita = 1; try { const v = localStorage.getItem('peng.dita'); if (v !== null && BARRA.parte[v] !== undefined) dita = +v; } catch (e) { /* senza memoria resta Medio */ }
   function inquadra(w, h) {
+    if (inPiedi && h > w) { // la barra ha due righe: sopra livello, vite e pausa, sotto i comandi
+      const tasto = Math.min(84, 0.19 * w), minima = Math.max(tasto + 112, Math.min(210, 0.22 * h)), alto = L.CAMPO.pavimento + 10, s = Math.min(w / L.CAMPO.w, (h - minima) / alto), resto = h - minima - alto * s;
+      const barra = minima + Math.min(resto, 90); return { s, x: (w - L.CAMPO.w * s) / 2, y: h - barra - alto * s, barra, tasto, alza: barra - 62 - tasto - 10 };
+    }
     const barra = Math.min(BARRA.massima, Math.max(BARRA.minima, BARRA.parte[dita] * h)), s = Math.min(w / L.CAMPO.w, (h - barra) / ALTO_MINIMO);
     return { s, x: (w - L.CAMPO.w * s) / 2, y: Math.max(0, Math.min(h - barra - L.CAMPO.h * s, SOPRA)), barra, tasto: Math.min(84, barra - BARRA.fondo - 6) };
   }
@@ -41,7 +46,7 @@
   }
   function misura() {
     const { w: vw, h: vh } = guardaFinestra();
-    ruotato = touch && vh > vw;
+    ruotato = touch && vh > vw && !inPiedi;
     const w = ruotato ? vh : vw, h = ruotato ? vw : vh, largo = w / h > (touch ? 1.6 : 1.85), stretto = !largo && w < 760;
     app.style.width = w + 'px'; app.style.height = h + 'px'; app.style.setProperty('--giro', vw + 'px');
     for (const [k, v] of Object.entries({ ruotato, touch, largo, stretto, alto: !largo && w < h, basso: h < 390 })) app.classList.toggle(k, v);
@@ -51,7 +56,7 @@
       campo.style.width = w + 'px'; campo.style.height = h + 'px'; campo.width = Math.round(w * d); campo.height = Math.round(h * d);
       scala = q.s * d; quadro = { x: Math.round(q.x * d), y: Math.round(q.y * d), w: campo.width, h: campo.height };
       app.style.setProperty('--barra', q.barra + 'px'); app.style.setProperty('--tasto', q.tasto + 'px');
-      riposo = { x: 114, y: h - BARRA.fondo - q.tasto / 2 }; if (!leva) lasciaLeva();
+      riposo = { x: q.alza ? 96 : 114, y: h - (q.alza || BARRA.fondo) - q.tasto / 2 }; app.classList.toggle('inpiedi', !!q.alza); app.style.setProperty('--alza', (q.alza || BARRA.fondo) + 'px'); if (!leva) lasciaLeva();
     } else {
       const spazioW = largo ? w - 2 * 96 - 36 - 8 : w - 32 - 12, spazioH = largo ? h - 12 - 8 : h - (stretto ? 128 : 70) - 40 - 40; // sotto il campo c'è la legenda dei tasti
       const fw = Math.max(240, Math.floor(Math.min(spazioW, spazioH * L.CAMPO.w / L.CAMPO.h)));
@@ -224,6 +229,7 @@
   const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const dati = () => `<div class="dati"><div><b>${st.livello + 1}</b>livello</div><div><b>${durata(st.tempoTotale)}</b>tempo di gioco</div><div><b>${st.lanci ? Math.round(100 * Math.min(1, st.colpi / st.lanci)) : 0}%</b>graffi a segno</div></div>`;
   const PANNELLI = {
+    verticale: () => `<h2>Superato in verticale</h2><p>Che te ne pare?</p>${dati()}<div class="fila"><button class="forte" data-f="nuova">Rigioca</button><button data-f="menu">Menu principale</button></div>`,
     pausa: () => `<h2>Pausa</h2><p>Livello ${st.livello + 1}, ${L.STANZE[L.LIVELLI[st.livello].stanza].nome.toLowerCase()}. I gomitoli aspettano.</p><button class="forte" data-f="chiudi">Riprendi</button>
       <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}${PUBBLICA ? '' : '<button data-f="prova">Menu di prova</button>'}</div>
       <div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
@@ -256,12 +262,20 @@
   function cadeDaProva(tipo) { L.lasciaOggetto(st, tipo, st.gatto.x + (st.gatto.x > 400 ? -70 : 70), 30); }
   // Dalla pausa la partita resta lì e si può riprendere; da finita se ne prepara una nuova.
   function alMenu() {
+    if (inPiedi) gira(false);
     if (st.fase === 'finita' || st.fase === 'vittoria') { st = L.nuovaPartita(); fili = []; scritte = []; }
     velo.hidden = true; cambiaVista('titolo'); mostraTitolo(); misura(); aggiornaStato(); $('bGioca').focus({ preventScroll: true });
   }
   const avviata = () => st.livello > 0 || st.tempoTotale > 0 || st.vite !== L.VITE_INIZIALI || st.fase === 'scelta';
   function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + (st.livello + (st.fase === 'scelta' ? 2 : 1)) : 'Gioca'; $('bNuova').hidden = !avviata(); }
-  function nuova() { const inv = st.invulnerabile; st = L.nuovaPartita(); st.invulnerabile = inv; fili = []; scritte = []; chiudi(); }
+  // Passa al campo verticale e ritorno. La partita in corso resta com'era.
+  function gira(si) {
+    if (si === inPiedi) return;
+    L.orienta(si); D.misure(); inPiedi = si; fili = []; scritte = [];
+    if (si) { orizzontale = st; st = L.nuovaPartita(); L.caricaLivello(st, 1); } else { st = orizzontale; orizzontale = null; }
+    misura();
+  }
+  function nuova() { const inv = st.invulnerabile; st = L.nuovaPartita(); if (inPiedi) L.caricaLivello(st, 1); st.invulnerabile = inv; fili = []; scritte = []; chiudi(); }
 
   const AZIONI = {
     chiudi, nuova, menu: alMenu,
@@ -273,7 +287,7 @@
     prova: () => mostra('prova'),
     scegli: (v) => { if (L.scegli(st, v)) chiudi(); },
     cade: (v, b) => { daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
-    livello: (v) => { if (st.vite <= 0) st.vite = L.VITE_INIZIALI; L.caricaLivello(st, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
+    livello: (v) => { gira(false); if (st.vite <= 0) st.vite = L.VITE_INIZIALI; L.caricaLivello(st, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
     xl: () => { st.gomitoli.push(L.gomitolo('XL', st.gatto.x > 400 ? 90 : 710, 90, st.gatto.x > 400 ? 1 : -1)); chiudi(); },
     invulnerabile: () => { st.invulnerabile = !st.invulnerabile; riempi(); },
     grado: (v) => { st.gradi[v] = (st.gradi[v] + 1) % (L.GRADO_MAX + 1); riempi(); },
@@ -302,6 +316,7 @@
   $('bSchermoTitolo').onclick = schermoIntero;
   $('bImpostazioni').onclick = () => { S.sveglia(); AZIONI.impostazioni(); };
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
+  $('bVerticale').onclick = () => { S.sveglia(); gira(true); cambiaVista('gioco'); $('bVerticale').blur(); misura(); };
   $('bNuova').onclick = () => { S.sveglia(); nuova(); misura(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) apri('pausa'); });
   addEventListener('blur', () => { premuti.clear(); apri('pausa'); }); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
@@ -322,7 +337,7 @@
       }
       for (const e of st.eventi.splice(0)) reagisci(e);
       muoviEffetti(dt);
-      if (['scelta', 'finita', 'vittoria'].includes(st.fase)) apri(st.fase);
+      if (['scelta', 'finita', 'vittoria'].includes(st.fase)) apri(inPiedi && st.fase === 'scelta' ? 'verticale' : st.fase);
     }
     if (vista !== 'titolo') { D.scena(c, st, scala, orologio, disegnaEffetti, quadro); aggiornaStato(); }
   }
@@ -339,13 +354,13 @@
       Object.assign(st, salvato.conti);
       if (salvato.scelta) { st.gomitoli = []; st.fase = 'scelta'; } // livello già finito: si riparte dalla scelta
     }
-    $('bProva').hidden = $('legendaProva').hidden = PUBBLICA;
+    $('bVerticale').hidden = $('bProva').hidden = $('legendaProva').hidden = PUBBLICA;
     $('tasti').inert = $('azioni').inert = true; mostraTitolo(); mostraAudio(); mostraSchermo(); misura(); aggiornaStato(); requestAnimationFrame(giro);
     if (document.fonts) document.fonts.ready.then(misura);
   }
   addEventListener('resize', misura);
   const caldo = window.claude && window.claude.hot;
-  if (caldo && caldo.snapshot) caldo.snapshot(() => ((inGioco() && st.vite > 0) || st.fase === 'scelta' ? {
+  if (caldo && caldo.snapshot) caldo.snapshot(() => (inPiedi ? {} : (inGioco() && st.vite > 0) || st.fase === 'scelta' ? {
     livello: st.livello, vite: st.vite, gradi: st.gradi, caselle: st.caselle, scatola: st.scatola, scelta: st.fase === 'scelta',
     conti: { tempoTotale: st.tempoTotale, lanci: st.lanci, colpi: st.colpi },
   } : {}));

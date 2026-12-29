@@ -88,7 +88,7 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.touch .casella span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #app.touch .casella i { display: none; }
 #app.touch::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--barra); background: rgba(16, 8, 20, .8); border-top: 2px solid var(--nero); box-sizing: border-box; pointer-events: none; }
-#app.touch #azioni { position: absolute; bottom: 36px; right: 52px; display: flex; align-items: center; gap: 28px; }
+#app.touch #azioni { position: absolute; bottom: var(--alza, 36px); right: 52px; display: flex; align-items: center; gap: 28px; }
 .azione { --lato: var(--tasto, 80px); position: relative; flex: none; width: var(--lato); height: var(--lato); padding: 6px; border-radius: 50%; touch-action: none; background: var(--nero); opacity: .94; }
 #bDifesa { --lato: max(42px, calc(var(--tasto, 80px) * .84)); padding: 7px; background: conic-gradient(#ffd45c calc(var(--carica, 1) * 1turn), rgba(255, 244, 220, .25) 0); box-shadow: 0 0 0 2.5px var(--nero); }
 .azione::before { content: ""; position: absolute; inset: -14px -12px -36px -22px; border-radius: 20px; } /* risponde anche un po' fuori dal disegno */
@@ -102,6 +102,14 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #leva.corsa i { background: rgba(255, 244, 220, .65); }
 #leva::before, #leva::after { content: ""; position: absolute; top: calc(50% - 5px); width: 9px; height: 9px; border: solid rgba(255, 244, 220, .6); border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); left: 16px; }
 #leva::after { left: auto; right: 16px; transform: rotate(225deg); }
+#bVerticale { position: absolute; z-index: 1; top: 14px; right: 14px; padding: 8px 16px; font-size: 16px; }
+/* PROVA in verticale: due righe, sopra le scritte e la pausa, sotto i comandi. */
+#app.touch.inpiedi { --riga: calc(var(--barra) - 32px); }
+#app.touch.inpiedi #stato { left: 22px; }
+#app.touch.inpiedi #stato p { display: block; }
+#app.touch.inpiedi :is(#tasti, #caselle) { --destri: 18px; --largo: 0px; }
+#app.touch.inpiedi #azioni { right: 26px; gap: 20px; }
+#app.touch.inpiedi #bGraffio::before { right: -26px; }
 /* Riquadro stretto accanto a una chat. */
 #app.stretto:not(.touch) { grid-template: "stato tasti" auto "caselle caselle" auto "campo campo" auto "legenda legenda" auto / 1fr auto; }
 #app.stretto:not(.touch) .casella { flex: 1; width: auto; font-size: 13px; }

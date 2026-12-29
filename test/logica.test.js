@@ -459,6 +459,12 @@ test('tetto: da fermo c’è tempo, le casette si rompono e le scatole no, e nel
   for (const [t, passa] of [['M', false], ['S', true]]) { const st = inGioco(21); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = [L.gomitolo(t, 120, 80, 1)]; let basso = 0; for (let i = 0; i < 20 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); basso = Math.max(basso, st.gomitoli[0].y); } assert.equal(basso > 200, passa, `${t} ${basso}`); }
 });
 
+test('prova in verticale: il campo cambia, si gioca e poi torna tutto com’era', () => {
+  const foto = () => JSON.stringify([L.CAMPO, L.GOMITOLI, L.LIVELLI[1]]), prima = foto();
+  try { L.orienta(true); const st = inGioco(1); st.invulnerabile = true; st.vuoti = -1e9; assert.ok(L.CAMPO.h > L.CAMPO.w); let cima = 1e9; avanza(st, 6); for (let i = 0; i < 1200; i++) { L.passo(st, FERMO, L.PASSO); for (const g of st.gomitoli) { assert.ok(g.x >= g.r && g.x <= L.CAMPO.w - g.r && g.y <= L.CAMPO.pavimento); if (g.t === 'L') cima = Math.min(cima, g.y); } } assert.ok(Math.abs(L.CAMPO.pavimento - 36 - cima - 375) < 4, `${cima}`); } finally { L.orienta(false); }
+  assert.equal(foto(), prima);
+});
+
 test('passo lento: 40% della corsa, anche in festa; sulle pozze ci arriva scivolando', () => {
   const PIANO = { dir: 1, piano: true };
   let st = inGioco(0); st.invulnerabile = true; st.gatto.x = 100; avanza(st, 1, PIANO); assert.ok(Math.abs(st.gatto.x - 180) < 1, String(st.gatto.x)); assert.equal(st.gatto.moto, 1);

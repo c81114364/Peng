@@ -887,8 +887,17 @@
     return true;
   }
 
+  // PROVA: campo in verticale, stretto e alto, solo per il livello 2. Rimbalzi e graffi crescono con l'altezza. Rimette tutto com'era con false.
+  const IN_PIEDI = { campo: { w: 460, h: 700, pavimento: 662 }, rimbalzo: 1.5, graffio: 1.4, gomitoli: [['L', 90, 170, 1], ['M', 370, 230, -1]] };
+  const COLCATO = { campo: { ...CAMPO }, graffio: GRAFFIO.v, gomitoli: LIVELLI[1].gomitoli, rimbalzi: TAGLIE.map((t) => GOMITOLI[t].rimbalzo) };
+  function orienta(inPiedi) {
+    Object.assign(CAMPO, inPiedi ? IN_PIEDI.campo : COLCATO.campo);
+    TAGLIE.forEach((t, i) => { const g = GOMITOLI[t]; g.rimbalzo = COLCATO.rimbalzi[i] * (inPiedi ? IN_PIEDI.rimbalzo : 1); g.vr = Math.sqrt(2 * GRAVITA * g.rimbalzo); });
+    GRAFFIO.v = COLCATO.graffio * (inPiedi ? IN_PIEDI.graffio : 1); LIVELLI[1].gomitoli = inPiedi ? IN_PIEDI.gomitoli : COLCATO.gomitoli;
+  }
+
   const Logica = {
-    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ASPIRAPOLVERE, VENTO, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
+    orienta, IN_PIEDI, CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ASPIRAPOLVERE, VENTO, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, effetto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

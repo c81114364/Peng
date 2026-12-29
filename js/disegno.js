@@ -3,7 +3,9 @@
   'use strict';
   const { CAMPO, GOMITOLI, TAGLIE, OGGETTI, LIVELLI } = globale.Logica;
   const STANZE_NOMI = globale.Logica.STANZE;
-  const W = CAMPO.w, H = CAMPO.h, PAV = CAMPO.pavimento, TAU = Math.PI * 2;
+  const TAU = Math.PI * 2;
+  let W, H, PAV;
+  function misure() { W = CAMPO.w; H = CAMPO.h; PAV = CAMPO.pavimento; chiaveFondo = ''; } // da richiamare quando cambia il campo
   const NERO = '#2a1a1c';
 
   // base, ombra, luce
@@ -980,6 +982,22 @@
     c.restore();
   }
 
+  // PROVA: il soggiorno in un campo stretto e alto. Finestra grande in alto, divano e lampada scesi con il pavimento.
+  function soggiornoAlto(c, ora) {
+    const s = STANZE[0], d = s.scuro, giu = PAV - 412;
+    c.fillStyle = s.muro; c.fillRect(0, 0, W, H); c.fillStyle = s.riga; for (let x = 0; x < W; x += 50) c.fillRect(x, 0, 25, H);
+    poli(c, [[96, 90], [336, 90], [500, giu + 390], [190, giu + 390]], 'rgba(255,246,214,.09)');
+    finestra(c, 110, 84, 240, 210, ora.cielo, () => { disco(c, 286, 196, 24, 24, '#fff8df'); disco(c, 176, 136, 32, 9, '#fff'); disco(c, 200, 128, 22, 11, '#fff'); tetti(c, 110, 84, 240, 210, ['#cf6b4c', '#b95a44', '#f0cf9f', '#e8bd86', '#8a5a4a']); });
+    c.save(); c.translate(-392, giu);
+    rett(c, 520, 282, 226, 90, 22, d); rett(c, 500, 312, 44, 66, 16, '#2b757b'); rett(c, 722, 312, 44, 66, 16, '#2b757b'); rett(c, 540, 330, 186, 48, 8, '#2b757b');
+    c.fillStyle = d; c.fillRect(632, 332, 3, 44); rett(c, 566, 296, 44, 40, 10, '#3c9397');
+    c.fillStyle = d; c.fillRect(449, 210, 5, 172); rett(c, 430, 380, 43, 8, 4, d); poli(c, [[434, 164], [469, 164], [484, 212], [419, 212]], '#57a5a4');
+    rett(c, 572, 148, 122, 84, 3, d); c.fillStyle = '#57a5a4'; c.fillRect(580, 156, 106, 68); disco(c, 630, 190, 28, 14, d); poli(c, [[654, 190], [674, 176], [674, 204]], d); disco(c, 616, 186, 2.6, 2.6, '#57a5a4');
+    c.restore();
+    if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, 0, W, PAV - 28); }
+    c.save(); c.translate(0, giu); parquet(c, s, W); c.restore();
+  }
+
   function stanza(c, n, quale = 0, w = W, sfondoSolo = false) {
     const s = STANZE[n], ora = ORE[n][quale];
     if (n === 3) { giardino(c, ora, w); if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, 0, w, 400); } prato(c, w); return; }
@@ -990,6 +1008,7 @@
     if (n === 8) { camera(c, ora, quale, w); if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, 0, w, 384); } if (quale) lucine(c); parquet(c, s, w); return; }
     if (n === 9) { corridoio(c, quale, ora, w); if (ora.velo) { c.fillStyle = ora.velo; c.fillRect(0, 0, w, 384); } if (quale) applique(c); passatoia(c, s, w); return; }
     if (n === 10) { tetto(c, ora, quale, w); colmo(c, ora, w); return; }
+    if (H > W) { soggiornoAlto(c, ora); return; }
     c.fillStyle = s.muro; c.fillRect(0, 0, w, H);
     if (n < 2) { c.fillStyle = s.riga; for (let x = 0; x < w; x += 50) c.fillRect(x, 0, 25, 390); }
     else { c.fillStyle = s.riga; for (let x = 0; x < w; x += 62) c.fillRect(x + 2, 0, 58, 390); }
@@ -1258,8 +1277,8 @@
   function segno(c, s, materiale) {
     const stoffa = materiale === 'stoffa', largo = stoffa ? 2.1 : 1.1, scuro = stoffa ? 'rgba(30,14,44,.5)' : 'rgba(18,14,34,.3)'; // la stoffa resta aperta
     for (const k of [-1, 0, 1]) {
-      const x = s.x + k * 6.4, alto = Math.max(2, s.y + [11, 4, 16][k + 1]); if (384 - alto < 8) continue;
-      for (const [dx, col] of [[0.8, 'rgba(255,244,220,.16)'], [0, scuro]]) { unghiata(c, x + dx, alto, 383, largo, s.id % 97 + k); c.fillStyle = col; c.fill(); }
+      const x = s.x + k * 6.4, alto = Math.max(2, s.y + [11, 4, 16][k + 1]); if (PAV - 28 - alto < 8) continue;
+      for (const [dx, col] of [[0.8, 'rgba(255,244,220,.16)'], [0, scuro]]) { unghiata(c, x + dx, alto, PAV - 29, largo, s.id % 97 + k); c.fillStyle = col; c.fill(); }
     }
   }
 
@@ -1352,7 +1371,7 @@
   }
   function cartello(c, testo) {
     c.save(); c.font = '46px "Lilita One", "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    c.lineWidth = 10; c.strokeStyle = NERO; c.strokeText(testo, W / 2, 262); c.fillStyle = '#fff4dc'; c.fillText(testo, W / 2, 262); c.restore();
+    c.lineWidth = 10; c.strokeStyle = NERO; c.strokeText(testo, W / 2, H * 0.582); c.fillStyle = '#fff4dc'; c.fillText(testo, W / 2, H * 0.582); c.restore();
   }
 
   // Manifesto della schermata iniziale: si adatta a qualunque proporzione.
@@ -1381,5 +1400,6 @@
     scalaSprite = 0;
   }
 
-  globale.Disegno = { scena, manifesto, icona, gettone, gatto, LANA, NERO, tratto };
+  misure();
+  globale.Disegno = { misure, scena, manifesto, icona, gettone, gatto, LANA, NERO, tratto };
 })(window);
