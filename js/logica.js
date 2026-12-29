@@ -65,7 +65,7 @@
 
   // Vento a raffiche, una volta per parte: sposta i gomitoli, mai il gatto. Durante l'avviso la girandola gira già dalla
   // parte in cui soffierà. leggero = quanto prende ogni taglia; la spinta resta sotto VX, quindi un gomitolo rallenta ma non torna indietro.
-  // inAria, aTerra: quanto sposta gli oggetti che cadono e quelli sul pavimento. Quelli fermi su una piattaforma non si muovono.
+  // inAria, aTerra: quanto sposta gli oggetti che cadono e quelli appoggiati, a terra o su una piattaforma.
   const VENTO = { calma: 3.2, avviso: 1.1, raffica: 3.2, sale: 0.4, inAria: 0.6, aTerra: 0.35, leggero: { XS: 1.2, S: 1, M: 0.8, L: 0.6, XL: 0.45 } };
 
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
@@ -730,8 +730,9 @@
 
   function cade(st, o, dt) {
     const p = appoggio(st, o, dt);
+    if (!p && o.perso) o.resta = CADUTA.aTerra; // il vento l'ha buttato giù: torna in gioco
     o.su = !!p; o.perso = !!p && !p.colpi && p.aspetto !== 'anta';
-    if (!p) spostaOggetto(st, o, VENTO.inAria, dt);
+    spostaOggetto(st, o, p ? VENTO.aTerra : VENTO.inAria, dt);
     scansa(st, o, dt);
     if (p) { o.y = Math.max(p.y - OGGETTO.r, o.y - OGGETTO.scansa * dt); return; }
     o.y += CADUTA.v * dt;

@@ -453,14 +453,22 @@ test('vento: fermo con il focus, più lento con l’erba gatta, assente negli al
   const st = colVento('S', C, 1); L.caricaLivello(st, 0); assert.equal(st.vento, null); avanza(st, 2);
 });
 
-test('vento: sposta gli oggetti che cadono e, meno, quelli a terra; fermi sulle piattaforme, col focus e a livello finito', () => {
+test('vento: sposta gli oggetti che cadono e, meno, quelli appoggiati; fermi col focus e a livello finito', () => {
   const V = L.VENTO, prova = (x, y, prepara) => { const st = colVento('XS', 440, 1); st.gomitoli[0].vx = 0; st.gatto.x = 30; finoA(st, V.calma + V.avviso + V.sale); L.lasciaOggetto(st, 'scatto', x, y); const o = st.oggetti[0]; if (prepara) prepara(st, o); avanza(st, 0.05); const da = o.x; avanza(st, 1); return o.x - da; };
   const terra = (st, o) => { o.terra = true; o.y = L.CAMPO.pavimento - L.OGGETTO.r; }, spinta = L.LIVELLI[20].vento;
   assert.ok(Math.abs(prova(C, 100) - spinta * V.inAria) < 0.5); assert.ok(Math.abs(prova(C, 0, terra) - spinta * V.aTerra) < 0.5); assert.ok(V.aTerra < V.inAria);
   assert.ok(prova(C, 100, (st) => { st.vento.dir = -1; }) < -20, 'segue il verso del vento');
-  assert.equal(prova(C, 185, (st) => { st.piattaforme = [{ x: C - 40, y: 200, w: 80, h: 12, aspetto: 'mensola' }]; }), 0, 'su una piattaforma resta dov’è');
+  assert.ok(Math.abs(prova(C, 185, (st) => { st.piattaforme = [{ x: C - 40, y: 200, w: 80, h: 12, aspetto: 'mensola' }]; }) - spinta * V.aTerra) < 0.5, 'scivola anche su una piattaforma');
   assert.equal(prova(C, 100, (st) => L.raccogli(st, 'focus')), 0); assert.ok(Math.abs(prova(C, 100, (st) => L.raccogli(st, 'erba')) - spinta * V.inAria * 0.4) < 0.5);
   assert.equal(prova(C, 0, (st, o) => { terra(st, o); st.gomitoli = []; }), 0, 'livello finito'); assert.equal(prova(L.CAMPO.w - 18, 0, terra), 0, 'contro la parete si ferma');
+});
+
+test('vento: un oggetto fermo su una scatola che non si rompe viene buttato giù, e a terra dura quanto gli altri', () => {
+  for (const n of [20, 21]) for (const p of L.LIVELLI[n].piattaforme.filter((q) => q.aspetto === 'scatolaFissa')) {
+    const st = inGioco(n); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = [L.gomitolo('XS', 12, 590, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = p.x > C ? 20 : 440; st.vento.dir = p.x > C ? -1 : 1; finoA(st, L.VENTO.calma + L.VENTO.avviso);
+    L.lasciaOggetto(st, 'scatto', p.x + 13, p.y - L.OGGETTO.r); const o = st.oggetti[0]; avanza(st, 0.1); assert.ok(o.su && o.perso); st.piattaforme = st.piattaforme.filter((q) => q.x === p.x && q.y === p.y);
+    avanza(st, 2.2); assert.ok(!o.su && o.y > p.y, `livello ${n + 1}, scatola a ${p.x},${p.y}`); assert.ok(o.resta > 5.9);
+  }
 });
 
 test('tetto: le casette si rompono e le scatole no, e nel setaccio passano solo gli S', () => {
