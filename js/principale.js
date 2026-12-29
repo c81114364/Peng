@@ -18,20 +18,29 @@
   const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito'].includes(st.fase);
 
   /* ---------- misure ---------- */
-  /* Col tocco il campo prende tutta l'altezza e i comandi stanno sopra il disegno. Il pavimento sotto il gatto si può
-     tagliare un po' (ALTO_MINIMO), e ai lati restano due strisce per i pollici, larghe quanto si sceglie nelle impostazioni (DITA, parte
-     della larghezza). Sui tablet la striscia va sotto. I comandi stanno alti: in fondo allo schermo Android ascolta i suoi gesti per
-     cambiare app (32 pixel) e una pagina non può spegnerli. Per lo stesso motivo stanno accostati al campo e non ai bordi laterali. */
-  const ALTO_MINIMO = 430, POLLICE = { minimo: 60, comodo: 84, sotto: 140 }, SOPRA = 48, PIXEL_MASSIMI = 2.6e6;
-  const DITA = [0, 0.12, 0.15], BORDO = { minimo: 44, parte: 0.14 }; // BORDO = quanto stanno alti i comandi, come in --bordo
-  let dita = 1; try { const v = localStorage.getItem('peng.dita'); if (v !== null && DITA[v] !== undefined) dita = +v; } catch (e) { /* senza memoria resta Medio */ }
+  /* Col tocco sotto il campo c'è una barra con levetta e pulsanti, alta quanto si sceglie nelle impostazioni (BARRA.parte, sul totale):
+     così le dita non coprono il gatto. Il pavimento sotto il gatto si può tagliare un po' (ALTO_MINIMO). I comandi stanno sopra gli
+     ultimi pixel (BARRA.fondo): lì Android ascolta i suoi gesti per cambiare app e una pagina non può spegnerli. */
+  const ALTO_MINIMO = 430, BARRA = { parte: [0.21, 0.24, 0.28], minima: 84, massima: 150, fondo: 36 }, SOPRA = 48, PIXEL_MASSIMI = 2.6e6;
+  let dita = 1; try { const v = localStorage.getItem('peng.dita'); if (v !== null && BARRA.parte[v] !== undefined) dita = +v; } catch (e) { /* senza memoria resta Medio */ }
   function inquadra(w, h) {
-    const lato = Math.min((w - Math.max(POLLICE.minimo, 2 * DITA[dita] * w)) / L.CAMPO.w, h / ALTO_MINIMO), sotto = Math.min(w / L.CAMPO.w, (h - POLLICE.sotto) / L.CAMPO.h);
-    const s = Math.max(lato, sotto), libero = w - L.CAMPO.w * s, destra = Math.max(libero / 2, Math.min(libero, POLLICE.comodo));
-    return { s, x: libero - destra, y: sotto > lato ? Math.max(0, Math.min(h - L.CAMPO.h * s, SOPRA)) : 0, destra, sotto: sotto > lato };
+    const barra = Math.min(BARRA.massima, Math.max(BARRA.minima, BARRA.parte[dita] * h)), s = Math.min(w / L.CAMPO.w, (h - barra) / ALTO_MINIMO);
+    return { s, x: (w - L.CAMPO.w * s) / 2, y: Math.max(0, Math.min(h - barra - L.CAMPO.h * s, SOPRA)), barra, tasto: Math.min(84, barra - BARRA.fondo - 6) };
+  }
+  // Strisciando da un bordo Android rimette la sua barra per 3 secondi e la finestra si restringe. Il gioco non la segue: resta com'è,
+  // un po' coperto in basso dove ci sono solo i comandi. Se la finestra resta piccola, allora si adatta.
+  const BREVE = { w: 60, h: 80, attesa: 4500 };
+  let finestra = null; // { w, h, fino }: l'ultima misura buona e fino a quando tenerla
+  function guardaFinestra() {
+    const w = innerWidth, h = innerHeight, f = finestra, ora = performance.now();
+    if (touch && f && w <= f.w && h <= f.h && (w < f.w || h < f.h) && f.w - w <= BREVE.w && f.h - h <= BREVE.h) {
+      if (!f.fino) { f.fino = ora + BREVE.attesa; setTimeout(misura, BREVE.attesa + 50); }
+      if (ora < f.fino) return f;
+    }
+    return finestra = { w, h, fino: 0 };
   }
   function misura() {
-    const vw = innerWidth, vh = innerHeight;
+    const { w: vw, h: vh } = guardaFinestra();
     ruotato = touch && vh > vw;
     const w = ruotato ? vh : vw, h = ruotato ? vw : vh, largo = w / h > (touch ? 1.6 : 1.85), stretto = !largo && w < 760;
     app.style.width = w + 'px'; app.style.height = h + 'px'; app.style.setProperty('--giro', vw + 'px');
@@ -41,7 +50,9 @@
       const d = Math.min(dpr, Math.sqrt(PIXEL_MASSIMI / (w * h)));
       campo.style.width = w + 'px'; campo.style.height = h + 'px'; campo.width = Math.round(w * d); campo.height = Math.round(h * d);
       scala = q.s * d; quadro = { x: Math.round(q.x * d), y: Math.round(q.y * d), w: campo.width, h: campo.height };
-      app.style.setProperty('--sinistra', q.x + 'px'); app.style.setProperty('--destra', q.destra + 'px');
+      app.style.setProperty('--sinistra', q.x + 'px'); app.style.setProperty('--destra', q.x + 'px');
+      app.style.setProperty('--barra', q.barra + 'px'); app.style.setProperty('--tasto', q.tasto + 'px');
+      riposo = { x: 114, y: h - BARRA.fondo - q.tasto / 2 }; if (!leva) lasciaLeva();
     } else {
       const spazioW = largo ? w - 2 * 96 - 36 - 8 : w - 32 - 12, spazioH = largo ? h - 12 - 8 : h - (stretto ? 128 : 70) - 40 - 40; // sotto il campo c'è la legenda dei tasti
       const fw = Math.max(240, Math.floor(Math.min(spazioW, spazioH * L.CAMPO.w / L.CAMPO.h)));
@@ -49,9 +60,7 @@
       campo.width = Math.round(fw * dpr); campo.height = Math.round(fw * L.CAMPO.h / L.CAMPO.w * dpr);
       scala = campo.width / L.CAMPO.w; quadro = null;
     }
-    app.classList.toggle('fianchi', !!q && q.x >= 56); app.classList.toggle('sotto', !!q && q.sotto);
-    const bordo = q && q.sotto ? BORDO.minimo : Math.max(BORDO.minimo, BORDO.parte * h);
-    app.style.setProperty('--bordo', bordo + 'px'); riposo = { x: q && !q.sotto ? Math.max(q.x / 2, q.x - 45) : 80, y: h - bordo - 40 }; if (!leva) lasciaLeva();
+    app.classList.toggle('fianchi', !!q && q.x >= 56); app.classList.toggle('sotto', !!q && q.x < 56);
     if (app.dataset.vista === 'titolo') {
       const m = $('manifesto'); m.width = Math.round(w * dpr); m.height = Math.round(h * dpr);
       D.manifesto(m.getContext('2d'), w, h, dpr);
@@ -59,7 +68,7 @@
   }
 
   // Dal punto toccato alle coordinate della scena, anche quando è ruotata.
-  function locale(e) { return ruotato ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }
+  function locale(e) { return ruotato ? { x: e.clientY, y: finestra.w - e.clientX } : { x: e.clientX, y: e.clientY }; }
 
   /* ---------- tastiera ---------- */
   const premuti = new Set();
@@ -100,7 +109,7 @@
      Metà sinistra: levetta che nasce dove si appoggia il pollice. Poca inclinazione = passo lento, tanta = corsa.
      A destra i pulsanti: agiscono appena premuti, e tenerli giù non ripete (accorcerebbe da solo l'artiglio appeso). */
   const LEVA = { morto: 7, corsa: 25, torna: 21, raggio: 36 }; // pixel dal centro; torna = sotto, chi correva cammina
-  // leva = { id, x, y, dir, piano }: x e y sono il centro. Senza dita sta a riposo nella striscia, a far vedere dove mettere il pollice.
+  // leva = { id, x, y, dir, piano }: x e y sono il centro. Senza dita sta a riposo nella barra, a far vedere dove mettere il pollice.
   function inclina(x) {
     if (Math.abs(x - leva.x) > LEVA.raggio) leva.x = x - Math.sign(x - leva.x) * LEVA.raggio; // il centro segue il pollice: invertire è subito
     let d = x - leva.x;
@@ -244,7 +253,6 @@
   }
   function chiudi() {
     velo.hidden = true; cambiaVista('gioco'); if (document.activeElement) document.activeElement.blur();
-    immergi();
     daCadere.forEach((o, i) => L.lasciaOggetto(st, o, st.gatto.x + (i % 2 ? -1 : 1) * (60 + 45 * i) * (st.gatto.x > 400 ? -1 : 1), 30 - i * 26)); daCadere = [];
   }
   function cadeDaProva(tipo) { L.lasciaOggetto(st, tipo, st.gatto.x + (st.gatto.x > 400 ? -70 : 70), 30); }
@@ -282,7 +290,7 @@
   $('bAudio').onclick = (e) => { S.cambiaMuto(); mostraAudio(); e.currentTarget.blur(); };
   function mostraAudio() { const m = S.eMuto(); $('bAudio').classList.toggle('muto', m); $('bAudio').setAttribute('aria-label', m ? 'Attiva l’audio' : 'Disattiva l’audio'); }
   // Installato come app è già a schermo intero; su iPhone il browser non lo permette. In quei casi il pulsante non serve.
-  const installata = matchMedia('(display-mode: fullscreen)'), comeApp = installata.matches, schermoPossibile = () => !comeApp && !!document.fullscreenEnabled && (!installata.matches || !!document.fullscreenElement);
+  const installata = matchMedia('(display-mode: fullscreen)'), schermoPossibile = () => !!document.fullscreenEnabled && (!installata.matches || !!document.fullscreenElement);
   const nomeSchermo = () => (document.fullscreenElement ? 'Esci da schermo intero' : 'Schermo intero');
   async function schermoIntero() {
     try {
@@ -290,25 +298,15 @@
       else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (touch) await screen.orientation.lock('landscape'); }
     } catch (x) { /* non permesso qui: la scena è comunque orizzontale */ }
   }
-  // Nell'app strisciando da un bordo Android rimette la barra di sistema per 3 secondi e il gioco si restringe. Nello schermo intero chiesto
-  // dalla pagina, invece, la barra passa sopra e basta. Si entra quando si gioca; "Indietro" fa uscire, e allora si va in pausa.
-  let immersoA = -1e9;
-  function immergi() {
-    if (!comeApp || !touch || !document.fullscreenEnabled || document.fullscreenElement) return;
-    immersoA = performance.now(); document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* si gioca lo stesso */ });
-  }
-  // Tornando da un'altra app Chrome rimette il primo tipo di schermo intero: si esce adesso, e riprendendo si rientra in quello giusto.
-  function emergi() { if (comeApp && document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
-  document.addEventListener('fullscreenchange', () => { if (comeApp && !document.fullscreenElement) apri('pausa'); });
   function mostraSchermo() { for (const b of [$('bSchermo'), $('bSchermoTitolo')]) { b.hidden = !schermoPossibile(); b.setAttribute('aria-label', nomeSchermo()); } $('bSchermoTitolo').textContent = nomeSchermo(); if (vista === 'pausa') riempi(); }
   document.addEventListener('fullscreenchange', mostraSchermo);
   $('bSchermo').onclick = (e) => { e.currentTarget.blur(); schermoIntero(); };
   $('bSchermoTitolo').onclick = schermoIntero;
   $('bImpostazioni').onclick = () => { S.sveglia(); AZIONI.impostazioni(); };
-  $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); immergi(); };
+  $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
   $('bNuova').onclick = () => { S.sveglia(); nuova(); misura(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { apri('pausa'); emergi(); } });
-  addEventListener('blur', () => { premuti.clear(); if (performance.now() - immersoA < 800) return; apri('pausa'); emergi(); }); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
+  document.addEventListener('visibilitychange', () => { if (document.hidden) apri('pausa'); });
+  addEventListener('blur', () => { premuti.clear(); apri('pausa'); }); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
 
   /* ---------- ciclo ---------- */
   let prima = 0, resto = 0;

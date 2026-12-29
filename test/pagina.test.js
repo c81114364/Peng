@@ -118,7 +118,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     test(`tocco, telefono ${nome}: levetta a due velocità e pulsanti, anche insieme`, () => conPagina({ viewport, hasTouch: true, isMobile: true }, async (p, ctx) => {
       await inGioco(p, true); const d = await dita(p, ctx), grande = await d.centro('#bGraffio'), libero = () => quando(p, () => !Peng.stato.graffi.length);
       const va = (v) => quando(p, (n) => Math.round(Peng.stato.gatto.vx) === n, v), a = await stato(p);
-      assert.equal(await aRiposo(p), true, 'finché non si tocca sta a riposo nella striscia');
+      assert.equal(await aRiposo(p), true, 'finché non si tocca sta a riposo nella barra');
       await d.giu(1, 90, 300); assert.equal(await aRiposo(p), false); await p.waitForTimeout(60); assert.equal(await velocita(p), 0, 'appena appoggiato sta fermo');
       await d.muovi(1, 104, 300); await va(80); await d.muovi(1, 122, 290); await va(200); await d.muovi(1, 113, 290); await va(200); await d.muovi(1, 106, 290); await va(80);
       await d.muovi(1, 150, 300); await va(200); await d.muovi(1, 80, 300); await va(-200); // il centro ha seguito il pollice: inverte subito
@@ -160,22 +160,25 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
       // Il campo sta tutto nello schermo (del pavimento si può tagliare poco) e ne riempie la larghezza o l'altezza.
       const q = await p.evaluate(() => Peng.quadro), destro = q.x + 800 * q.scala, largo = Math.max(width, height), px = q.w / largo;
       assert.ok(q.x >= 0 && q.y >= 0 && destro <= q.w + 1 && q.y + 429 * q.scala <= q.h, `${dove}: campo tagliato ${JSON.stringify(q)}`);
-      if (!spazio) assert.ok(800 * q.scala > q.w * 0.93 || q.y + 429 * q.scala > q.h - 2 || q.w - 800 * q.scala <= 61 * px, `${dove}: spazio sprecato ${JSON.stringify(q)}`);
-      // I comandi stanno sopra la zona in basso dove Android ascolta i gesti per cambiare app (32 pixel) e, con lo spazio per le dita, fuori dal campo.
-      const c = await p.evaluate(() => { const f = (e) => { const g = document.getElementById(e), m = g.id === 'leva' ? new DOMMatrix(getComputedStyle(g).transform) : null; let x = 0, y = 0; for (let n = g; n && n.id !== 'app'; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: x + (m ? m.e : 0), y: y + (m ? m.f : 0), w: g.offsetWidth, h: g.offsetHeight, visibile: getComputedStyle(g).visibility === 'visible' }; }; return { alto: document.getElementById('app').offsetHeight, lista: ['bGraffio', 'bDifesa', 'leva'].map(f) }; });
-      for (const e of c.lista) assert.ok(c.alto - e.y - e.h >= 43.5, `${dove}: comando nella zona dei gesti ${JSON.stringify(e)}`);
-      const [g, , l] = c.lista, accanto = q.x > 56 * px && q.y === 0;
-      if (spazio && width / height !== 4 / 3 && largo / Math.min(width, height) > 1.7) { assert.ok(accanto && l.visibile, `${dove}: manca la striscia`); assert.ok(g.x * px >= 800 * q.scala + q.x - 1, `${dove}: il graffio copre il campo`); if (width >= 900) for (const e of [g, l]) assert.ok(e.x >= 24 && e.x + e.w <= largo - 24, `${dove}: comando nei 24 pixel dove Android fa ricomparire la barra ${JSON.stringify(e)}`); assert.ok((l.x + 58) * px <= q.x + 1, `${dove}: il pollice sinistro copre il campo`); }
-      // Con il gatto nell'angolo destro il pulsante ne copre al massimo un pezzetto.
-      const bottone = await p.evaluate(() => { const b = document.getElementById('bGraffio'), c = document.getElementById('azioni'); return { x: c.offsetLeft + b.offsetLeft, y: c.offsetTop + b.offsetTop }; });
-      assert.ok(bottone.x * px > q.x + 780 * q.scala || bottone.y * px > q.y + 412 * q.scala, `${dove}: il pulsante copre il gatto`);
+      // Levetta e pulsanti stanno tutti sotto il campo, ma sopra la zona dove Android ascolta i gesti per cambiare app (32 pixel) e lontano dai lati.
+      const c = await p.evaluate(() => { const f = (e) => { const g = document.getElementById(e), m = g.id === 'leva' ? new DOMMatrix(getComputedStyle(g).transform) : null; let x = 0, y = 0; for (let n = g; n && n.id !== 'app'; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: x + (m ? m.e : 0), y: y + (m ? m.f : 0), w: g.offsetWidth, h: g.offsetHeight }; }; return { alto: document.getElementById('app').offsetHeight, lista: ['bGraffio', 'bDifesa', 'leva'].map(f) }; });
+      for (const e of c.lista) { assert.ok(c.alto - e.y - e.h >= 35, `${dove}: comando nella zona dei gesti ${JSON.stringify(e)}`); assert.ok(e.x >= 40 && e.x + e.w <= largo - 40 && e.h >= 41, `${dove}: comando troppo di lato o piccolo ${JSON.stringify(e)}`); assert.ok(e.y * px >= q.y + 429 * q.scala, `${dove}: comando sopra il campo ${JSON.stringify(e)}`); }
+      assert.ok(800 * q.scala > q.w - 2 || q.y + 429 * q.scala > q.h - 153 * px, `${dove}: spazio sprecato ${JSON.stringify(q)}`);
     }
+  }));
+
+  test('tocco: la barra di Android che compare per poco non ridimensiona il gioco, una finestra davvero più piccola sì', () => conPagina({ viewport: { width: 998, height: 448 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
+    await inGioco(p, true); await p.evaluate(() => { Peng.stato.invulnerabile = true; }); const q = () => p.evaluate(() => JSON.stringify([Peng.quadro, document.getElementById('app').offsetHeight])), prima = await q(), va = (v) => quando(p, (n) => Math.round(Peng.stato.gatto.vx) === n, v), d = await dita(p, ctx);
+    await p.setViewportSize({ width: 960, height: 390 }); await p.waitForTimeout(700); assert.equal(await q(), prima); await d.giu(1, 90, 330); await d.muovi(1, 130, 330); await va(200); await d.su(1);
+    await p.setViewportSize({ width: 998, height: 448 }); await p.waitForTimeout(200); assert.equal(await q(), prima);
+    await p.setViewportSize({ width: 960, height: 390 }); await p.waitForTimeout(4900); assert.notEqual(await q(), prima, 'se resta piccola si adatta');
+    await p.setViewportSize({ width: 740, height: 360 }); await p.waitForTimeout(200); assert.equal(await p.evaluate(() => document.getElementById('app').offsetHeight), 360, 'un cambio grande vale subito');
   }));
 
   test('impostazioni: lo spazio per le dita cambia subito il campo, resta salvato e col mouse non c’è', () => conPagina({ viewport: { width: 998, height: 448 }, hasTouch: true, isMobile: true }, async (p) => {
     const scala = () => p.evaluate(() => Peng.quadro.scala), scelto = () => p.evaluate(() => document.querySelector('[data-f="dita"][aria-pressed="true"]').textContent);
     await inGioco(p, true); const media = await scala(); await p.tap('#bPausa'); await pannelloPronto(p); await p.tap('[data-f="impostazioni"]'); await pannelloPronto(p); assert.equal(await scelto(), 'Medio');
-    await p.tap('[data-f="dita"][data-v="0"]'); assert.equal(await scelto(), 'Poco'); assert.ok(await scala() > media * 1.05); await p.tap('[data-f="dita"][data-v="2"]'); assert.ok(await scala() < media * 0.95);
+    await p.tap('[data-f="dita"][data-v="0"]'); assert.equal(await scelto(), 'Poco'); assert.ok(await scala() > media * 1.02); await p.tap('[data-f="dita"][data-v="2"]'); assert.ok(await scala() < media * 0.97);
     await p.reload(); await p.tap('#bImpostazioni'); assert.equal(await scelto(), 'Tanto');
   }).then(() => conPagina({}, async (p) => { await p.click('#bImpostazioni'); assert.equal(await p.locator('[data-f="dita"]').count(), 0); })));
 

@@ -70,7 +70,7 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.touch { display: block; padding: 0; background: var(--piano); --su: env(safe-area-inset-top, 0px); }
 #app.touch.ruotato { --su: env(safe-area-inset-right, 0px); }
 #app.touch #cornice { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; }
-#app.touch :is(#stato, #tasti, #caselle, #azioni) { z-index: 1; }
+#app.touch :is(#stato, #tasti, #caselle, #azioni, #leva) { z-index: 1; }
 #app.touch #stato { position: absolute; left: 16px; top: calc(8px + var(--su)); display: flex; align-items: center; gap: 10px; pointer-events: none; }
 #app.touch #stato h2 { font-size: 17px; -webkit-text-stroke: 4px var(--nero); paint-order: stroke fill; }
 #app.touch #stato p { display: none; }
@@ -90,25 +90,21 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.touch .casella canvas { width: 38px; height: 38px; border-radius: 50%; background: var(--nero); }
 #app.touch .casella span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #app.touch .casella i { display: none; }
-#app.touch #azioni { position: absolute; bottom: var(--bordo, 44px); right: max(3px, calc((var(--destra) - 80px) / 2), calc(var(--destra) - 85px)); display: flex; flex-direction: column; align-items: center; gap: 18px; }
-#app.touch.sotto #azioni { flex-direction: row; align-items: flex-end; right: 20px; }
-.azione { --lato: 80px; position: relative; flex: none; width: var(--lato); height: var(--lato); padding: 6px; border-radius: 50%; touch-action: none; background: var(--nero); opacity: .94; }
-#bDifesa { --lato: 62px; padding: 7px; background: conic-gradient(#ffd45c calc(var(--carica, 1) * 1turn), rgba(255, 244, 220, .25) 0); box-shadow: 0 0 0 2.5px var(--nero); }
-/* Con la striscia stretta i pulsanti si rimpiccioliscono, così il gatto nell'angolo si vede. */
-#app.touch:not(.sotto) #bGraffio { --lato: clamp(60px, calc(var(--destra) - 4px), 80px); }
-#app.touch:not(.sotto) #bDifesa { --lato: clamp(52px, calc(var(--destra) - 22px), 62px); }
-.azione::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; } /* risponde anche un po' fuori dal disegno */
-#bGraffio::before { inset: -8px -14px -16px -16px; }
+#app.touch::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--barra); background: rgba(16, 8, 20, .8); border-top: 2px solid var(--nero); box-sizing: border-box; pointer-events: none; }
+#app.touch #azioni { position: absolute; bottom: 36px; right: 52px; display: flex; align-items: center; gap: 28px; }
+.azione { --lato: var(--tasto, 80px); position: relative; flex: none; width: var(--lato); height: var(--lato); padding: 6px; border-radius: 50%; touch-action: none; background: var(--nero); opacity: .94; }
+#bDifesa { --lato: max(42px, calc(var(--tasto, 80px) * .84)); padding: 7px; background: conic-gradient(#ffd45c calc(var(--carica, 1) * 1turn), rgba(255, 244, 220, .25) 0); box-shadow: 0 0 0 2.5px var(--nero); }
+.azione::before { content: ""; position: absolute; inset: -14px -12px -36px -26px; border-radius: 20px; } /* risponde anche un po' fuori dal disegno */
+#bGraffio::before { inset: -14px -50px -36px -14px; }
 .azione span { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--nero); }
 .azione canvas { width: 116%; height: 116%; margin: -8%; }
 .azione.scarica canvas { opacity: .45; }
 .azione.giu { transform: scale(.92); filter: brightness(1.18); }
-#app.touch #leva { display: block; position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; border: 2px solid rgba(255, 244, 220, .4); background: rgba(255, 244, 220, .1); pointer-events: none; }
-#leva i { position: absolute; left: 20px; top: 20px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 244, 220, .35); }
+#app.touch #leva { display: block; position: absolute; left: -66px; top: calc(var(--tasto) / -2); width: 132px; height: var(--tasto); border-radius: 99px; border: 2px solid rgba(255, 244, 220, .4); background: rgba(255, 244, 220, .1); pointer-events: none; }
+#leva i { position: absolute; left: 46px; top: calc(50% - 18px); width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 244, 220, .35); }
 #leva.corsa i { background: rgba(255, 244, 220, .65); }
-#leva::before, #leva::after { content: ""; position: absolute; top: 34px; width: 8px; height: 8px; border: solid rgba(255, 244, 220, .6); border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); left: 9px; }
-#leva::after { left: auto; right: 9px; transform: rotate(225deg); }
-#app.touch:not(.fianchi, .sotto) #leva.riposo { visibility: hidden; } /* senza striscia coprirebbe il gatto nell'angolo */
+#leva::before, #leva::after { content: ""; position: absolute; top: calc(50% - 5px); width: 9px; height: 9px; border: solid rgba(255, 244, 220, .6); border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); left: 16px; }
+#leva::after { left: auto; right: 16px; transform: rotate(225deg); }
 /* Riquadro stretto accanto a una chat. */
 #app.stretto:not(.touch) { grid-template: "stato tasti" auto "caselle caselle" auto "campo campo" auto "legenda legenda" auto / 1fr auto; }
 #app.stretto:not(.touch) .casella { flex: 1; width: auto; font-size: 13px; }
