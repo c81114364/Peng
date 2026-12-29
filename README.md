@@ -14,7 +14,7 @@ Non serve installare nulla: basta aprire `index.html`.
 | Pausa / menu di prova | `P` / `T` | Pulsante in alto a destra; il menu di prova è nella pausa |
 
 La levetta nasce dove si appoggia il pollice; distanze in `LEVA`, dentro `js/principale.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/logica.js`.
-Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova.
+Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sito pubblico questi tasti e il menu di prova non ci sono (`PUBBLICA`, dentro `js/principale.js`).
 
 ## Oggetti e miglioramenti
 

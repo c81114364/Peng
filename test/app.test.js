@@ -43,6 +43,22 @@ describe('installata', { skip: chromium ? false : 'Playwright non installato' },
     rete.spegni(); await p.reload(); assert.equal(await p.evaluate(() => Peng.vista), 'titolo');
   }));
 
+  // Gli stessi file, ma serviti all'indirizzo pubblico.
+  test('sul sito pubblico il menu di prova non c’è, né con i pulsanti né con i tasti', async () => {
+    // indirizzo inventato: niente service worker, che scaricherebbe sw.js dalla rete vera senza passare da route
+    const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }), premi = async (q) => { await p.waitForTimeout(450); await p.click(q); };
+    const prove = () => p.evaluate(() => ['bProva', 'legendaProva'].map((id) => document.getElementById(id).offsetWidth > 0));
+    try {
+      await p.route('https://prova.github.io/**', (r) => { const f = path.join(RADICE, new URL(r.request().url()).pathname.replace(/^\/Peng\//, '') || 'index.html'); return r.fulfill({ body: fs.readFileSync(f), contentType: TIPI[path.extname(f)] }); });
+      for (const [url, attesi] of [['https://prova.github.io/Peng/', false], [require('node:url').pathToFileURL(path.join(RADICE, 'index.html')).href, true]]) {
+        await p.goto(url); await p.click('#bGioca'); await p.waitForFunction(() => Peng.stato.fase === 'gioco'); await p.evaluate(() => { Peng.stato.invulnerabile = true; });
+        assert.deepEqual(await prove(), [attesi, attesi]); await p.keyboard.press('1'); assert.equal(await p.evaluate(() => Peng.stato.oggetti.length), attesi ? 1 : 0);
+        await p.keyboard.press('t'); assert.equal(await p.evaluate(() => Peng.vista), attesi ? 'prova' : 'gioco'); if (attesi) await premi('[data-f="chiudi"]');
+        await p.keyboard.press('p'); assert.equal(await p.locator('[data-f="prova"]').count(), attesi ? 1 : 0); assert.equal(await p.locator('[data-f="menu"]').count(), 1); await premi('[data-f="chiudi"]'); assert.equal(await p.evaluate(() => Peng.vista), 'gioco');
+      }
+    } finally { await b.close(); }
+  });
+
   test('versione nuova: arriva da sola nel menu, ma non interrompe una partita', () => sito(async (p, url, rete) => {
     const sw = fs.readFileSync(path.join(RADICE, 'sw.js'), 'utf8'), html = fs.readFileSync(path.join(RADICE, 'index.html'), 'utf8');
     const versione = (n) => ({ 'sw.js': sw.replace(/VERSIONE = '[^']*'/, `VERSIONE = 'prova${n}'`), 'index.html': html.replace('<h1>Peng</h1>', `<h1>Peng ${n}</h1>`) });

@@ -6,6 +6,9 @@
   const app = $('app'), campo = $('campo'), c = campo.getContext('2d'), velo = $('velo'), pannello = $('pannello');
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Sul sito pubblico il menu di prova e gli oggetti a comando non ci sono: restano sulla pagina privata e aprendo il file.
+  const PUBBLICA = location.hostname.endsWith('.github.io');
+
   let st = L.nuovaPartita();
   let vista = 'titolo';        // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni
   let tornaA = 'titolo';       // da dove si sono aperte le impostazioni: titolo o pausa
@@ -70,7 +73,7 @@
       if (DIFESA.includes(e.code)) comandi.difesa = true;
       if (e.code === 'KeyP' || e.code === 'Escape') apri('pausa');
       if (e.code === 'KeyT') apri('prova');
-      const prova = /^Digit\d$/.test(e.code) && Object.keys(L.OGGETTI)[(+e.code[5] + 9) % 10]; // lo 0 è il decimo
+      const prova = !PUBBLICA && /^Digit\d$/.test(e.code) && Object.keys(L.OGGETTI)[(+e.code[5] + 9) % 10]; // lo 0 è il decimo
       if (prova) cadeDaProva(prova);
       return;
     }
@@ -208,7 +211,7 @@
   const dati = () => `<div class="dati"><div><b>${st.livello + 1}</b>livello</div><div><b>${durata(st.tempoTotale)}</b>tempo di gioco</div><div><b>${st.lanci ? Math.round(100 * Math.min(1, st.colpi / st.lanci)) : 0}%</b>graffi a segno</div></div>`;
   const PANNELLI = {
     pausa: () => `<h2>Pausa</h2><p>Livello ${st.livello + 1}, ${L.STANZE[L.LIVELLI[st.livello].stanza].nome.toLowerCase()}. I gomitoli aspettano.</p><button class="forte" data-f="chiudi">Riprendi</button>
-      <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}<button data-f="prova">Menu di prova</button></div>
+      <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}${PUBBLICA ? '' : '<button data-f="prova">Menu di prova</button>'}</div>
       <div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
     impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>
       <button class="forte" data-f="indietro">Indietro</button>`,
@@ -226,7 +229,7 @@
   function riempi() { pannello.innerHTML = PANNELLI[vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i)); }
   function cambiaVista(v) { vista = v; if (v !== 'impostazioni') app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('tasti').inert = $('azioni').inert = v !== 'gioco'; lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
   // Pausa e menu di prova si aprono solo giocando.
-  function apri(v) { if ((v === 'pausa' || v === 'prova') && (vista !== 'gioco' || !inGioco())) return; mostra(v); }
+  function apri(v) { if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (vista !== 'gioco' || !inGioco()))) return; mostra(v); }
   function mostra(v) {
     cambiaVista(v); riempi(); velo.hidden = false; apertoA = performance.now();
     pannello.setAttribute('aria-label', pannello.querySelector('h2').textContent); pannello.scrollTop = 0;
@@ -321,6 +324,7 @@
       Object.assign(st, salvato.conti);
       if (salvato.scelta) { st.gomitoli = []; st.fase = 'scelta'; } // livello già finito: si riparte dalla scelta
     }
+    $('bProva').hidden = $('legendaProva').hidden = PUBBLICA;
     $('tasti').inert = $('azioni').inert = true; mostraTitolo(); mostraAudio(); mostraSchermo(); misura(); aggiornaStato(); requestAnimationFrame(giro);
     if (document.fonts) document.fonts.ready.then(misura);
   }
