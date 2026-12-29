@@ -71,7 +71,7 @@ Le prove si eseguono con `node --test` dalla cartella del progetto. Quelle della
 
 Col tocco il campo copre lo schermo e i comandi stanno sopra il disegno; misure in `inquadra`, dentro `js/principale.js`. Nelle impostazioni si sceglie lo spazio per le dita: quanto sono larghe le due strisce accanto al campo (`DITA`). I comandi restano almeno 44 pixel sopra il bordo basso (`BORDO`): negli ultimi 32 Android ascolta i gesti per cambiare app, e una pagina web non può spegnerli. Con la tastiera restano la barra in alto e la cornice.
 
-Su un sito HTTPS il gioco si installa come app: si apre a schermo intero in orizzontale e funziona senza rete. I file si salvano tutti insieme, quindi prima di pubblicare va aggiornata la versione, altrimenti i telefoni tengono la copia vecchia:
+Su un sito HTTPS il gioco si installa come app: si apre a schermo intero in orizzontale e funziona senza rete. Durante la partita l'app chiede in più lo schermo intero della pagina (`immergi`): in quello del manifesto, strisciando da un bordo, Android rimette la barra di sistema per qualche secondo e il gioco si restringe. Il gesto Indietro esce da questo schermo intero e mette in pausa. I file si salvano tutti insieme, quindi prima di pubblicare va aggiornata la versione, altrimenti i telefoni tengono la copia vecchia:
 
 ```
 node strumenti/versione.js

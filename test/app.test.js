@@ -43,6 +43,24 @@ describe('installata', { skip: chromium ? false : 'Playwright non installato' },
     rete.spegni(); await p.reload(); assert.equal(await p.evaluate(() => Peng.vista), 'titolo');
   }));
 
+  // Il browser di prova non sa fingersi installato: si finge solo la risposta a display-mode.
+  test('nell’app si gioca nello schermo intero della pagina: chi esce va in pausa, chi riprende rientra', async () => {
+    const b = await chromium.launch(), indirizzo = require('node:url').pathToFileURL(path.join(RADICE, 'index.html')).href;
+    try {
+      for (const app of [true, false]) {
+        const ctx = await b.newContext({ viewport: { width: 998, height: 448 }, hasTouch: true, isMobile: true }), p = await ctx.newPage();
+        if (app) await p.addInitScript(() => { const vero = window.matchMedia.bind(window); window.matchMedia = (q) => (q.includes('display-mode') ? { matches: true } : vero(q)); });
+        const intero = () => p.evaluate(() => !!document.fullscreenElement), vista = (v) => p.waitForFunction((x) => Peng.vista === x, v), riprendi = async () => { await p.waitForTimeout(450); await p.tap('[data-f="chiudi"]'); await vista('gioco'); };
+        await p.goto(indirizzo); assert.equal(await intero(), false); await p.tap('#bGioca'); await p.waitForFunction(() => Peng.stato.fase === 'gioco'); assert.equal(await intero(), app);
+        if (!app) { await ctx.close(); continue; }
+        assert.equal(await p.evaluate(() => Peng.vista), 'gioco'); await p.evaluate(() => { Peng.stato.invulnerabile = true; return document.exitFullscreen(); }); await vista('pausa');
+        assert.equal(await p.locator('[data-f="schermo"]').count(), 0); await riprendi(); await p.waitForFunction(() => document.fullscreenElement);
+        await p.waitForTimeout(850); await p.evaluate(() => dispatchEvent(new Event('blur'))); await vista('pausa'); await p.waitForFunction(() => !document.fullscreenElement); await riprendi(); await p.waitForFunction(() => document.fullscreenElement);
+        await p.tap('#bPausa'); await vista('pausa'); assert.equal(await intero(), true, 'il pulsante di pausa non fa uscire'); await ctx.close();
+      }
+    } finally { await b.close(); }
+  });
+
   // Gli stessi file, ma serviti all'indirizzo pubblico.
   test('sul sito pubblico il menu di prova non c’è, né con i pulsanti né con i tasti', async () => {
     // indirizzo inventato: niente service worker, che scaricherebbe sw.js dalla rete vera senza passare da route
