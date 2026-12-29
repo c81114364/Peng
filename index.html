@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Peng, gatto e gomitoli</title>
-<meta name="claude:search" content="Gioco arcade in stile Pang: un gatto siamese graffia il muro dal basso verso il soffitto e divide i gomitoli che rimbalzano in gomitoli sempre più piccoli. Ventidue livelli fra soggiorno, libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera, corridoio e tetto, oggetti che cadono, tre miglioramenti da scegliere a fine livello. Si gioca con la tastiera o con i pollici, in orizzontale. Stanze illustrate dai colori pieni, simile a Buster Bros.">
+<meta name="claude:search" content="Gioco arcade in stile Pang: un gatto siamese graffia il muro dal basso verso il soffitto e divide i gomitoli che rimbalzano in gomitoli sempre più piccoli. Ventidue livelli fra soggiorno, libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera, corridoio e tetto, oggetti che cadono, tre miglioramenti da scegliere a fine livello. Si gioca con la tastiera o con i pollici, tenendo il telefono in verticale. Stanze illustrate dai colori pieni, simile a Buster Bros.">
 <meta name="description" content="Un gatto siamese contro i gomitoli che si dividono. Si gioca dal telefono o dal computer.">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f383c">
@@ -39,7 +39,7 @@
     <button id="bGraffio" class="azione" tabindex="-1" data-a="fuoco"><span><canvas width="240" height="240"></canvas></span></button>
   </div>
   <div id="leva" class="riposo" aria-hidden="true"><i></i></div>
-  <p id="legenda"><kbd>←</kbd><kbd>→</kbd> muovi <kbd>Spazio</kbd> graffia <kbd>↓</kbd> difesa <kbd>P</kbd> pausa <span id="legendaProva"><kbd>T</kbd> menu di prova</span></p>
+  <p id="legenda"><span><kbd>←</kbd><kbd>→</kbd> muovi</span><span><kbd>Spazio</kbd> graffia</span><span><kbd>↓</kbd> difesa</span><span><kbd>P</kbd> pausa</span><span id="legendaProva"><kbd>T</kbd> menu di prova</span></p>
 
   <div id="titolo">
     <canvas id="manifesto" aria-hidden="true"></canvas>
@@ -51,7 +51,6 @@
       <ul class="comandi tocco"><li>Sposta il pollice sinistro: poco cammina, tanto corre</li><li>Pulsante grande: graffia</li><li>Pulsante piccolo: usa l’oggetto Difesa, se ce l’hai</li></ul>
       <ul class="comandi tastiera"><li><kbd>←</kbd> <kbd>→</kbd> per muoverti</li><li><kbd>Spazio</kbd> per graffiare</li><li><kbd>↓</kbd> per usare l’oggetto Difesa, se ce l’hai</li></ul>
     </div>
-    <button id="bVerticale" hidden>Prova i livelli in verticale</button>
   </div>
   <div id="velo" hidden><div id="pannello" role="dialog" aria-modal="true"></div></div>
 </div>

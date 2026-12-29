@@ -1,6 +1,6 @@
 // Fa funzionare il gioco anche senza rete. I file si salvano tutti insieme, quindi non si mescolano mai due versioni.
 // La versione la scrive strumenti/versione.js: va lanciato ogni volta che cambia un file dell'elenco.
-const VERSIONE = 'f5371abb83';
+const VERSIONE = '4f80fdd941';
 const FILE = [
   './', 'index.html', 'manifest.webmanifest', 'css/stile.css',
   'js/logica.js', 'js/disegno.js', 'js/suoni.js', 'js/principale.js', 'js/app.js',

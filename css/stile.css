@@ -11,8 +11,7 @@ canvas { display: block; }
 [hidden] { display: none !important; }
 
 #app { position: absolute; inset: 0 auto auto 0; width: 100%; height: 100%; overflow: hidden; background: var(--fondo); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
-  display: grid; gap: 10px 18px; padding: 10px 16px; justify-content: center; align-content: center; align-items: center;
-  grid-template: "stato caselle tasti" auto "campo campo campo" auto "legenda legenda legenda" auto / auto 1fr auto; }
+  display: grid; gap: 10px 18px; padding: 8px 14px; align-items: center; }
 #app[data-stanza="1"] { --fondo: #263a66; --piano: #1a2a4d; }
 #app[data-stanza="2"] { --fondo: #20254a; --piano: #151936; }
 #app[data-stanza="3"] { --fondo: #24503a; --piano: #163626; }
@@ -23,8 +22,6 @@ canvas { display: block; }
 #app[data-stanza="8"] { --fondo: #2c4250; --piano: #1c2c37; }
 #app[data-stanza="9"] { --fondo: #56292f; --piano: #391a1f; }
 #app[data-stanza="10"] { --fondo: #2a2f55; --piano: #1a1e3a; }
-/* Telefono tenuto in verticale: la scena resta orizzontale. */
-#app.ruotato { transform-origin: 0 0; transform: translateX(var(--giro)) rotate(90deg); }
 
 #stato { grid-area: stato; display: grid; grid-template-columns: auto auto; column-gap: 12px; align-items: baseline; justify-content: start; }
 #stato h2 { font-size: 24px; }
@@ -48,51 +45,52 @@ button svg { width: 24px; height: 24px; display: block; margin: auto; fill: none
 .forte:active { transform: translateY(3px); box-shadow: 0 1px 0 #9c4212; }
 
 #cornice { grid-area: campo; justify-self: center; border: 6px solid #6b3a24; border-radius: 14px; box-shadow: 0 0 0 2px var(--nero), inset 0 0 0 2px var(--nero); background: var(--nero); overflow: hidden; }
-#legenda { grid-area: legenda; justify-self: center; text-align: center; font-size: 14px; font-weight: 500; }
-kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; background: var(--crema); color: var(--nero); border-radius: 5px; padding: 4px 7px; margin: 0 2px 0 8px; }
+#legenda { grid-area: legenda; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 14px; font-weight: 500; }
+kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; background: var(--crema); color: var(--nero); border-radius: 5px; padding: 4px 7px; margin: 0 3px 0 0; }
 
-/* Schermo largo e basso, come un telefono in orizzontale: comandi ai lati, campo a tutta altezza. */
-#app.largo:not(.touch) { gap: 6px 10px; padding: 6px 8px; justify-content: stretch; grid-template: "stato campo caselle" 1fr "tasti campo caselle" auto / minmax(96px, 1fr) auto minmax(96px, 1fr); }
-#app.largo:not(.touch) #stato { display: block; align-self: start; justify-self: center; text-align: center; }
-#app.largo:not(.touch) #stato h2 { font-size: 20px; }
-#app.largo:not(.touch) #vite { justify-content: center; margin-top: 6px; }
-#app.largo:not(.touch) #vite svg { width: 21px; }
-#app.largo:not(.touch) #caselle { flex-direction: column; align-self: center; justify-self: center; gap: 6px; width: 100%; max-width: 116px; }
-#app.largo:not(.touch) .casella { width: 100%; flex-direction: column; gap: 3px; padding: 6px 4px 9px; text-align: center; font-size: 13px; }
-#app.largo:not(.touch) .casella span { min-height: 2.3em; display: grid; place-items: center; }
-#app.largo:not(.touch) .casella i { left: 10px; right: 10px; bottom: 4px; }
-#app.largo:not(.touch) #tasti { display: grid; grid-template-columns: 44px 44px; justify-content: center; align-self: end; }
-#app.largo:not(.touch) #cornice { border-width: 4px; border-radius: 10px; }
-#app.largo #legenda, #app.touch #legenda { display: none; }
-/* Tocco: la scena copre lo schermo e tutto il resto sta nella barra sotto il campo. I pulsanti dicono anche che cosa si ha,
-   quindi delle caselle resta solo Tempo, e solo quando serve. */
+/* Computer: il campo sta al centro, livello e pulsanti a sinistra, oggetti e tasti a destra, accostati al campo. */
+#app.largo { gap: 10px 24px; justify-content: stretch; grid-template: "stato campo caselle" 1fr "tasti campo legenda" auto / minmax(150px, 1fr) auto minmax(150px, 1fr); }
+#app.largo #stato { display: block; align-self: start; justify-self: end; text-align: right; margin-top: 10px; }
+#app.largo #stato h2 { font-size: 32px; }
+#app.largo #stato p { font-size: 17px; }
+#app.largo #vite { justify-content: flex-end; margin-top: 12px; height: 28px; font-size: 22px; }
+#app.largo #vite svg { width: 30px; height: 27px; }
+#app.largo #caselle { flex-direction: column; align-self: start; justify-self: start; gap: 10px; margin-top: 10px; }
+#app.largo .casella { width: min(190px, 100%); padding: 8px 10px 8px 8px; font-size: 16px; }
+#app.largo .casella canvas { width: 48px; height: 48px; }
+#app.largo .casella i { left: 64px; bottom: 7px; }
+#app.largo #tasti { display: grid; grid-template-columns: 48px 48px; grid-auto-rows: 48px; justify-content: end; align-self: end; margin-bottom: 10px; }
+#app.largo #legenda { display: grid; gap: 9px; justify-self: start; align-self: end; margin-bottom: 10px; font-size: 15px; }
+/* Riquadro stretto accanto a una chat. */
+#app.stretto { justify-content: center; align-content: center; grid-template: "stato tasti" auto "caselle caselle" auto "campo campo" auto "legenda legenda" auto / 1fr auto; }
+#app.stretto .casella { flex: 1; width: auto; font-size: 13px; }
+#app.touch #legenda { display: none; }
+/* Tocco: la scena copre lo schermo e tutto il resto sta nella barra sotto il campo, su due righe: sopra livello, vite, Tempo e pausa,
+   sotto levetta, Difesa e Graffio. I pulsanti dicono anche che cosa si ha, quindi delle caselle resta solo Tempo, e solo quando serve. */
 #azioni, #leva { display: none; }
-#app.touch { display: block; padding: 0; background: var(--piano); --riga: calc(36px + var(--tasto) / 2); --destri: calc(104px + var(--tasto) * 1.84); }
-#app.touch :is(#tasti, #caselle) { --largo: clamp(2px, calc((100% - 640px) * .4), 150px); }
+#app.touch { display: block; padding: 0; background: var(--piano); --riga: calc(var(--barra) - 32px); }
 #app.touch #cornice { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; }
 #app.touch :is(#stato, #tasti, #caselle, #azioni, #leva) { z-index: 1; }
-/* Nella barra, da sinistra: levetta, livello e vite, Tempo, pausa, Difesa, Graffio. --riga = altezza del centro dei comandi, --destri = quanto occupano Difesa e Graffio. */
-#app.touch #stato { position: absolute; left: 204px; bottom: var(--riga); transform: translateY(50%); display: grid; grid-template-columns: auto auto; column-gap: 9px; align-items: baseline; justify-content: start; pointer-events: none; }
+#app.touch #stato { position: absolute; left: 22px; bottom: var(--riga); transform: translateY(50%); display: grid; grid-template-columns: auto auto; column-gap: 9px; align-items: baseline; justify-content: start; pointer-events: none; max-width: calc(100% - 156px); }
 #app.touch #stato h2 { font-size: 21px; line-height: 1.1; }
-#app.touch #stato p { font-size: 15px; line-height: 1.1; }
+#app.touch #stato p { font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app.touch #vite { font-size: 19px; height: 26px; }
 #app.touch #vite svg { width: 26px; height: 23px; }
-@media (max-width: 760px) and (orientation: landscape), (max-height: 760px) and (orientation: portrait) { #app.touch #stato { left: 194px; } #app.touch #stato p { display: none; } #app.touch #stato h2 { font-size: 18px; } #app.touch #vite { gap: 2px; } }
-#app.touch #tasti { position: absolute; bottom: calc(var(--riga) - 22px); right: calc(var(--destri) + var(--largo)); } /* lontana dal pollice, dove c'è posto */
+#app.touch #tasti { position: absolute; bottom: calc(var(--riga) - 22px); right: 18px; }
 #app.touch #tasti button { background: rgba(255, 244, 220, .14); }
 #app.touch #tasti button:not(#bPausa) { display: none; }
 #app.touch .casella:not([data-c="tempo"]), #app.touch .casella.vuota { display: none; }
-#app.touch #caselle { position: absolute; bottom: calc(var(--riga) - 24px); right: calc(var(--destri) + var(--largo) + 60px); pointer-events: none; }
+#app.touch #caselle { position: absolute; bottom: calc(var(--riga) - 24px); right: 78px; pointer-events: none; }
 #app.touch .casella { width: 48px; height: 48px; padding: 5px; border-radius: 50%; background: conic-gradient(#ffd45c calc(var(--carica, 1) * 1turn), rgba(255, 244, 220, .25) 0); box-shadow: 0 0 0 2.5px var(--nero); }
 #app.touch .casella canvas { width: 38px; height: 38px; border-radius: 50%; background: var(--nero); }
 #app.touch .casella span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #app.touch .casella i { display: none; }
 #app.touch::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--barra); background: rgba(16, 8, 20, .8); border-top: 2px solid var(--nero); box-sizing: border-box; pointer-events: none; }
-#app.touch #azioni { position: absolute; bottom: var(--alza, 36px); right: 52px; display: flex; align-items: center; gap: 28px; }
+#app.touch #azioni { position: absolute; bottom: var(--alza); right: 26px; display: flex; align-items: center; gap: 20px; }
 .azione { --lato: var(--tasto, 80px); position: relative; flex: none; width: var(--lato); height: var(--lato); padding: 6px; border-radius: 50%; touch-action: none; background: var(--nero); opacity: .94; }
 #bDifesa { --lato: max(42px, calc(var(--tasto, 80px) * .84)); padding: 7px; background: conic-gradient(#ffd45c calc(var(--carica, 1) * 1turn), rgba(255, 244, 220, .25) 0); box-shadow: 0 0 0 2.5px var(--nero); }
 .azione::before { content: ""; position: absolute; inset: -14px -12px -36px -22px; border-radius: 20px; } /* risponde anche un po' fuori dal disegno */
-#bGraffio::before { inset: -14px -50px -36px -14px; }
+#bGraffio::before { inset: -14px -26px -36px -14px; }
 .azione span { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--nero); }
 .azione canvas { width: 116%; height: 116%; margin: -8%; }
 .azione.scarica canvas { opacity: .45; }
@@ -102,33 +100,32 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #leva.corsa i { background: rgba(255, 244, 220, .65); }
 #leva::before, #leva::after { content: ""; position: absolute; top: calc(50% - 5px); width: 9px; height: 9px; border: solid rgba(255, 244, 220, .6); border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); left: 16px; }
 #leva::after { left: auto; right: 16px; transform: rotate(225deg); }
-#bVerticale { position: absolute; z-index: 1; top: 14px; right: 14px; padding: 8px 16px; font-size: 16px; }
-/* PROVA in verticale: due righe, sopra le scritte e la pausa, sotto i comandi. */
-#app.touch.inpiedi { --riga: calc(var(--barra) - 32px); }
-#app.touch.inpiedi #stato { left: 22px; }
-#app.touch.inpiedi #stato p { display: block; }
-#app.touch.inpiedi :is(#tasti, #caselle) { --destri: 18px; --largo: 0px; }
-#app.touch.inpiedi #azioni { right: 26px; gap: 20px; }
-#app.touch.inpiedi #bGraffio::before { right: -26px; }
-/* Riquadro stretto accanto a una chat. */
-#app.stretto:not(.touch) { grid-template: "stato tasti" auto "caselle caselle" auto "campo campo" auto "legenda legenda" auto / 1fr auto; }
-#app.stretto:not(.touch) .casella { flex: 1; width: auto; font-size: 13px; }
+/* Schermo largo col tocco (telefono girato, tablet): il campo sta al centro, i comandi ai fianchi. */
+#app.fianchi::after { display: none; }
+#app.fianchi #stato { left: 20px; top: 14px; bottom: auto; transform: none; display: block; width: calc(var(--fianco) - 34px); max-width: none; }
+#app.fianchi #vite { margin-top: 8px; }
+#app.fianchi #tasti { top: 14px; right: 18px; bottom: auto; }
+#app.fianchi #caselle { top: 12px; bottom: auto; }
+#app.fianchi #azioni { right: clamp(12px, calc((var(--fianco) - var(--tasto) * 1.84 - 20px) / 2), 52px); }
 
 #titolo { position: absolute; inset: 0; z-index: 2; background: #2f8186; }
 #app:not([data-vista="titolo"]) #titolo { display: none; }
 #manifesto { position: absolute; inset: 0; width: 100%; height: 100%; }
 #titolo .testo { position: absolute; left: max(6%, 20px); top: 45%; transform: translateY(-50%); width: min(50%, 480px); }
 #titolo h1 { font-size: clamp(72px, 15vmin, 140px); line-height: .9; color: var(--crema); -webkit-text-stroke: 12px var(--nero); paint-order: stroke fill; }
-#titolo p { font-size: 18px; line-height: 1.35; margin: 30px 0 16px; }
+#titolo p { font-size: 18px; line-height: 1.35; margin: 24px 0 16px; }
 .menu { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 .menu button:not(.forte) { background: rgba(23, 74, 79, .82); padding: 8px 16px; }
 .comandi { list-style: none; margin-top: 18px; font-size: 15px; font-weight: 500; line-height: 1.6; }
-.comandi kbd { margin-left: 0; }
 #app.touch .tastiera, #app:not(.touch) .tocco { display: none; }
-#app.alto #titolo .testo { top: 24px; transform: none; width: min(50%, 400px); left: 20px; }
-#app.largo #titolo p { font-size: 16px; margin: 22px 0 12px; }
-#app.largo .comandi { font-size: 14px; line-height: 1.45; margin-top: 12px; }
-#app.largo #titolo .testo { top: 47%; width: min(52%, 480px); }
+/* In verticale le scritte stanno sopra e il gatto sotto. */
+#app.alto #titolo .testo { left: max(22px, calc(50% - 210px)); right: 22px; top: clamp(18px, 5%, 60px); transform: none; width: auto; max-width: 440px; }
+#app.alto #titolo h1 { font-size: clamp(84px, 26vmin, 130px); }
+#app.alto #titolo p { font-size: 17px; margin: 18px 0 14px; }
+#app.alto .comandi { font-size: 14px; line-height: 1.45; margin-top: 12px; }
+@media (max-height: 800px) and (orientation: portrait) { #app.alto #titolo .comandi { display: none; } }
+@media (max-height: 700px) and (orientation: portrait) { #app.alto #titolo p { display: none; } #app.alto #titolo h1 { font-size: 72px; margin-bottom: 16px; } }
+@media (max-height: 560px) and (orientation: landscape) { #app #titolo p { font-size: 16px; margin: 22px 0 12px; } #app .comandi { font-size: 14px; line-height: 1.45; margin-top: 12px; } #app #titolo .testo { top: 47%; width: min(52%, 480px); } }
 /* Schermi bassi: niente sottotitolo. Con una partita da riprendere le istruzioni non servono più. */
 #app.basso #titolo h1 { font-size: 60px; margin-bottom: 18px; }
 #app.basso #titolo p { display: none; }
@@ -165,4 +162,4 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 .prova button[aria-pressed="true"] { background: var(--lana) !important; }
 .prova canvas { width: 32px; height: 32px; }
 .gruppo { display: flex; align-items: center; gap: 6px; margin-right: 10px; font-size: 14px; }
-@media (max-width: 480px) { #app:not(.ruotato) .scelte b { font-size: 16px; } #app:not(.ruotato) .scelte span { font-size: 13px; } }
+@media (max-width: 480px) { #app .scelte b { font-size: 16px; } #app .scelte span { font-size: 13px; } .gradi { flex-wrap: wrap; width: 76px; } }

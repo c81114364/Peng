@@ -85,7 +85,9 @@ function meta(vista, oggetti) {
   if (utili.length) return { x: utili.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).x, voglia: 0.12 };
   let scelta = null, vicino = Infinity;
   for (const g of vista.gomitoli) {
-    const fra = limita(g.x + g.vx * 0.45, g.r, L.CAMPO.w - g.r), d = Math.abs(fra - x) - g.r;
+    // chi sta sopra un pezzo da rompere è chiuso e non andrà lontano: ci si mette proprio sotto
+    const chiuso = vista.piattaforme.some((p) => p.colpi && p.y > g.y && g.x >= p.x && g.x <= p.x + p.w);
+    const fra = chiuso ? g.x : limita(g.x + g.vx * 0.45, g.r, L.CAMPO.w - g.r), d = Math.abs(fra - x) - g.r;
     if (d < vicino) { vicino = d; scelta = fra; }
   }
   if (scelta === null) {   // tutti nel tubo delle lavatrici: aspetta di fianco all'uscita

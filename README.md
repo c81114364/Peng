@@ -1,17 +1,17 @@
 # Peng
 
-Gioco arcade in stile Pang per browser: un gatto siamese graffia il muro fino al soffitto e i gomitoli che toccano il graffio si dividono in due.
+Gioco arcade in stile Pang per browser: un gatto siamese graffia il muro fino al soffitto e i gomitoli che toccano il graffio si dividono in due. Il campo è verticale, su telefono e su computer.
 
 Non serve installare nulla: basta aprire `index.html`.
 
 ## Comandi
 
-| | Tastiera | Telefono (sempre in orizzontale) |
+| | Tastiera | Telefono e tablet |
 |---|---|---|
 | Muoversi | `←` `→` oppure `A` `D` | Metà sinistra dello schermo: appoggia il pollice e spostalo. Poco, il gatto cammina; tanto, corre |
 | Graffiare | `Spazio`, `↑` o `W` | Pulsante grande a destra; tenerlo premuto non ripete |
 | Usare la Difesa | `↓`, `X` o `S` | Pulsante piccolo a destra: c'è solo se hai l'oggetto, l'anello mostra la ricarica |
-| Pausa / menu di prova | `P` / `T` | Pulsante in alto a destra; il menu di prova è nella pausa |
+| Pausa / menu di prova | `P` / `T` | Pulsante accanto a livello e vite; il menu di prova è nella pausa |
 
 A riposo la levetta mostra dove appoggiare il pollice, nella barra sotto il campo, ma nasce ovunque lo si appoggi nella metà sinistra; distanze in `LEVA`, dentro `js/principale.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/logica.js`.
 Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sito pubblico questi tasti e il menu di prova non ci sono (`PUBBLICA`, dentro `js/principale.js`).
@@ -27,23 +27,26 @@ I miglioramenti scelti a fine livello restano fino a fine partita.
 Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
 Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 
-- 5: tre scatoloni senza coperchio (`aperto`); dopo una ventina di secondi i gomitoli scavalcano da soli
-- 6: canna fumaria a piani sfalsati, le XS scendono una alla volta (`canna`)
+- 5: tre scatoloni senza coperchio (`aperto`); dopo una ventina di secondi gli S scavalcano da soli, l'M no
+- 6: canna fumaria a piani sfalsati, le XS partono da tre piani diversi e scendono poche alla volta (`canna`)
 - 7 e 17: una cassa e due quadri chiusi su tutti i lati (`riquadro`)
 - 8: graticcio a celle (`graticcio`)
 - 9: due ceste in contrappeso sulla stessa corda (`cesta`, `CARRUCOLA`)
-- 10: due file di vasi a zigzag
-- 11: pavimento di ante con due varchi che scorrono (`ventaglio`)
-- 12: XL sopra una fila di piatti e ante
-- 13: gomitoli chiusi, l'uscita è la lavatrice
+- 10: tre file di vasi a zigzag
+- 11: due piani di pensili, ognuno con un varco che scorre (`ventaglio`)
+- 12: XL sopra una fila di piatti con un'anta al centro
+- 13: gomitoli chiusi in alto, l'uscita è la lavatrice
 - 14: tante XS sopra una fila di assicelle
 - 16: due strisce di carta igienica
+- 21 e 22: tre file di blocchetti appesi, lontane abbastanza da non incastrare i gomitoli
+
+Il soffitto sta appena sopra il punto più alto che un gomitolo può raggiungere rimbalzando da terra (`CAMPO`, dentro `js/logica.js`). Restando fermi, in ogni livello passano almeno quattro secondi prima di essere toccati: lo controlla una prova.
 
 Tutto quello che chiude, tranne i vasi, è fatto di pezzi piccoli da un colpo: si rompe solo quello che il graffio tocca (`pezzi`). Un gomitolo passa solo da un buco più largo di lui. Della carta ogni graffio stacca lo strappo più basso (`rotolo`).
 In cucina i pensili hanno ante a ribalta: chiuse lasciano passare graffi e gomitoli, aperte li fermano. Tremano prima di muoversi e restano dove sono finché qualcosa le blocca (tempi in `ANTA`, dentro `js/logica.js`).
 In lavanderia due lavatrici sono collegate da un tubo: il gomitolo che entra in un oblò esce dall'altro dopo 1,6 secondi, e intanto l'oblò d'uscita è acceso. Ne passa uno alla volta, poi restano chiuse altri 3 secondi: l'anello che si riempie dice quanto manca (`LAVATRICE`).
 In bagno, sulle pozze, il gatto si ferma e si gira scivolando per circa 45 pixel; all'asciutto torna ad avere presa (`POZZA`).
-In camera, sui letti a molle, i gomitoli rimbalzano al doppio dell'altezza, sempre un po' sotto il soffitto (`LETTO`). Il gatto ci cammina sopra normalmente. Rotta una mensola con il cuscino, il cuscino cade: a terra, colpito al volo o addosso al gatto si rompe e ne escono due XS (`CUSCINO`).
+In camera, sui letti a molle, i gomitoli rimbalzano al doppio dell'altezza, ma mai oltre il soffitto (`LETTO`). Il gatto ci cammina sopra normalmente. Rotta una mensola con il cuscino, il cuscino cade: a terra, colpito al volo o addosso al gatto si rompe e ne escono due XS (`CUSCINO`).
 In corridoio i gomitoli piccoli stanno in corsie verticali: fra i fili di una tenda di perline, aperta in basso (`tenda`), e nelle colonne di una scarpiera, chiuse da uno sportellino ciascuna (`scarpiera`). L'aspirapolvere va avanti e indietro e mangia gli oggetti a terra; se trova il gatto torna indietro, quindi stargli davanti li protegge (`ASPIRAPOLVERE`).
 Sul tetto i blocchetti sono appesi a due cavi (`cavo`): le casette per uccelli si rompono, le scatole elettriche no. Il vento soffia a raffiche, una volta per parte, e sposta i gomitoli: i piccoli più dei grandi, il gatto mai. Un secondo prima la girandola comincia a girare e il nastro si alza dalla parte in cui soffierà (`VENTO`; `vento` nel livello dice quanto spinge).
 Le piattaforme di colore chiaro si possono rompere, quelle scure sono fisse (`PEZZI` e `FISSO`, dentro `js/disegno.js`). Basta un graffio, tranne per fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`) e dopo il primo si vedono rovinati.
@@ -69,9 +72,16 @@ Le prove si eseguono con `node --test` dalla cartella del progetto. Quelle della
 
 ## Telefono e app
 
-Col tocco il campo copre lo schermo e i comandi stanno sopra il disegno; misure in `inquadra`, dentro `js/principale.js`. Levetta, livello, vite e pulsanti stanno in una barra sotto il campo, alta quanto si sceglie nelle impostazioni con Spazio per le dita (`BARRA`), e restano sopra gli ultimi pixel dello schermo: lì Android ascolta i gesti per cambiare app, e una pagina web non può spegnerli. Se la finestra si restringe di poco e per pochi secondi, come quando compare la barra di Android, il gioco non cambia misura (`guardaFinestra`). Con la tastiera restano la barra in alto e la cornice.
+Le misure stanno in `inquadra` e `misura`, dentro `js/principale.js`:
 
-Su un sito HTTPS il gioco si installa come app: si apre a schermo intero in orizzontale e funziona senza rete. I file si salvano tutti insieme, quindi prima di pubblicare va aggiornata la versione, altrimenti i telefoni tengono la copia vecchia:
+- telefono in verticale: sotto il campo c'è una barra su due righe, sopra livello, vite, Tempo e pausa, sotto levetta e pulsanti;
+- telefono girato e tablet: il campo sta al centro e i comandi ai fianchi;
+- computer: campo al centro, livello e pulsanti a sinistra, oggetti e tasti a destra; in una finestra stretta va tutto sopra il campo.
+
+Col tocco i comandi restano sopra gli ultimi pixel dello schermo (`FONDO`): lì Android ascolta i gesti per cambiare app, e una pagina web non può spegnerli. Se la finestra si restringe di poco e per pochi secondi, come quando compare la barra di Android, il gioco non cambia misura (`guardaFinestra`).
+Le stanze sono disegnate su una parete larga; il campo ne mostra un pezzo, scelto stanza per stanza (`SCORCIO`, dentro `js/disegno.js`).
+
+Su un sito HTTPS il gioco si installa come app: si apre a schermo intero in verticale e funziona senza rete. I file si salvano tutti insieme, quindi prima di pubblicare va aggiornata la versione, altrimenti i telefoni tengono la copia vecchia:
 
 ```
 node strumenti/versione.js
@@ -100,4 +110,4 @@ node strumenti/banco.js --intera gatto,graffio
 
 - **Zampe veloci**: nessun vantaggio misurabile nemmeno al grado 10, e giocando non si sente la differenza. Lasciato com'è per ora.
 - **Scatto felino**: nelle misure aiuta quanto pancia e soffio (69% di livelli vinti contro il 54% senza niente), ma giocando si usa poco. Lasciato com'è per ora.
-- **Livello 13**: facile quanto il primo (87-88%).
+- **Livelli più difficili**: 15, 18, 21 e 22, vinti circa una volta su due dal giocatore automatico; i più facili sono 5, 6 e 10 (90%).

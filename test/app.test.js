@@ -13,7 +13,7 @@ test('sw.js elenca tutti i file che servono alla pagina', () => {
   const usati = [...pagina.matchAll(/(?:src|href)="([^":#]+)"/g)].map((m) => m[1]).concat([...stile.matchAll(/url\(\.\.\/([^)]+)\)/g)].map((m) => m[1]), manifesto.icons.map((i) => i.src));
   assert.ok(usati.length >= 10); for (const f of usati) { assert.ok(file.includes(f), f); assert.ok(fs.existsSync(path.join(RADICE, f)), f); }
   assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(stile + pagina.replace(/<meta[^>]*>/g, '')), 'niente file presi da altri siti');
-  assert.deepEqual([manifesto.display, manifesto.orientation, manifesto.start_url], ['fullscreen', 'landscape', './']);
+  assert.deepEqual([manifesto.display, manifesto.orientation, manifesto.start_url], ['fullscreen', 'portrait', './']);
 });
 
 describe('installata', { skip: chromium ? false : 'Playwright non installato' }, () => {
@@ -27,7 +27,7 @@ describe('installata', { skip: chromium ? false : 'Playwright non installato' },
       if (!q.url.startsWith('/Peng/') || !f.startsWith(RADICE) || !fs.existsSync(f)) { r.writeHead(404).end(); return; }
       r.writeHead(200, { 'content-type': TIPI[path.extname(f)] || 'text/plain', 'cache-control': 'max-age=600' }).end(nuovi[nome] || fs.readFileSync(f));
     });
-    await new Promise((k) => s.listen(0, '127.0.0.1', k)); const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 915, height: 412 } }), p = await ctx.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message));
+    await new Promise((k) => s.listen(0, '127.0.0.1', k)); const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 412, height: 915 } }), p = await ctx.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message));
     try { await prova(p, `http://localhost:${s.address().port}/Peng/`, { cambia: (n) => { nuovi = n; }, spegni: () => { acceso = false; s.closeAllConnections(); } }); assert.deepEqual(errori, []); } finally { await b.close(); s.closeAllConnections(); s.close(); }
   }
   const pronto = (p) => p.waitForFunction(() => navigator.serviceWorker.controller && navigator.serviceWorker.controller.state === 'activated', null, { timeout: 8000 });

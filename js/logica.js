@@ -3,7 +3,9 @@
 (function (globale) {
   'use strict';
 
-  const CAMPO = { w: 800, h: 450, pavimento: 412 };
+  // Campo stretto e alto. Il punto più alto a cui arriva un gomitolo rimbalzando da terra è 585 dal pavimento, la metà di
+  // un XL colpito in cima al rimbalzo: il soffitto sta appena sopra. I letti portano i gomitoli grandi quasi fin lì, non oltre.
+  const CAMPO = { w: 460, h: 638, pavimento: 600 };
   const GRAVITA = 520;
   const PASSO = 1 / 120;
   const VX = 105;          // velocità orizzontale, uguale per tutte le taglie
@@ -12,17 +14,17 @@
   // r = raggio, rimbalzo = altezza raggiunta dopo aver toccato il pavimento
   const TAGLIE = ['XS', 'S', 'M', 'L', 'XL'];
   const GOMITOLI = {
-    XS: { r: 9, rimbalzo: 80 },
-    S: { r: 15, rimbalzo: 125 },
-    M: { r: 24, rimbalzo: 185 },
-    L: { r: 36, rimbalzo: 250 },
-    XL: { r: 50, rimbalzo: 300 },
+    XS: { r: 9, rimbalzo: 120 },
+    S: { r: 15, rimbalzo: 188 },
+    M: { r: 24, rimbalzo: 278 },
+    L: { r: 36, rimbalzo: 375 },
+    XL: { r: 50, rimbalzo: 450 },
   };
   for (const t of TAGLIE) GOMITOLI[t].vr = Math.sqrt(2 * GRAVITA * GOMITOLI[t].rimbalzo);
   const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
 
   const GATTO = { mezzo: 12, alto: 45, v: 200, piano: 0.4 }; // piano = quanta velocità resta al passo lento della levetta
-  const GRAFFIO = { v: 480, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
+  const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
   const ZAMPATA = 0.3;     // durata del gesto, solo per il disegno
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
   // Pancia all'aria: zona graffiata attorno al gatto e ritmo delle zampate. scampo = tempo in cui
@@ -90,7 +92,7 @@
     graffio: { nome: 'Graffio rapido', testo: 'Velocità dei graffi', passo: 0.05 },
     durata: { nome: 'Sguardo Fisso', testo: 'Durata degli effetti', passo: 0.05 },
   };
-  const GRADO_MAX = 10;    // al massimo: gatto 280, graffio 720, focus 6 s, erba gatta 12 s
+  const GRADO_MAX = 10;    // al massimo: gatto 280, graffio 1008, focus 6 s, erba gatta 12 s
   const VITE_INIZIALI = 3;
 
   // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
@@ -128,19 +130,19 @@
     const w = nx * PEZZO, h = ny * PEZZO + 2 * s, p = pezzi(aspetto, x, y, w, h, s);
     return [...conta(nx, (i) => p(i * PEZZO, 0, PEZZO, s)), ...conta(ny, (i) => p(0, s + i * PEZZO, s, PEZZO)), ...conta(ny, (i) => p(w - s, s + i * PEZZO, s, PEZZO)), ...conta(nx, (i) => p(i * PEZZO, h - s, PEZZO, s))];
   };
-  // Senza coperchio: i gomitoli ci saltellano dentro, un po' più in alto a ogni rimbalzo, e dopo una ventina di secondi scavalcano.
+  // Senza coperchio: i gomitoli ci saltellano dentro, un po' più in alto a ogni rimbalzo, e se sono piccoli dopo una ventina di secondi scavalcano.
   const aperto = (aspetto, x, y, nx, ny, s = 12) => {
     const w = nx * PEZZO, h = ny * PEZZO + s, p = pezzi(aspetto, x, y, w, h, s);
     return [...conta(ny, (i) => p(0, i * PEZZO, s, PEZZO)), ...conta(ny, (i) => p(w - s, i * PEZZO, s, PEZZO)), ...conta(nx, (i) => p(i * PEZZO, h - s, PEZZO, s))];
   };
   // Cesta appesa a una carrucola: si sposta di corsa pixel attorno alla sua altezza. Due ceste con corsa opposta stanno in contrappeso.
   const cesta = (x, y, corsa) => aperto('vimini', x, y, 6, 3).map((p) => ({ ...p, base: p.y, corsa }));
-  // Canna fumaria: quattro piani con il passaggio una volta a destra e una a sinistra. Misure trovate provando:
-  // con queste le XS scendono da sole una ogni paio di secondi, con altre restano su o cadono tutte insieme.
-  const canna = (x) => {
-    const w = 256, passo = 66, buco = 42, cima = 34, s = 12, lato = 38, p = pezzi('mattone', x, 0, w, cima + 4 * passo + s, s), muri = [];
-    for (const m of [0, w - s]) muri.push(p(m, 0, s, cima), ...conta(8, (i) => p(m, cima + i * passo / 2, s, passo / 2)));
-    return [...muri, ...conta(4, (n) => conta(5, (i) => p(s + i * lato + (n % 2 ? buco : 0), cima + (n + 1) * passo, lato, s))).flat()];
+  // Canna fumaria: piani con il passaggio una volta a destra e una a sinistra. Misure trovate provando:
+  // con queste le XS scendono da sole una ogni pochi secondi, con altre restano su o cadono tutte insieme.
+  const canna = (x, piani) => {
+    const w = 256, passo = 66, buco = 42, cima = 34, s = 12, lato = 38, p = pezzi('mattone', x, 0, w, cima + piani * passo + s, s), muri = [];
+    for (const m of [0, w - s]) muri.push(p(m, 0, s, cima), ...conta(2 * piani, (i) => p(m, cima + i * passo / 2, s, passo / 2)));
+    return [...muri, ...conta(piani, (n) => conta(5, (i) => p(s + i * lato + (n % 2 ? buco : 0), cima + (n + 1) * passo, lato, s))).flat()];
   };
   // Graticcio: celle chiuse, con i listelli in comune. cw e ch = passo delle celle.
   const graticcio = (x, y, nx, ny, cw, ch, s = 10) => {
@@ -148,13 +150,12 @@
     return [...conta(ny + 1, (r) => conta(nx * 2, (i) => p(s / 2 + i * cw / 2, r * ch, cw / 2, s))).flat(), ...conta(ny, (r) => conta((nx + 1) * 2, (i) => p((i >> 1) * cw, r * ch + s + (i % 2) * alto, s, alto))).flat()];
   };
   const fila = (aspetto, x, y, n, w, h) => { const p = pezzi(aspetto, x, y, n * w, h, h); return conta(n, (i) => p(i * w, 0, w, h)); };
-  const pila = (aspetto, x, y, n, w, h) => { const p = pezzi(aspetto, x, y, w, n * h, w); return conta(n, (i) => p(0, i * h, w, h)); };
   // Carta igienica srotolata dal soffitto fino a due gatti da terra: ogni graffio ne stacca uno strappo.
-  const rotolo = (x) => [{ x: x - 8, y: 4, w: 56, h: 36, aspetto: 'rotolo' }, ...conta(7, (i) => ({ x, y: 40 + i * 37, w: 40, h: 37, colpi: 1, aspetto: 'carta' }))];
+  const rotolo = (x) => [{ x: x - 8, y: 4, w: 56, h: 36, aspetto: 'rotolo' }, ...conta(12, (i) => ({ x, y: 40 + i * 37, w: 40, h: 37, colpi: 1, aspetto: 'carta' }))];
   // turni = secondi in cui resta chiusa e in cui resta aperta, conto = secondi al prossimo movimento
-  const anta = (x, w, aperta, conto = ANTA.turno, turni = [ANTA.turno, ANTA.turno]) => ({ x, y: 196, w, h: 14, alto: 104, aspetto: 'anta', chiusa: !aperta, apertura: aperta ? 1 : 0, conto, turni });
+  const anta = (x, y, w, aperta, conto = ANTA.turno, turni = [ANTA.turno, ANTA.turno]) => ({ x, y, w, h: 14, alto: 104, aspetto: 'anta', chiusa: !aperta, apertura: aperta ? 1 : 0, conto, turni });
   // Tre ante in fila: se ne chiude una alla volta, da sinistra a destra, e il varco sembra scorrere.
-  const ventaglio = (x) => conta(3, (i) => anta(x + i * 104, 102, i > 0, (i || 1) * ANTA.varco, [ANTA.varco, 2 * ANTA.varco]));
+  const ventaglio = (x, y) => conta(3, (i) => anta(x + i * 104, y, 102, i > 0, (i || 1) * ANTA.varco, [ANTA.varco, 2 * ANTA.varco]));
   // Tenda a fili di perline: corsie aperte in basso, dove i gomitoli rimbalzano da terra. fili = quanti pezzi ha ogni filo.
   const tenda = (x, distanza, fili) => fili.flatMap((n, k) => conta(n, (i) => ({ x: x + k * distanza, y: i * 38, w: 12, h: 38, colpi: 1, aspetto: 'perline' })));
   // Scarpiera: colonne fisse con uno sportellino in fondo a ognuna. Aprirne uno fa uscire solo quello che c'è lì dentro.
@@ -165,90 +166,88 @@
   // Blocchetti appesi a un cavo: casette per uccelli, che si rompono, e scatole elettriche fisse. chi = una lettera per blocchetto, c o s.
   const cavo = (x, y, distanza, chi) => [...chi].map((t, i) => (t === 'c' ? { x: x + i * distanza - 13, y, w: 26, h: 26, colpi: 1, aspetto: 'casetta' } : { x: x + i * distanza - 13, y, w: 26, h: 26, aspetto: 'scatolaFissa' }));
   const LIVELLI = [
-    { stanza: 0, gomitoli: [['L', 200, 150, 1]], piattaforme: [] },
-    { stanza: 0, gomitoli: [['L', 140, 130, 1], ['M', 690, 170, -1]], piattaforme: [] },
-    { stanza: 1, gomitoli: [['L', 150, 110, 1], ['L', 650, 110, -1]], piattaforme: [mensola(180, 215, 140), cartone(480, 215, 140)] },
-    { stanza: 1, gomitoli: [['L', 400, 100, 1], ['M', 130, 120, 1], ['M', 700, 120, -1]], piattaforme: [cartone(110, 250, 120), mensola(330, 190, 140), cartone(570, 250, 120)] },
+    { stanza: 0, gomitoli: [['L', 120, 150, -1]], piattaforme: [] },
+    { stanza: 0, gomitoli: [['L', 120, 130, -1], ['M', 340, 190, 1]], piattaforme: [] },
+    { stanza: 1, gomitoli: [['L', 90, 110, 1], ['L', 370, 110, -1]], piattaforme: [mensola(36, 235, 140), cartone(284, 340, 140)] },
+    { stanza: 1, gomitoli: [['L', 230, 90, 1], ['M', 70, 130, -1], ['M', 390, 130, 1]], piattaforme: [cartone(24, 330, 120), mensola(170, 220, 120), cartone(316, 330, 120)] },
     // Tre scatoloni senza coperchio: si sceglie quale aprire per primo.
     {
       stanza: 2,
-      gomitoli: [['S', 110, 175, 1], ['S', 170, 175, -1], ['M', 400, 105, 1], ['S', 630, 175, 1], ['S', 690, 175, -1]],
-      piattaforme: [...aperto('scatolone', 80, 160, 5, 3), ...aperto('scatolone', 328, 70, 6, 4), ...aperto('scatolone', 600, 160, 5, 3)],
+      gomitoli: [['S', 54, 285, 1], ['S', 114, 285, -1], ['M', 230, 125, 1], ['S', 346, 285, 1], ['S', 406, 285, -1]],
+      piattaforme: [...aperto('scatolone', 24, 270, 5, 3), ...aperto('scatolone', 158, 90, 6, 4), ...aperto('scatolone', 316, 270, 5, 3)],
     },
-    // Le XS scendono dalla canna fumaria un piano alla volta. Rompere i mattoni apre scorciatoie.
-    { stanza: 2, gomitoli: [...conta(16, (i) => ['XS', 296 + i * 208 / 15, 50 + (i * 11) % 26, i % 2 ? 1 : -1]), ['M', 110, 130, 1], ['M', 690, 130, -1]], piattaforme: canna(272) },
-    { stanza: 3, gomitoli: [['XL', 400, 130, 1]], piattaforme: riquadro('cassa', 304, 62, 8, 6) },
+    // Le XS partono da tre piani diversi della canna fumaria e scendono un piano alla volta. Rompere i mattoni apre scorciatoie.
+    { stanza: 2, gomitoli: [...conta(16, (i) => ['XS', 126 + i * 208 / 15, 50 + (i % 3) * 132 + (i * 11) % 26, i % 2 ? 1 : -1]), ['M', 60, 70, -1], ['M', 400, 110, 1]], piattaforme: canna(102, 6) },
+    { stanza: 3, gomitoli: [['XL', 230, 230, 1]], piattaforme: riquadro('cassa', 134, 150, 8, 7) },
     {
       stanza: 3,
       gomitoli: [
-        ['XS', 245, 90, 1], ['XS', 270, 100, -1], ['M', 350, 95, 1], ['S', 450, 95, -1], ['XS', 530, 90, 1], ['XS', 555, 100, -1],
-        ['S', 258, 180, 1], ['XS', 340, 180, 1], ['XS', 365, 190, -1], ['XS', 440, 180, 1], ['XS', 465, 190, -1], ['S', 542, 180, -1],
-        ['S', 90, 160, 1], // l'unico libero
+        ['XS', 115, 90, 1], ['XS', 145, 100, -1], ['M', 230, 95, 1], ['XS', 315, 90, 1], ['XS', 345, 100, -1],
+        ['S', 130, 185, 1], ['XS', 215, 180, 1], ['XS', 245, 190, -1], ['S', 330, 185, -1],
+        ['XS', 115, 270, 1], ['XS', 145, 280, -1], ['S', 230, 275, 1], ['XS', 315, 270, 1], ['XS', 345, 280, -1],
+        ['S', 36, 105, 1], // l'unico libero
       ],
-      piattaforme: graticcio(205, 50, 4, 2, 95, 85),
+      piattaforme: graticcio(75, 50, 3, 3, 100, 88),
     },
-    { stanza: 4, gomitoli: [['M', 170, 160, 1], ['L', 400, 90, 1], ['M', 630, 160, -1]], piattaforme: [...cesta(98, 125, 45), fioriera(340, 215), ...cesta(558, 125, -45)] },
-    // Due file di vasi a zigzag: gli S vanno a destra su quella in alto, cadono sull'altra, tornano indietro e scendono a terra.
+    { stanza: 4, gomitoli: [['M', 92, 190, 1], ['L', 230, 90, 1], ['M', 368, 190, -1]], piattaforme: [...cesta(20, 160, 90), fioriera(170, 350), ...cesta(296, 160, -90)] },
+    // Tre file di vasi a zigzag: gli S vanno a destra sulla prima, cadono sulla seconda, tornano indietro, poi la terza e infine a terra.
     {
       stanza: 4,
-      gomitoli: [['S', 40, 50, 1], ['S', 118, 70, -1], ['S', 196, 46, 1], ['S', 280, 74, -1], ['S', 360, 60, 1], ['S', 446, 90, -1], ['S', 610, 150, 1], ['S', 700, 130, -1]],
-      piattaforme: [...[84, 106, 113, 117, 138].map((y, i) => vaso(2 + i * 84, y)), ...[273, 263, 242, 238, 206].map((y, i) => vaso(400 + i * 84, y))],
+      gomitoli: [['S', 30, 50, 1], ['S', 110, 70, -1], ['S', 190, 46, 1], ['S', 270, 74, -1], ['S', 350, 190, 1], ['S', 260, 200, -1], ['S', 180, 330, 1]],
+      piattaforme: [...conta(4, (i) => vaso(2 + i * 68, 100 + i * 9)), ...conta(4, (i) => vaso(396 - i * 68, 243 + i * 9)), ...conta(4, (i) => vaso(2 + i * 68, 386 + i * 9))],
     },
-    // Pavimento di ante con due varchi che scorrono: solo da lì cadono i gomitoli e passano i graffi.
-    { stanza: 5, gomitoli: [['M', 250, 90, 1], ['S', 330, 120, -1], ['S', 420, 80, 1], ['S', 560, 120, -1], ['M', 660, 100, -1]], piattaforme: [...ventaglio(4), mensola(318, 196, 164), ...ventaglio(486)] },
+    // Due piani di pensili, ognuno con un varco che scorre: solo da lì cadono i gomitoli e passano i graffi.
+    { stanza: 5, gomitoli: [['M', 80, 60, 1], ['S', 200, 50, -1], ['S', 300, 60, 1], ['S', 160, 260, -1], ['M', 380, 250, -1]], piattaforme: [...ventaglio(2, 180), mensola(318, 180, 140), mensola(2, 375, 140), ...ventaglio(148, 375)] },
     // Un piatto rotto lascia un buco per sempre, un'anta chiusa solo per il suo turno.
-    { stanza: 5, gomitoli: [['XL', 400, 100, 1], ['M', 70, 100, 1], ['M', 730, 100, -1]], piattaforme: [...fila('piatto', 2, 198, 3, 38, 12), anta(118, 128, false), ...fila('piatto', 248, 198, 8, 38, 12), anta(554, 128, true), ...fila('piatto', 684, 198, 3, 38, 12)] },
-    // oblo: a due a due, ognuno porta all'altro. A 250 è l'asciugatrice in alto, a 354 la lavatrice a terra.
-    // Gli M sono chiusi a sinistra: escono dall'altra lavatrice uno alla volta, o tutti insieme rompendo il ripiano di asciugamani.
-    {
-      stanza: 6,
-      gomitoli: [['M', 60, 100, 1], ['M', 120, 130, -1], ['M', 180, 90, 1], ['M', 230, 140, -1]],
-      piattaforme: [...fila('asciugamano', 0, 288, 7, 38, 16), ...pila('asciugamano', 266, 0, 16, 38, 19)], oblo: [[150, 250], [650, 250]],
-    },
+    { stanza: 5, gomitoli: [['XL', 230, 100, 1], ['M', 60, 110, 1]], piattaforme: [...fila('piatto', 0, 260, 4, 41, 12), anta(166, 260, 128, true), ...fila('piatto', 296, 260, 4, 41, 12)] },
+    // oblo: a due a due, ognuno porta all'altro. A 438 è l'asciugatrice sopra una lavatrice, a 542 la lavatrice a terra.
+    // Gli M sono chiusi in alto: escono dall'asciugatrice in basso uno alla volta, o tutti insieme rompendo il ripiano di asciugamani.
+    { stanza: 6, gomitoli: [['M', 230, 100, 1], ['M', 290, 130, -1], ['M', 350, 90, 1], ['M', 410, 140, -1]], piattaforme: fila('asciugamano', 2, 290, 12, 38, 16), oblo: [[100, 180], [350, 438]] },
     // Tante XS chiuse sopra una fila di assicelle da parete a parete: ogni assicella rotta è un buco da cui possono cadere.
     {
       stanza: 6,
-      gomitoli: conta(28, (i) => ['XS', Math.round((i + 0.5) * 800 / 28), 58 + (i * 29) % 68, i % 3 ? 1 : -1]),
-      piattaforme: conta(16, (i) => assicella(i * 50, 150)), oblo: [[110, 354], [670, 250]],
+      gomitoli: conta(28, (i) => ['XS', Math.round((i + 0.5) * 460 / 28), 170 + (i * 29) % 68, i % 3 ? 1 : -1]),
+      piattaforme: conta(9, (i) => assicella(5 + i * 50, 280)), oblo: [[100, 542], [356, 438]],
     },
     // pozze: inizio e larghezza. quale = ambientazione, se non segue l'ordine: qui prima la sera, poi il giorno.
     {
       stanza: 7, quale: 1,
-      gomitoli: [['L', 150, 100, 1], ['L', 650, 100, -1], ['M', 400, 80, 1]],
-      piattaforme: [telo(150, 190), { x: 330, y: 206, w: 140, h: 14, aspetto: 'vetro' }, telo(554, 190)],
-      pozze: [[80, 130], [440, 130], [630, 110]],
+      gomitoli: [['L', 80, 110, 1], ['L', 380, 110, -1]],
+      piattaforme: [telo(28, 330), { x: 160, y: 215, w: 140, h: 14, aspetto: 'vetro' }, telo(336, 330)],
+      pozze: [[40, 120], [290, 120]],
     },
     // Gli M sono chiusi fra due strisce di carta, ma quando sono in basso ci passano sotto. Il gatto parte fuori.
-    { stanza: 7, quale: 0, gatto: 90, gomitoli: [['M', 330, 110, 1], ['M', 400, 70, -1], ['M', 470, 130, 1]], piattaforme: [...rotolo(245), ...rotolo(515)], pozze: [[335, 130], [610, 120]] },
+    { stanza: 7, quale: 0, gatto: 55, gomitoli: [['M', 195, 110, 1], ['M', 230, 70, -1], ['M', 265, 130, 1]], piattaforme: [...rotolo(105), ...rotolo(315)], pozze: [[165, 130], [350, 90]] },
     // letti: inizio e larghezza
-    { stanza: 8, gomitoli: [['L', 130, 150, 1], ['L', 670, 150, -1]], piattaforme: [...riquadro('quadro', 46, 92, 7, 5), ...riquadro('quadro', 586, 92, 7, 5)], letti: [[250, 300]] },
+    { stanza: 8, gomitoli: [['L', 98, 310, 1], ['L', 362, 310, -1]], piattaforme: [...riquadro('quadro', 14, 250, 7, 5), ...riquadro('quadro', 278, 250, 7, 5)], letti: [[135, 190]] },
     {
       stanza: 8,
-      gomitoli: [['XL', 130, 90, 1], ['M', 400, 90, 1], ['M', 700, 110, -1]],
-      piattaforme: [cuscino(118, 210), mensola(330, 170, 140), cuscino(578, 210)],
-      letti: [[60, 220], [520, 220]],
+      gomitoli: [['XL', 80, 90, 1], ['M', 380, 110, -1]],
+      piattaforme: [cuscino(24, 320), mensola(170, 200, 120), cuscino(332, 320)],
+      letti: [[16, 130], [314, 130]],
     },
     // robot: da dove parte l'aspirapolvere. Due tende di perline aperte sul portoncino: corsie strette piene di S e XS.
     {
       stanza: 9, robot: 40,
       gomitoli: [
-        ...[25, 775, 143, 657, 201, 599].map((x, i) => ['S', x, 70 + (i * 47) % 110, x < 400 ? -1 : 1]),
-        ...[85, 715, 25, 775].flatMap((x, i) => [['XS', x - 8, 60 + i * 20, 1], ['XS', x + 8, 200 - i * 15, -1]]),
+        ['S', 23, 240, -1], ['S', 81, 180, 1], ['S', 139, 70, -1], ['S', 321, 150, -1], ['S', 379, 160, -1], ['S', 437, 260, -1],
+        ['XS', 17, 160, 1], ['XS', 29, 120, -1], ['XS', 431, 150, 1], ['XS', 443, 100, -1],
       ],
-      piattaforme: [...tenda(50, 58, [9, 9, 9, 8, 7]), ...tenda(506, 58, [7, 8, 9, 9, 9])],
+      piattaforme: [...tenda(46, 58, [13, 13, 12]), ...tenda(286, 58, [12, 13, 13])],
     },
-    // Due XS per colonna: ogni sportellino rotto ne fa cadere due proprio lì sotto.
+    // Colonne con due XS e colonne con un S: ogni sportellino rotto fa cadere solo quello che c'è lì sopra.
     {
-      stanza: 9, robot: 760,
-      gomitoli: [...conta(20, (i) => ['XS', 168 + (i % 10) * 50 + (i < 10 ? 0 : 14), 90 + ((i % 10) * 23) % 40 + (i < 10 ? 0 : 60), i % 2 ? 1 : -1]), ['S', 70, 120, 1], ['S', 730, 120, -1]],
-      piattaforme: scarpiera(145, 60, 10, 180),
+      stanza: 9, robot: 420,
+      gomitoli: [...conta(7, (i) => (i % 2 ? [['S', 80 + i * 50, 150, 1]] : [['XS', 74 + i * 50, 120, 1], ['XS', 88 + i * 50, 200, -1]])).flat(), ['S', 24, 220, -1], ['S', 436, 240, 1]],
+      piattaforme: scarpiera(50, 70, 7, 250),
     },
-    // vento: quanto spinge, in pixel al secondo. Due file sfalsate di blocchetti, come in Pang: il gomitolo grande ci rimbalza sopra.
-    { stanza: 10, vento: 45, gomitoli: [['XL', 690, 80, -1], ['M', 90, 90, 1]], piattaforme: [...cavo(100, 165, 100, 'scscscs'), ...cavo(50, 230, 100, 'cscccscc')] },
+    // vento: quanto spinge, in pixel al secondo. File sfalsate di blocchetti, come in Pang: il gomitolo grande ci rimbalza sopra.
+    // Le file stanno lontane: più vicine, un L si appoggia su un blocchetto fra due di quelli sopra e non si muove più.
+    { stanza: 10, vento: 45, gomitoli: [['XL', 370, 90, -1], ['M', 70, 100, 1]], piattaforme: [...cavo(80, 200, 100, 'cscs'), ...cavo(30, 295, 100, 'scccs'), ...cavo(80, 390, 100, 'cscc')] },
     // Setaccio: fra i blocchetti di sopra passano solo gli S. Rotta una casetta passano anche gli altri, e intanto il vento li sposta.
     {
-      stanza: 10, vento: 60, gomitoli: [['M', 120, 80, 1], ['M', 300, 80, -1], ['M', 500, 80, 1], ['M', 680, 80, -1]],
-      piattaforme: [...cavo(40, 150, 72, 'ccsccccsccc'), ...cavo(76, 225, 92, 'sccscscc')],
+      stanza: 10, vento: 60, gomitoli: [['M', 60, 80, 1], ['M', 180, 80, -1], ['M', 300, 80, 1], ['M', 400, 80, -1]],
+      piattaforme: [...cavo(50, 195, 72, 'ccsccc'), ...cavo(46, 295, 92, 'sccsc'), ...cavo(50, 395, 120, 'cscc')],
     },
   ];
 
@@ -887,30 +886,8 @@
     return true;
   }
 
-  // PROVA: campo in verticale, stretto e alto, con alcuni livelli ridisposti. Rimbalzi e graffi crescono con l'altezza.
-  // Il pavimento è a 600 dal soffitto: il punto più alto a cui arriva un gomitolo rimbalzando da terra è 585, la metà
-  // di un XL colpito in cima al rimbalzo. I letti non contano: portano i gomitoli grandi fin quasi al soffitto, non oltre.
-  const IN_PIEDI = {
-    campo: { w: 460, h: 638, pavimento: 600 }, rimbalzo: 1.5, graffio: 1.4,
-    // numero = quello del livello in orizzontale da cui viene; quale = ambientazione
-    livelli: [
-      { numero: 2, stanza: 0, quale: 1, gomitoli: [['L', 90, 130, 1], ['M', 370, 190, -1]], piattaforme: [] },
-      { numero: 7, stanza: 3, quale: 0, gomitoli: [['XL', 230, 230, 1]], piattaforme: riquadro('cassa', 134, 150, 8, 7) },
-      { numero: 9, stanza: 4, quale: 0, gomitoli: [['M', 92, 190, 1], ['L', 230, 90, 1], ['M', 368, 190, -1]], piattaforme: [...cesta(20, 160, 90), fioriera(170, 350), ...cesta(296, 160, -90)] },
-      { numero: 17, stanza: 8, quale: 0, gomitoli: [['L', 98, 310, 1], ['L', 362, 310, -1]], piattaforme: [...riquadro('quadro', 14, 250, 7, 5), ...riquadro('quadro', 278, 250, 7, 5)], letti: [[135, 190]] },
-      { numero: 21, stanza: 10, quale: 0, vento: 45, gomitoli: [['XL', 370, 90, -1], ['M', 70, 100, 1]], piattaforme: [...cavo(80, 200, 100, 'cscs'), ...cavo(30, 295, 100, 'scccs'), ...cavo(80, 390, 100, 'cscc')] },
-    ],
-  };
-  const COLCATO = { campo: { ...CAMPO }, graffio: GRAFFIO.v, livelli: [...LIVELLI], rimbalzi: TAGLIE.map((t) => GOMITOLI[t].rimbalzo) };
-  function orienta(inPiedi) { // con false torna tutto com'era
-    Object.assign(CAMPO, (inPiedi ? IN_PIEDI : COLCATO).campo);
-    LIVELLI.splice(0, LIVELLI.length, ...(inPiedi ? IN_PIEDI : COLCATO).livelli);
-    TAGLIE.forEach((t, i) => { const g = GOMITOLI[t]; g.rimbalzo = COLCATO.rimbalzi[i] * (inPiedi ? IN_PIEDI.rimbalzo : 1); g.vr = Math.sqrt(2 * GRAVITA * g.rimbalzo); });
-    GRAFFIO.v = COLCATO.graffio * (inPiedi ? IN_PIEDI.graffio : 1);
-  }
-
   const Logica = {
-    orienta, IN_PIEDI, CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ASPIRAPOLVERE, VENTO, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
+    CAMPO, PASSO, TAGLIE, GOMITOLI, OGGETTI, STATISTICHE, GRADO_MAX, STANZE, LIVELLI, FASI, SCATTO, PANCIA, SOFFIO, ANTA, CARRUCOLA, LAVATRICE, POZZA, LETTO, CUSCINO, ASPIRAPOLVERE, VENTO, ZAMPATA, CADUTA, OGGETTO, GRAFFIO, VITE_INIZIALI,
     nuovaPartita, caricaLivello, passo, scegli, alMassimo, gomitolo, scoppia, lasciaOggetto, raccogli, velocitaGatto, velocitaGraffio, effetto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logica;

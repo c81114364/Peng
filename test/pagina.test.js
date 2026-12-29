@@ -84,14 +84,14 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
   }));
 
   test('livello finito: il gatto risponde ancora ai comandi e raccoglie una vita rimasta a terra', () => conPagina({}, async (p) => {
-    await inGioco(p); await p.evaluate(() => { const s = Peng.stato; s.gatto.x = 300; Logica.lasciaOggetto(s, 'vita', 480, 397); s.gomitoli = []; });
+    await inGioco(p); await p.evaluate(() => { const s = Peng.stato; s.gatto.x = 300; Logica.lasciaOggetto(s, 'vita', 420, 585); s.gomitoli = []; });
     await quando(p, () => Peng.stato.fase === 'ripulito'); await p.keyboard.down('ArrowRight'); await quando(p, () => Peng.stato.vite === 4);
     await p.keyboard.press('Space'); await p.waitForTimeout(60); assert.equal(await p.evaluate(() => Peng.stato.graffi.length), 0);
     await p.keyboard.up('ArrowRight'); await quando(p, () => Peng.vista === 'scelta');
   }));
 
   test('cuscino che cade nella pagina vera: colpito al volo lascia due XS e il gatto resta vivo', () => conPagina({}, async (p) => {
-    await inGioco(p); await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, 17); s.fase = 'gioco'; s.gatto.x = 170; s.gomitoli = [Logica.gomitolo('XS', 790, 300, 1)]; s.gomitoli[0].vx = 0; });
+    await inGioco(p); await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, 17); s.fase = 'gioco'; s.gatto.x = 76; s.gomitoli = [Logica.gomitolo('XS', 451, 500, 1)]; s.gomitoli[0].vx = 0; });
     await p.keyboard.press('Space'); await quando(p, () => Peng.stato.cuscini.length === 1); await p.keyboard.press('Space');
     await quando(p, () => Peng.stato.gomitoli.length === 3); assert.equal(await p.evaluate(() => Peng.stato.fase), 'gioco');
   }));
@@ -104,17 +104,16 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.deepEqual(await p.evaluate(() => Peng.stato.oggetti.map((o) => o.tipo)), ['focus']);
   }));
 
-  // Dita vere, anche due insieme, in coordinate della scena: giu(id, x, y), muovi(id, x, y), su(id).
+  // Dita vere, anche due insieme: giu(id, x, y), muovi(id, x, y), su(id).
   async function dita(p, ctx) {
-    const cdp = await ctx.newCDPSession(p), v = p.viewportSize(), girato = v.height > v.width, punti = new Map();
-    const manda = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...punti].map(([id, [x, y]]) => (girato ? { id, x: v.width - y, y: x } : { id, x, y })) });
-    const centro = async (sel) => { const r = await p.locator(sel).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; return girato ? [y, v.width - x] : [x, y]; };
+    const cdp = await ctx.newCDPSession(p), punti = new Map(), manda = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...punti].map(([id, [x, y]]) => ({ id, x, y })) });
+    const centro = async (sel) => { const r = await p.locator(sel).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
     return { centro, giu: (id, x, y) => { punti.set(id, [x, y]); return manda('touchStart'); }, muovi: (id, x, y) => { punti.set(id, [x, y]); return manda('touchMove'); }, su: (id) => { punti.delete(id); return manda('touchEnd'); } };
   }
   const aRiposo = (p) => p.evaluate(() => document.getElementById('leva').className === 'riposo');
   const velocita = (p) => p.evaluate(() => Math.round(Peng.stato.gatto.vx));
 
-  for (const [nome, viewport] of [['orizzontale', { width: 915, height: 412 }], ['verticale', { width: 412, height: 780 }]]) {
+  for (const [nome, viewport] of [['in verticale', { width: 412, height: 780 }], ['girato', { width: 915, height: 412 }]]) {
     test(`tocco, telefono ${nome}: levetta a due velocità e pulsanti, anche insieme`, () => conPagina({ viewport, hasTouch: true, isMobile: true }, async (p, ctx) => {
       await inGioco(p, true); const d = await dita(p, ctx), grande = await d.centro('#bGraffio'), libero = () => quando(p, () => !Peng.stato.graffi.length);
       const va = (v) => quando(p, (n) => Math.round(Peng.stato.gatto.vx) === n, v), a = await stato(p);
@@ -125,7 +124,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
       assert.equal((await stato(p)).lanci, a.lanci, 'muovendosi non graffia');
       await d.giu(2, ...grande); await quando(p, (n) => Peng.stato.lanci === n + 1, a.lanci); assert.equal(await velocita(p), -200, 'graffia di corsa');
       await libero(); await p.waitForTimeout(150); assert.equal((await stato(p)).lanci, a.lanci + 1, 'tenendo premuto non ripete'); await d.su(2);
-      await p.evaluate(() => { Peng.stato.gatto.x = 500; }); await d.su(1); await va(0); assert.equal(await aRiposo(p), true); assert.equal((await stato(p)).lanci, a.lanci + 1, 'rilasciando non graffia');
+      await p.evaluate(() => { Peng.stato.gatto.x = 300; }); await d.su(1); await va(0); assert.equal(await aRiposo(p), true); assert.equal((await stato(p)).lanci, a.lanci + 1, 'rilasciando non graffia');
 
       assert.equal(await p.locator('#bDifesa').isVisible(), false); await p.evaluate(() => Logica.raccogli(Peng.stato, 'scatto')); await p.locator('#bDifesa').waitFor(); const piccolo = await d.centro('#bDifesa');
       for (const verso of [1, -1]) {
@@ -133,65 +132,63 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
         await d.giu(1, 90, 300); await d.muovi(1, 90 + verso * 12, 300); await d.giu(2, ...piccolo); await quando(p, ([x, w]) => (Peng.stato.gatto.x - x) * w > 100, [b.x, verso]); await d.su(2); await d.su(1);
       }
       assert.equal((await stato(p)).lanci, a.lanci + 1, 'la Difesa non graffia');
-      await d.giu(1, 700, 200); await p.waitForTimeout(60); assert.equal(await aRiposo(p), true, 'la levetta sta solo a sinistra'); await d.su(1);
+      await d.giu(1, viewport.width - 60, 200); await p.waitForTimeout(60); assert.equal(await aRiposo(p), true, 'la levetta sta solo a sinistra'); await d.su(1);
       await d.giu(1, 90, 300); await d.muovi(1, 140, 300); await va(200); await p.tap('#bPausa'); await quando(p, () => Peng.vista === 'pausa'); assert.equal(await aRiposo(p), true);
       await pannelloPronto(p); await p.tap('[data-f="chiudi"]'); await quando(p, () => Peng.vista === 'gioco'); await va(0);
     }));
   }
 
-  test('tocco: vicino al bordo sinistro si riesce a correre anche verso il bordo', () => conPagina({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
+  test('tocco: vicino al bordo sinistro si riesce a correre anche verso il bordo', () => conPagina({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
     await inGioco(p, true); const d = await dita(p, ctx);
-    for (const x of [12, 20, 30]) { await d.giu(1, x, 300); await d.muovi(1, 2, 300); await quando(p, () => Peng.stato.gatto.vx === -200); await d.su(1); await p.evaluate(() => { Peng.stato.gatto.x = 500; }); }
+    for (const x of [12, 20, 30]) { await d.giu(1, x, 750); await d.muovi(1, 2, 750); await quando(p, () => Peng.stato.gatto.vx === -200); await d.su(1); await p.evaluate(() => { Peng.stato.gatto.x = 440; }); }
   }));
 
-  test('tocco: i pulsanti mostrano l’oggetto e la ricarica, e niente si sovrappone', () => conPagina({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true }, async (p) => {
+  test('tocco: i pulsanti mostrano l’oggetto e la ricarica, e niente si sovrappone', () => conPagina({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true }, async (p) => {
     await inGioco(p, true); const nomi = () => p.evaluate(() => ['bGraffio', 'bDifesa'].map((id) => document.getElementById(id).ariaLabel));
     assert.equal((await nomi())[0], 'Graffio'); const vuoto = await p.evaluate(() => document.querySelector('#bGraffio canvas').toDataURL());
     await p.evaluate(() => { const s = Peng.stato; Logica.raccogli(s, 'doppio'); Logica.raccogli(s, 'soffio'); }); await p.locator('#bDifesa').waitFor();
     assert.deepEqual(await nomi(), ['Graffio: Doppio graffio', 'Difesa: Soffio']); assert.notEqual(await p.evaluate(() => document.querySelector('#bGraffio canvas').toDataURL()), vuoto);
     await p.evaluate(() => Object.assign(Peng.stato.gatto, { ricarica: 5, ricaricaPiena: 10 })); await quando(p, () => { const b = document.getElementById('bDifesa'), q = +b.style.getPropertyValue('--carica'); return b.classList.contains('scarica') && q >= 0.5 && q < 0.6; });
-    for (const spazio of [0, 1, 2]) for (const [width, height] of [[998, 448], [915, 412], [844, 390], [740, 360], [915, 330], [640, 360], [1024, 768], [1280, 800], [412, 780], [360, 640]]) {
-      await p.evaluate((n) => localStorage.setItem('peng.dita', n), spazio); if (width === 998) { await p.reload(); await inGioco(p, true); await p.evaluate(() => { const s = Peng.stato; s.invulnerabile = true; Logica.raccogli(s, 'soffio'); }); await p.locator('#bDifesa').waitFor(); }
-      await p.setViewportSize({ width, height }); await p.waitForTimeout(60); const dove = `${width}x${height}, spazio ${spazio}`;
+    await p.evaluate(() => { Peng.stato.invulnerabile = true; });
+    for (const [width, height] of [[448, 998], [412, 915], [412, 780], [360, 640], [360, 740], [600, 960], [800, 1280], [998, 448], [915, 412], [740, 360], [915, 330], [640, 360], [1024, 768], [1280, 800]]) {
+      await p.setViewportSize({ width, height }); await p.waitForTimeout(60); const dove = `${width}x${height}`, fianchi = width > height;
       await p.evaluate(() => Logica.raccogli(Peng.stato, 'erba')); await p.locator('.casella[data-c="tempo"]').waitFor();
-      const r = await p.evaluate(() => ['#bGraffio', '#bDifesa', '#tasti', '#leva', '#stato', '.casella[data-c="tempo"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [q, b.left, b.top, b.right, b.bottom]; }));
+      const r = await p.evaluate(() => ['#bGraffio', '#bDifesa', '#leva', '#tasti', '#stato', '.casella[data-c="tempo"]'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [q, b.left, b.top, b.right, b.bottom]; }));
       for (const [q, x, y, c, e] of r) assert.ok(x >= -0.5 && y >= -0.5 && c <= width + 0.5 && e <= height + 0.5, `${dove}: ${q} esce dallo schermo (${[x, y, c, e]})`);
       for (const x of r) for (const y of r) if (x[0] < y[0]) assert.ok(x[3] <= y[1] + 0.5 || y[3] <= x[1] + 0.5 || x[4] <= y[2] + 0.5 || y[4] <= x[2] + 0.5, `${dove}: ${x[0]} sopra ${y[0]}`);
-      // Il campo sta tutto nello schermo (del pavimento si può tagliare poco) e ne riempie la larghezza o l'altezza.
-      const q = await p.evaluate(() => Peng.quadro), destro = q.x + 800 * q.scala, largo = Math.max(width, height), px = q.w / largo;
-      assert.ok(q.x >= 0 && q.y >= 0 && destro <= q.w + 1 && q.y + 421 * q.scala <= q.h, `${dove}: campo tagliato ${JSON.stringify(q)}`);
-      // Levetta e pulsanti stanno tutti sotto il campo, ma sopra la zona dove Android ascolta i gesti per cambiare app (32 pixel) e lontano dai lati.
-      const c = await p.evaluate(() => { const f = (e) => { const g = document.getElementById(e), m = g.id === 'leva' ? new DOMMatrix(getComputedStyle(g).transform) : null; let x = 0, y = 0; for (let n = g; n && n.id !== 'app'; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { x: x + (m ? m.e : 0), y: y + (m ? m.f : 0), w: g.offsetWidth, h: g.offsetHeight }; }; return { alto: document.getElementById('app').offsetHeight, lista: ['bGraffio', 'bDifesa', 'leva'].map(f), scritte: ['stato', 'tasti', 'caselle'].map((id) => { const v = document.getElementById(id), b = v.getBoundingClientRect(); return [id, document.getElementById('app').classList.contains('ruotato') ? innerWidth - b.right : b.top]; }) }; });
-      for (const [id, su] of c.scritte) assert.ok(su * px >= q.y + 421 * q.scala - 1, `${dove}: ${id} non sta nella barra (${su})`);
-      for (const e of c.lista) { assert.ok(c.alto - e.y - e.h >= 35, `${dove}: comando nella zona dei gesti ${JSON.stringify(e)}`); assert.ok(e.x >= 40 && e.x + e.w <= largo - 40 && e.h >= 41, `${dove}: comando troppo di lato o piccolo ${JSON.stringify(e)}`); assert.ok(e.y * px >= q.y + 421 * q.scala, `${dove}: comando sopra il campo ${JSON.stringify(e)}`); }
-      assert.ok(800 * q.scala > q.w - 2 || q.y + 421 * q.scala > q.h - 153 * px, `${dove}: spazio sprecato ${JSON.stringify(q)}`);
+      // Il campo sta tutto nello schermo, tranne un po' di pavimento, e ne riempie la larghezza o l'altezza.
+      const v = await p.evaluate(() => ({ ...Peng.quadro, fianchi: document.getElementById('app').classList.contains('fianchi') })), px = v.w / width, q = { x: v.x / px, y: v.y / px, s: v.scala / px }, destro = q.x + 460 * q.s, basso = q.y + 609 * q.s;
+      assert.equal(v.fianchi, fianchi, dove); assert.ok(q.x >= 0 && q.y >= 0 && destro <= width + 1 && basso <= height + 1, `${dove}: campo tagliato ${JSON.stringify(q)}`);
+      assert.ok(fianchi ? basso > height - 3 || q.x < 171 : destro > width - 3 || basso > height - 285, `${dove}: spazio sprecato ${JSON.stringify(q)}`);
+      // Comandi e scritte non coprono il campo; levetta e pulsanti stanno sopra la zona dove Android ascolta i gesti per cambiare app (32 pixel).
+      for (const [id, x, y, c] of r) assert.ok(fianchi ? c <= q.x + 1 || x >= destro - 1 : y >= basso - 1, `${dove}: ${id} copre il campo`);
+      for (const [id, x, y, c, e] of r.slice(0, 3)) assert.ok(height - e >= 35 && x >= 18 && width - c >= 11 && e - y >= 41, `${dove}: ${id} nella zona dei gesti, o piccolo (${[x, y, c, e]})`);
     }
   }));
 
-  test('tocco: la barra di Android che compare per poco non ridimensiona il gioco, una finestra davvero più piccola sì', () => conPagina({ viewport: { width: 998, height: 448 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
-    await inGioco(p, true); await p.evaluate(() => { Peng.stato.invulnerabile = true; }); const q = () => p.evaluate(() => JSON.stringify([Peng.quadro, document.getElementById('app').offsetHeight])), prima = await q(), va = (v) => quando(p, (n) => Math.round(Peng.stato.gatto.vx) === n, v), d = await dita(p, ctx);
-    await p.setViewportSize({ width: 960, height: 390 }); await p.waitForTimeout(700); assert.equal(await q(), prima); await d.giu(1, 90, 330); await d.muovi(1, 130, 330); await va(200); await d.su(1);
-    await p.setViewportSize({ width: 998, height: 448 }); await p.waitForTimeout(200); assert.equal(await q(), prima);
-    await p.setViewportSize({ width: 960, height: 390 }); await p.waitForTimeout(4900); assert.notEqual(await q(), prima, 'se resta piccola si adatta');
-    await p.setViewportSize({ width: 740, height: 360 }); await p.waitForTimeout(200); assert.equal(await p.evaluate(() => document.getElementById('app').offsetHeight), 360, 'un cambio grande vale subito');
+  test('tocco: girando il telefono i comandi passano ai fianchi e tornano sotto, e la partita continua', () => conPagina({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true }, async (p) => {
+    await inGioco(p, true); await p.evaluate(() => { Logica.caricaLivello(Peng.stato, 6); Peng.stato.fase = 'gioco'; }); const ai = () => p.evaluate(() => document.getElementById('app').classList.contains('fianchi'));
+    assert.equal(await ai(), false); await p.setViewportSize({ width: 915, height: 412 }); await p.waitForTimeout(80); assert.equal(await ai(), true); await p.tap('#bGraffio'); await quando(p, () => Peng.stato.lanci === 1);
+    await p.setViewportSize({ width: 412, height: 915 }); await p.waitForTimeout(80); assert.equal(await ai(), false); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello]), ['gioco', 6]);
   }));
 
-  test('impostazioni: lo spazio per le dita cambia subito il campo, resta salvato e col mouse non c’è', () => conPagina({ viewport: { width: 998, height: 448 }, hasTouch: true, isMobile: true }, async (p) => {
-    const scala = () => p.evaluate(() => Peng.quadro.scala), scelto = () => p.evaluate(() => document.querySelector('[data-f="dita"][aria-pressed="true"]').textContent);
-    await inGioco(p, true); const media = await scala(); await p.tap('#bPausa'); await pannelloPronto(p); await p.tap('[data-f="impostazioni"]'); await pannelloPronto(p); assert.equal(await scelto(), 'Medio');
-    await p.tap('[data-f="dita"][data-v="0"]'); assert.equal(await scelto(), 'Poco'); assert.ok(await scala() > media * 1.02); await p.tap('[data-f="dita"][data-v="2"]'); assert.ok(await scala() < media * 0.97);
-    await p.reload(); await p.tap('#bImpostazioni'); assert.equal(await scelto(), 'Tanto');
-  }).then(() => conPagina({}, async (p) => { await p.click('#bImpostazioni'); assert.equal(await p.locator('[data-f="dita"]').count(), 0); })));
+  test('computer: il campo è una colonna più alta possibile, e niente si sovrappone o esce', () => conPagina({}, async (p) => {
+    await inGioco(p); await p.evaluate(() => { for (const o of ['tiragraffi', 'pancia', 'erba']) Logica.raccogli(Peng.stato, o); Peng.stato.vite = 4; });
+    for (const [width, height] of [[1920, 1080], [1366, 768], [1366, 640], [1280, 800], [1024, 768], [800, 600], [620, 900], [480, 760]]) {
+      await p.setViewportSize({ width, height }); await p.waitForTimeout(60); const dove = `${width}x${height}`;
+      const r = await p.evaluate(() => ['#cornice', '#stato', '#caselle', '#tasti', '#legenda'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [q, b.left, b.top, b.right, b.bottom]; })), alto = r[0][4] - r[0][2], largo = r[0][3] - r[0][1];
+      for (const [q, x, y, c, e] of r) assert.ok(x >= 0 && y >= 0 && c <= width && e <= height, `${dove}: ${q} esce dallo schermo (${[x, y, c, e]})`);
+      for (const x of r) for (const y of r) if (x[0] < y[0]) assert.ok(x[3] <= y[1] + 0.5 || y[3] <= x[1] + 0.5 || x[4] <= y[2] + 0.5 || y[4] <= x[2] + 0.5, `${dove}: ${x[0]} sopra ${y[0]}`);
+      assert.ok(Math.abs((largo - 12) / (alto - 12) - 460 / 638) < 0.01, `${dove}: campo deformato`); assert.ok(alto > height - (width >= 800 ? 30 : 210), `${dove}: campo alto ${alto}`);
+    }
+  }));
 
-  test('prova in verticale: si gioca senza ruotare, si finisce e la partita vera è rimasta com’era', () => conPagina({ viewport: { width: 412, height: 780 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
-    await p.tap('#bGioca'); await p.evaluate(() => Logica.caricaLivello(Peng.stato, 6)); await p.tap('#bPausa'); await pannelloPronto(p); await p.tap('[data-f="menu"]');
-    await p.tap('#bVerticale'); await quando(p, () => Peng.stato.fase === 'gioco'); assert.deepEqual(await p.evaluate(() => [document.getElementById('nomeLivello').textContent, document.getElementById('app').classList.contains('ruotato')]), ['Livello 2', false]); await p.evaluate(() => { Peng.stato.invulnerabile = true; });
-    const r = await p.evaluate(() => ['stato', 'tasti', 'bGraffio', 'leva'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; })), q = await p.evaluate(() => Peng.quadro), px = q.w / 412;
-    for (const [x, y, c, e] of r) assert.ok(x >= 0 && c <= 412 && e <= 780 - 35 && y * px >= q.y + 608 * q.scala, JSON.stringify(r)); for (const a of r) for (const b of r) if (a !== b) assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], JSON.stringify(r));
-    const cdp = await ctx.newCDPSession(p), tocca = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 650 }] : [] }); await tocca('touchStart', 90); await tocca('touchMove', 130); await quando(p, () => Peng.stato.gatto.vx === 200); await tocca('touchEnd');
-    await p.evaluate(() => { Peng.stato.gomitoli = []; }); await p.evaluate(() => { const g = Logica.gomitolo('XS', Peng.stato.gatto.x, 500, 1); g.vx = 0; Peng.stato.gomitoli = [g]; }); await p.tap('#bGraffio'); await quando(p, () => Peng.vista === 'scelta');
-    await pannelloPronto(p); assert.match(await p.textContent('#pannello h2'), /Livello 2 superato/); await p.tap('[data-f="scegli"]'); await quando(p, () => document.getElementById('nomeLivello').textContent === 'Livello 7' && Peng.vista === 'gioco'); await p.tap('#bPausa'); await pannelloPronto(p); await p.tap('[data-f="menu"]');
-    assert.deepEqual(await p.evaluate(() => [Peng.stato.livello, Logica.CAMPO.w, document.getElementById('app').classList.contains('ruotato'), document.getElementById('bGioca').textContent]), [6, 800, true, 'Continua dal livello 7']);
+  test('tocco: la barra di Android che compare per poco non ridimensiona il gioco, una finestra davvero più piccola sì', () => conPagina({ viewport: { width: 448, height: 998 }, hasTouch: true, isMobile: true }, async (p, ctx) => {
+    await inGioco(p, true); await p.evaluate(() => { Peng.stato.invulnerabile = true; }); const q = () => p.evaluate(() => JSON.stringify([Peng.quadro, document.getElementById('app').offsetHeight])), prima = await q(), va = (v) => quando(p, (n) => Math.round(Peng.stato.gatto.vx) === n, v), d = await dita(p, ctx);
+    await p.setViewportSize({ width: 448, height: 930 }); await p.waitForTimeout(700); assert.equal(await q(), prima); await d.giu(1, 90, 800); await d.muovi(1, 130, 800); await va(200); await d.su(1);
+    await p.setViewportSize({ width: 448, height: 998 }); await p.waitForTimeout(200); assert.equal(await q(), prima);
+    await p.setViewportSize({ width: 448, height: 930 }); await p.waitForTimeout(4900); assert.notEqual(await q(), prima, 'se resta piccola si adatta');
+    await p.setViewportSize({ width: 412, height: 740 }); await p.waitForTimeout(200); assert.equal(await p.evaluate(() => document.getElementById('app').offsetHeight), 740, 'un cambio grande vale subito');
   }));
 
   test('menu: impostazioni dal titolo e dalla pausa, e si torna da dove si era', () => conPagina({}, async (p) => {
@@ -217,7 +214,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
   }));
 
   test('menu principale: niente esce dallo schermo, anche con tutti i pulsanti', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 915, height: 412 } }, async (p) => {
-    for (const [width, height] of [[915, 412], [844, 390], [740, 360], [915, 330], [640, 360], [1024, 768], [412, 780], [360, 640]]) for (const tutti of [false, true]) {
+    for (const [width, height] of [[915, 412], [844, 390], [740, 360], [915, 330], [640, 360], [1024, 768], [448, 998], [412, 915], [412, 780], [360, 640], [800, 1280]]) for (const tutti of [false, true]) {
       await p.setViewportSize({ width, height }); await p.evaluate((t) => { for (const id of ['bNuova', 'bInstalla']) document.getElementById(id).hidden = !t; document.getElementById('bGioca').textContent = t ? 'Continua dal livello 20' : 'Gioca'; }, tutti); await p.waitForTimeout(60);
       const fuori = await p.evaluate(() => [...document.querySelectorAll('#titolo .testo, #titolo button, #titolo li, #titolo h1')].filter((e) => e.offsetParent).map((e) => [e.id || e.tagName, e.getBoundingClientRect()]).filter(([, b]) => b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight).map(([n]) => n));
       assert.deepEqual(fuori, [], `${width}x${height}${tutti ? ' con tutti i pulsanti' : ''}`);
@@ -282,7 +279,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
 
   test('ogni livello si disegna, con ogni oggetto e in ogni fase, lasciando la tela in ordine', () => conPagina({}, async (p) => {
     const guai = await p.evaluate(() => {
-      const tela = document.createElement('canvas'); tela.width = 800; tela.height = 450;
+      const tela = document.createElement('canvas'); tela.width = 460; tela.height = 638;
       const c = tela.getContext('2d'), salva = c.save.bind(c), torna = c.restore.bind(c), guai = []; let aperti = 0;
       c.save = () => { aperti++; salva(); }; c.restore = () => { aperti--; torna(); };
       const controlla = (s, dove) => {
@@ -301,7 +298,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
         }
         for (const fermo of l.oblo ? [4.6, 2, 0.01] : []) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.oblo.forEach((o) => { o.fermo = fermo; }); controlla(s, `${livello} oblò chiuso ${fermo}`); }
         { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.piattaforme.forEach((q) => { if (q.colpi > 1) Object.assign(q, { rovinata: true, colpi: 1 }, q.resto); }); controlla(s, `${livello} piattaforme rovinate`); }
-        for (const y of [60, 250, 380]) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.cuscini = [{ x: 200, y, vy: y, w: 92, h: 26 }]; s.piattaforme = s.piattaforme.filter((q) => !q.colpi); controlla(s, `${livello} cuscino ${y}`); }
+        for (const y of [60, 250, 560]) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.cuscini = [{ x: 200, y, vy: y, w: 92, h: 26 }]; s.piattaforme = s.piattaforme.filter((q) => !q.colpi); controlla(s, `${livello} cuscino ${y}`); }
         for (const [i, da] of (l.letti || []).entries()) for (const colpo of [0.45, 0.2, 0.01]) for (const fase of ['gioco', 'ripulito']) { const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = fase; Object.assign(s.letti[i], { colpo, dove: da[0] + 5, peso: 50 }); s.gatto.x = da[0] + 40; controlla(s, `${livello} letto ${i} ${colpo}`); }
         for (const p of l.pozze || []) for (const dir of [-1, 1]) for (const vx of [-150, 150]) for (const scatola of [false, true]) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.fase = 'gioco'; s.scatola = scatola;
@@ -322,7 +319,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
 
   test('persa l’ultima vita, dal menu di prova si può ripartire da un livello e morire di nuovo senza bloccare il gioco', () => conPagina({}, async (p) => {
     await p.click('#bGioca');
-    const muori = () => p.evaluate(() => { const s = Peng.stato; s.fase = 'gioco'; s.gomitoli = [Logica.gomitolo('XS', s.gatto.x, 380, 1)]; });
+    const muori = () => p.evaluate(() => { const s = Peng.stato; s.fase = 'gioco'; s.gomitoli = [Logica.gomitolo('XS', s.gatto.x, 568, 1)]; });
     await p.evaluate(() => { Logica.caricaLivello(Peng.stato, 17); Peng.stato.vite = 1; }); await muori();
     await quando(p, () => Peng.stato.fase === 'colpito'); assert.equal(await p.evaluate(() => Peng.stato.vite), 0);
     await p.keyboard.press('t'); await quando(p, () => Peng.vista === 'prova'); await p.waitForTimeout(450); await p.click('[data-f="livello"][data-v="17"]');
@@ -332,7 +329,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
 
   test('colori: le piattaforme che si rompono sono chiare, quelle fisse sono scure', () => conPagina({}, async (p) => {
     const luci = await p.evaluate(() => Logica.LIVELLI.flatMap((_, l) => {
-      const s = Logica.nuovaPartita(), c = document.createElement('canvas'), k = c.getContext('2d'), visti = {}; c.width = 800; c.height = 450;
+      const s = Logica.nuovaPartita(), c = document.createElement('canvas'), k = c.getContext('2d'), visti = {}; c.width = 460; c.height = 638;
       Logica.caricaLivello(s, l); s.fase = 'gioco'; s.gomitoli = []; s.piattaforme.filter((q) => q.aspetto === 'anta').forEach((q) => Object.assign(q, { chiusa: false, apertura: 1, conto: 3 })); Disegno.scena(k, s, 1, 1);
       for (const q of s.piattaforme) { // luminosità mediana della fascia che si vede da sotto
         const d = k.getImageData(q.x + q.w * 0.3, q.y + q.h * 0.45, q.w * 0.4, q.h * 0.4).data, v = [];
