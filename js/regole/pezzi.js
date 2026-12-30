@@ -42,6 +42,8 @@
     return [...conta(ny + 1, (r) => conta(nx * 2, (i) => p(s / 2 + i * cw / 2, r * ch, cw / 2, s))).flat(), ...conta(ny, (r) => conta((nx + 1) * 2, (i) => p((i >> 1) * cw, r * ch + s + (i % 2) * alto, s, alto))).flat()];
   };
   const fila = (aspetto, x, y, n, w, h) => { const p = pezzi(aspetto, x, y, n * w, h, h); return conta(n, (i) => p(i * w, 0, w, h)); };
+  // Fila fra due staffe fisse che sporgono in alto: quello che ci corre sopra non esce dai lati.
+  const staffa = (x, y) => ({ x, y, w: 21, h: 42, aspetto: 'staffa' });
   // Carta igienica srotolata dal soffitto fino a due gatti da terra: ogni graffio ne stacca uno strappo.
   const rotolo = (x) => [{ x: x - 8, y: 4, w: 56, h: 36, aspetto: 'rotolo' }, ...conta(12, (i) => ({ x, y: 40 + i * 37, w: 40, h: 37, colpi: 1, aspetto: 'carta' }))];
   // turni = secondi in cui resta chiusa e in cui resta aperta, conto = secondi al prossimo movimento
@@ -70,6 +72,6 @@
     return [{ x, y, w, h: s, aspetto: 'muro' }, ...muro(x, s, ...lati), ...muro(x + w - s, s, ...lati), ...conta(4, (i) => ({ x: x + s + i * 27, y: y + h - s, w: 27, h: s, colpi: 1, aspetto: 'bancale' }))].map((p) => ({ ...p, dentro }));
   };
 
-  Object.assign(L, { mensola, cartone, fioriera, telo, cuscino, vaso, assicella, conta, riquadro, aperto, cesta, canna, graticcio, fila, rotolo,
+  Object.assign(L, { mensola, cartone, fioriera, telo, cuscino, vaso, assicella, conta, riquadro, aperto, cesta, canna, graticcio, fila, staffa, rotolo,
     anta, ventaglio, tenda, scarpiera, cavo, tettoia, muro, stanzetta });
 })(globalThis.Logica = globalThis.Logica || {});

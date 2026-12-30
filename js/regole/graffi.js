@@ -54,7 +54,7 @@
       else {
         st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
         const premio = !st.piattaforme.some((q) => q.colpi) && LIVELLI[st.livello].tutteRotte;
-        lasciaScelti(st, [p.nascosto, premio].filter(Boolean), p.x + p.w / 2, p.y);
+        lasciaScelti(st, [...(p.nascosto || []), ...(premio ? [premio] : [])], p.x + p.w / 2, p.y, Math.max(34, p.w / 2)); // se sono due, ben separati
         if (p.aspetto === 'cuscino') st.cuscini.push({ x: p.x + (p.w - CUSCINO.w) / 2, y: p.y, vy: 0, ...CUSCINO });
       }
       return false;

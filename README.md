@@ -21,7 +21,7 @@ Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sit
 
 Gli oggetti escono dai gomitoli colpiti e dalle piattaforme rotte: li scegliamo noi, livello per livello, e non ne cadono a caso. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella. Prima della scelta il gatto festeggia per due secondi e intanto si può muovere, anche per raccogliere una vita o una Difesa rimaste in giro.
 Le forbici tagliano tutti i gomitoli una taglia alla volta fino agli XS: ogni taglio vale come un colpo, con i suoi punti e i suoi oggetti (`taglia`, dentro `js/regole/graffi.js`).
-Topolino, croccantini e lisca di pesce danno 250 punti l'uno e basta. Il topolino appena tocca terra scappa dalla parte opposta al gatto, più veloce di lui: si prende al volo, oppure con l'erba gatta o il focus (`TOPO` e `scappa`, dentro `js/regole/oggetti.js`).
+Topolino, croccantini e lisca di pesce danno 250 punti l'uno e basta. Il topolino appena tocca terra scappa dalla parte opposta al gatto, più veloce di lui: si prende al volo, oppure con l'erba gatta o il focus. Chiuso fra due pareti corre avanti e indietro senza scadere, finché non gli si rompe il pavimento (`TOPO` e `scappa`, dentro `js/regole/oggetti.js`).
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
 I miglioramenti scelti a fine livello restano fino a fine partita.
 
@@ -77,7 +77,7 @@ Gli oggetti si scrivono in `LIVELLI`, accanto al gomitolo che li ha dentro. Nel 
 ['L', 120, 150, -1, { sx: 'doppio', dx: { sx: 'erba' } }]
 ```
 
-Con `qui` un gomitolo lascia un oggetto suo e ne passa altri ai due in cui si divide. `nascosti: [[x, y, 'scatola']]` ne mette uno nella piattaforma che si rompe in quel punto. `sparsi: [[x, y, 'lisca']]` è un oggetto già in giro quando il livello comincia. `tutteRotte: 'vita'` è il premio per chi le rompe tutte, e cade dall'ultima. Con il Tiragraffi, che salta una taglia, non se ne perde nessuno.
+Con `qui` un gomitolo lascia un oggetto suo e ne passa altri ai due in cui si divide. `nascosti: [[x, y, 'scatola']]` ne mette uno nella piattaforma che si rompe in quel punto; ripetuto due volte, ne cadono due separati. `sparsi: [[x, y, 'lisca']]` è un oggetto già in giro quando il livello comincia. `tutteRotte: 'vita'` è il premio per chi le rompe tutte, e cade dall'ultima. Con il Tiragraffi, che salta una taglia, non se ne perde nessuno.
 
 Per aggiungere un livello basta una voce in `LIVELLI`, dentro `js/regole/livelli.js`. Per un ambiente nuovo servono anche:
 

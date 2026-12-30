@@ -888,6 +888,23 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
     4: ['1 sx: scatola', '2: croccantini', '3: pancia'],
     5: ['1: soffio', '3 dx: artiglio', '5: focus'],
     6: ['17 sx: pancia', '18 dx: erba'],
+    7: ['1 dx dx sx: pancia', '1 sx sx: doppio'],
+    8: ['3: croccantini'],
+    9: ['1 sx: tiragraffi', '2 dx: erba', '3 dx: soffio'],
+    10: ['3: doppio', '6: focus'],
+    11: ['3: artiglio', '5 sx: erba'],
+    12: ['1 dx sx: scatto', '1 sx dx sx: erba', '1 sx: tiragraffi'],
+    13: ['1 sx: doppio', '2 dx: scatola', '3 sx: soffio'],
+    15: ['1 dx dx: erba', '2 dx sx: soffio', '2 sx: scatola'],
+    16: ['2: pancia', '3: erba'],
+    17: ['1 dx dx: scatola', '1 sx: artiglio', '2 dx: focus'],
+    18: ['1 dx dx dx: focus', '1 dx sx sx: scatola', '1 sx: tiragraffi', '2 dx: soffio'],
+    19: ['2: erba', '4: scatto', '6: doppio'],
+    20: ['12: soffio', '6: scatola'],
+    21: ['1 dx: tiragraffi', '1 sx dx: focus', '2 sx: scatola'],
+    22: ['1 dx sx: erba', '1 sx: artiglio', '2 sx: scatto', '3 dx: scatola'],
+    23: ['1 dx dx: focus', '1 sx: artiglio', '2 sx: scatola', '5: pancia'],
+    24: ['1 dx dx: topolino', '1 dx: forbici', '1 sx dx: lisca', '1 sx sx: focus', '2 dx: scatola', '2: erba'],
   };
   L.LIVELLI.forEach((_, n) => assert.deepEqual(cadono(n), attesi[n + 1] || [], `livello ${n + 1}`));
 });
@@ -895,7 +912,7 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
 function rompono(n) {
   const st = inGioco(n), r = []; st.oggetti = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0;
   for (let p; (p = st.piattaforme.filter((q) => q.colpi).sort((a, b) => a.x - b.x || b.y - a.y)[0]);) {
-    const prima = [...st.piattaforme]; st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); const rotto = prima.find((q) => !st.piattaforme.includes(q)); assert.ok(rotto, `livello ${n + 1}: non si arriva a ${p.x}, ${p.y}`);
+    const prima = [...st.piattaforme]; st.gatto.x = p.x + p.w / 2; for (let c = p.colpi; c > 0; c--) { L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); } const rotto = prima.find((q) => !st.piattaforme.includes(q)); assert.ok(rotto, `livello ${n + 1}: non si arriva a ${p.x}, ${p.y}`);
     r.push(...presi(st).map((o) => [o, rotto.x, st.piattaforme.filter((q) => q.colpi).length, rotto.y]));
   }
   return r;
@@ -905,6 +922,17 @@ test('oggetti: dove li ha messi chi ha fatto i livelli, nelle piattaforme; quell
   const cinque = rompono(4); assert.deepEqual(cinque.map(([o, , restano]) => [o, restano === 0]), [['erba', false], ['vita', true]]); assert.equal(cinque[0][1], 206);
   assert.deepEqual(rompono(5).map(([o, x, , y]) => `${o} ${x} ${y}`).sort(), ['artiglio 114 364', 'doppio 232 430', 'scatola 190 232']);
   assert.deepEqual(rompono(6).map(([o, x, , y]) => `${o} ${x} ${y}`), ['forbici 206 332', 'forbici 230 332']);
+  const altri = {
+    8: ['lisca 80 314', 'lisca 130 226', 'scatto 180 226', 'lisca 280 138', 'lisca 330 314'], 9: ['lisca 170 350', 'lisca 170 350'],
+    10: ['erba 2 386', 'erba 138 118', 'pancia 206 413', 'topolino 328 252', 'lisca 396 243'], 11: ['soffio 356 375', 'topolino 390 375'], 12: ['focus 337 260'],
+    13: ['scatto 135 290', 'forbici 363 290'], 14: ['pancia 5 280', 'lisca 205 280', 'doppio 405 280'], 15: ['topolino 28 330'], 16: ['forbici 315 447'],
+    17: ['croccantini 86 384', 'lisca 350 250'], 18: ['topolino 24 320', 'croccantini 332 320'], 19: ['scatola 104 228'], 20: [],
+    21: ['lisca 67 200', 'topolino 217 295', 'croccantini 367 390'], 22: ['croccantini 120 262', 'lisca 296 262'], 23: ['forbici 83 310', 'croccantini 205 250'], 24: [],
+  }, premi = { 8: 'vita', 12: 'croccantini', 16: 'vita' };
+  for (const [n, dove] of Object.entries(altri)) {
+    const r = rompono(n - 1), ultimo = r.at(-1), resto = premi[n] ? r.slice(0, -1) : r; assert.deepEqual(resto.map(([o, x, , y]) => `${o} ${x} ${y}`).sort(), [...dove].sort(), `livello ${n}`);
+    if (premi[n]) assert.deepEqual([ultimo[0], ultimo[2]], [premi[n], 0], `livello ${n}`);
+  }
 });
 
 test('oggetti: con il Tiragraffi, che salta una taglia, non se ne perde nessuno', () => {
@@ -977,9 +1005,25 @@ test('topolino: al volo si prende; a terra scappa lontano dal gatto e non lo si 
     assert.equal(corsa(gatto, x, 'erba', verso).preso, true); assert.equal(corsa(gatto, x, 'focus', verso).preso, true);
   }
   assert.ok(L.TOPO > 200 * (1 + L.GRADO_MAX * L.STATISTICHE.gatto.passo) && L.TOPO * 0.4 < 200, 'più veloce del gatto più veloce, più lento con l’erba');
-  // da una piattaforma corre fino al bordo e ricade; chiuso fra due pareti va avanti e indietro, e poi sparisce come gli altri
+  // da una piattaforma corre fino al bordo e ricade; chiuso fra due pareti va avanti e indietro finché non gli si apre il pavimento
   conLivello({ gomitoli: [['XS', 451, 500, 1]], piattaforme: [{ x: 100, y: 300, w: 120, h: 12, aspetto: 'mensola' }] }, (st) => { st.gomitoli[0].vx = 0; st.gatto.x = 20; L.lasciaOggetto(st, 'topolino', 150, 270); const o = st.oggetti[0]; avanza(st, 0.7); assert.ok(o.x > 220 && !o.su && o.y > 290, `${o.x}, ${o.y}`); });
-  const st = inGioco(6); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 20; L.lasciaOggetto(st, 'topolino', 230, 300); const o = st.oggetti[0], versi = new Set(); for (let i = 0; i < 5 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); if (o.verso) versi.add(o.verso); assert.ok(o.x >= 148 + 14 && o.x <= 312 - 14, String(o.x)); } assert.equal(versi.size, 2); avanza(st, 2); assert.equal(st.oggetti.length, 0);
+  const st = inGioco(6); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 20; L.lasciaOggetto(st, 'topolino', 230, 300); const o = st.oggetti[0], versi = new Set(); for (let i = 0; i < 5 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); if (o.verso) versi.add(o.verso); assert.ok(o.x >= 148 + 14 && o.x <= 312 - 14, String(o.x)); } assert.equal(versi.size, 2);
+  avanza(st, 9); assert.ok(st.oggetti.includes(o) && o.su, 'corre, quindi non scade'); L.raccogli(st, 'focus'); const fermo = o.x; avanza(st, 2); assert.equal(o.x, fermo); st.piattaforme = st.piattaforme.filter((p) => p.y < 320); avanza(st, 0.5); assert.ok(!o.su && o.y > 330); avanza(st, 9); assert.equal(st.oggetti.length, 0);
+});
+
+test('topolini chiusi: sul ripiano di asciugamani del 13, nei cassetti del 20, nella stanza del 23; escono solo rompendo', () => {
+  for (const [n, y, da, a, quanti] of [[12, 275, 36, 424, 1], [19, 291, 125, 335, 2], [22, 295, 311, 389, 1]]) {
+    const st = inGioco(n); st.invulnerabile = true; st.robot = null; st.gomitoli = [L.gomitolo('XS', 451, 560, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 20; const topi = [...st.oggetti], giri = topi.map(() => 0); assert.equal(topi.length, quanti);
+    for (let i = 0; i < 20 / L.PASSO; i++) { const prima = topi.map((o) => o.verso); L.passo(st, FERMO, L.PASSO); topi.forEach((o, k) => { if (prima[k] && prima[k] !== o.verso) giri[k]++; assert.ok(o.y === y && o.x >= da - 1 && o.x <= a + 1, `livello ${n + 1}: ${o.x}, ${o.y}`); }); }
+    assert.ok(giri.every((g) => g > 5), `livello ${n + 1}: ${giri}`); assert.equal(st.oggetti.length, quanti);
+    // un pezzo rotto basta: il topolino non lo salta di corsa
+    const o = topi[0], p = st.piattaforme.find((q) => q.colpi && q.y === y + 15 && q.x >= da - 20 && (n === 19 ? o.x > q.x && o.x < q.x + q.w : true)); st.piattaforme = st.piattaforme.filter((q) => q !== p); avanza(st, 4); assert.ok(!o.su && o.y > y + 20, `livello ${n + 1}: cade`);
+  }
+});
+
+test('due oggetti nella stessa piattaforma cadono ben separati', () => {
+  const st = inGioco(8); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 560, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 200;
+  for (let i = 0; i < 2; i++) { L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); } assert.deepEqual(st.oggetti.map((o) => [o.tipo, o.x]), [['lisca', 200], ['lisca', 260]]);
 });
 
 test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () => {

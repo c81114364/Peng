@@ -112,7 +112,7 @@
   }
   function piattaforma(c, p) {
     c.save(); c.translate(p.x, p.y);
-    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello', 'casetta', 'scatolaFissa', 'muro', 'tegola', 'ardesia'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
+    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello', 'casetta', 'scatolaFissa', 'staffa', 'muro', 'tegola', 'ardesia'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
     if (p.aspetto === 'fioriera') {
       for (const x of [16, p.w - 24]) { rett(c, x - 1.4, p.h - 2, 10.8, 15, 2, NERO); rett(c, x, p.h - 2, 8, 13.4, 1, '#6d7280'); }
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 5, NERO);
@@ -153,6 +153,9 @@
       tratto(c, NERO, 2.6, () => { c.moveTo(13, -9); c.lineTo(13, 0); }); tratto(c, NERO, 3.6, () => { casa.forEach(([x, y]) => c.lineTo(x, y)); c.closePath(); });
       poli(c, casa, '#f0cf9a'); c.fillStyle = '#ddb57b'; c.fillRect(1, 21.4, 24, 3.6); c.fillRect(21.6, 9, 3.4, 13);
       disco(c, 13, 13.6, 4.1, undefined, '#4a2f25'); tratto(c, NERO, 6.4, falda); tratto(c, '#fdebc8', 3.4, falda);
+    } else if (p.aspetto === 'staffa') { // piastra avvitata al muro, chiude di lato il ripiano
+      const [m, chiaro, scuro] = FISSO.metallo; rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 4, NERO); rett(c, 0, 0, p.w, p.h, 3, m); c.fillStyle = chiaro; c.fillRect(1, 0, p.w - 2, 4); c.fillStyle = scuro; c.fillRect(1, p.h - 5, p.w - 2, 5);
+      for (const y of [13, p.h - 13]) { disco(c, p.w / 2, y, 3.6, 3.6, scuro); tratto(c, chiaro, 1.4, () => { c.moveTo(p.w / 2 - 2, y - 1.4); c.lineTo(p.w / 2 + 2, y + 1.4); }); }
     } else if (p.aspetto === 'scatolaFissa') {
       const [m, chiaro, scuro] = FISSO.metallo; tratto(c, NERO, 2.6, () => { c.moveTo(13, -9); c.lineTo(13, 0); });
       rett(c, -1.6, -1.6, 29.2, 29.2, 4, NERO); rett(c, 0, 0, 26, 26, 2.5, m); c.fillStyle = scuro; c.fillRect(0, 21, 26, 5); c.fillStyle = chiaro; c.fillRect(1, 0, 24, 3.4);
