@@ -1,7 +1,7 @@
 /* Peng: il giro di ogni fotogramma e la partenza. */
 (function (L, D, S, P) {
   'use strict';
-  const { campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, salvaPartita, partitaSalvata } = P;
+  const { campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, salvaPartita, partitaSalvata, muoviGuida } = P;
 
   const c = campo.getContext('2d');
   let prima = 0, resto = 0, orologio = 0;
@@ -22,7 +22,8 @@
       muoviEffetti(dt);
       if (['scelta', 'finita', 'vittoria'].includes(P.stato.fase)) apri(P.stato.fase);
     }
-    if (P.vista !== 'titolo') { D.scena(c, P.stato, P.scala, orologio, disegnaEffetti, P.quadro); aggiornaStato(); }
+    if (P.vista === 'guida') muoviGuida(dt);
+    else if (P.vista !== 'titolo') { D.scena(c, P.stato, P.scala, orologio, disegnaEffetti, P.quadro); aggiornaStato(); }
   }
 
   function avvia(salvato) {

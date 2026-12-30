@@ -14,6 +14,7 @@ Non serve installare nulla: basta aprire `index.html`.
 | Pausa / menu di prova | `P` / `T` | Pulsante accanto a livello e vite; il menu di prova è nella pausa |
 | Ferma l'immagine | `F` | Pulsante con l'occhio: si ferma tutto senza aprire pannelli, lo stesso pulsante fa ripartire |
 
+"Come si gioca", nel menu principale, mostra gli stessi comandi con sei scenette che scorrono da sole.
 A riposo la levetta mostra dove appoggiare il pollice, nella barra sotto il campo, ma nasce ovunque lo si appoggi nella metà sinistra; distanze in `LEVA`, dentro `js/pagina/comandi.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/regole/gatto.js`.
 Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sito pubblico questi tasti, il menu di prova e il pulsante che ferma l'immagine non ci sono (`PUBBLICA`, dentro `js/pagina/base.js`).
 
@@ -106,11 +107,12 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `punti.js` | quanto vale ogni gomitolo, premi di fine livello, soglie delle vite extra |
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
 | `partita.js` | vite, passaggio da un livello all'altro, ordine delle cose a ogni passo |
+| `lezioni.js` | le scenette di "Come si gioca": testi, gomitoli e copione del gatto |
 | `base.js` | misure del campo, durata delle fasi, attrezzi comuni |
 
 **Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `titolo.js`; un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
 
-**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `ciclo.js` (il giro di ogni fotogramma).
+**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma).
 
 **Altro**
 

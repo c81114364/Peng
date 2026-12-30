@@ -12,8 +12,8 @@
   function scrivi(x, testo) { scritte = scritte.filter((s) => Math.abs(s.x - x) > 200); scritte.push({ x, y: CAMPO.pavimento - 82, testo, vita: 1.3 }); }
   function pulisciEffetti() { fili = []; scritte = []; cifre = []; }
   // Che cosa si vede e si sente per ogni fatto della partita (evento, in regole/base.js).
-  function reagisci(e) {
-    S.suona(e);
+  function reagisci(e, muto) {
+    if (!muto) S.suona(e);
     if (e.tipo === 'scoppio') cifre.push({ x: Math.max(22, Math.min(CAMPO.w - 22, e.x)), y: Math.max(24, e.y), testo: cifra(e.punti), corpo: 17, vita: 0.75, sale: calmo ? 0 : 46 });
     // i premi di fine livello stanno sotto la scritta della festa, per tutta la sua durata
     if (e.tipo === 'ripulito') [['Veloce', e.bonus.veloce], ['Mai toccato', e.bonus.intatto]].filter(([, n]) => n).forEach(([nome, n], i) => cifre.push({ x: CAMPO.w / 2, y: 424 + i * 28, testo: `${nome} +${cifra(n)}`, corpo: 22, vita: L.FASI.ripulito, sale: 0 }));

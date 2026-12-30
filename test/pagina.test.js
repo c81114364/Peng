@@ -242,6 +242,19 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.click('#bNuova'); await p.waitForTimeout(60); await p.reload(); assert.equal(await p.textContent('#bGioca'), 'Gioca'); assert.equal(await p.isVisible('#bNuova'), false);
   }));
 
+  for (const tocco of [false, true]) test(`come si gioca, ${tocco ? 'tocco' : 'tastiera'}: scorre da sola, si sfoglia, sta nello schermo e non tocca la partita`, () => conPagina(tocco ? { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true } : {}, async (p) => {
+    const quale = () => p.evaluate(() => document.querySelector('.passi span').getAttribute('aria-label')), titolo = () => p.textContent('.spiega h3');
+    await p.evaluate(() => { window.suoni = 0; const vero = Suoni.suona; Suoni.suona = (e) => { window.suoni++; return vero(e); }; });
+    const partita = () => p.evaluate(() => JSON.stringify([Peng.stato.tappa, Peng.stato.lanci, Peng.stato.punti, localStorage.getItem('peng.partita'), localStorage.getItem('peng.record')])), prima = await partita();
+    await p.click('#bGuida'); assert.equal(await vista(p), 'guida'); assert.equal(await quale(), '1 di 6'); assert.equal(await titolo(), 'Muoviti'); assert.equal((await p.textContent('.spiega p')).includes('pollice'), tocco); assert.equal(await p.locator('.mani kbd').count(), tocco ? 0 : 4);
+    const colori = () => p.evaluate(() => { const t = document.getElementById('schermo'); return new Set(t.getContext('2d').getImageData(0, 0, t.width, t.height).data).size; }); await quando(p, () => document.getElementById('schermo').width > 300); assert.ok(await colori() > 50, 'si vede la scena');
+    await quando(p, () => document.querySelector('.passi span').getAttribute('aria-label') === '2 di 6'); await quando(p, () => document.querySelector('.mani [data-b="fuoco"]').classList.contains('acceso')); // da sola
+    await p.click('[data-f="lezione"][data-v="-1"]'); assert.equal(await quale(), '1 di 6'); await p.click('[data-f="lezione"][data-v="-1"]'); assert.equal(await quale(), '6 di 6'); await quando(p, () => document.querySelector('.passi span').getAttribute('aria-label') === '1 di 6');
+    for (const [width, height] of tocco ? [[412, 915], [360, 640], [915, 412], [740, 360]] : [[1280, 800], [1024, 600], [480, 760]]) { await p.setViewportSize({ width, height }); await p.waitForTimeout(80); const r = await p.evaluate(() => { const q = document.getElementById('pannello'), b = q.querySelector('.forte').getBoundingClientRect(); return [q.scrollHeight - q.clientHeight, q.scrollWidth - q.clientWidth, b.bottom <= innerHeight]; }); assert.deepEqual(r, [0, 0, true], `${width}x${height}`); }
+    assert.equal(await p.evaluate(() => window.suoni), 0); await p.click('[data-f="esci"]'); assert.equal(await vista(p), 'titolo'); assert.equal(await partita(), prima);
+    await p.click('#bGuida'); await p.keyboard.press('Escape'); assert.equal(await vista(p), 'titolo'); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco');
+  }));
+
   test('partita salvata rovinata: si comincia da capo senza errori', async () => {
     for (const d of ['{rotto', '[]', '{"livello":50,"vite":3}', '{"livello":3,"vite":0}']) await conPagina({ prima: (x) => localStorage.setItem('peng.partita', x), dati: d }, async (p) => { assert.equal(await p.textContent('#bGioca'), 'Gioca'); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco'); });
   });

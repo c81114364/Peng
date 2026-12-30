@@ -1036,6 +1036,17 @@ test('interrotta, la partita riprende dall’inizio del livello con quello che s
   assert.deepEqual(di(L.riprendi({ livello: 2, vite: 2, gradi: { graffio: 99 }, caselle: { difesa: 'inesistente' }, conti: { punti: 'tanti' } })).slice(0, 6), [2, 'pronti', 0, 2, 10, null]);
 });
 
+test('come si gioca: ogni scenetta mostra quello che spiega, e il gatto non viene mai toccato', () => {
+  const attesi = [[], ['sparo', 'scoppio M', 'sparo', 'scoppio S'], ['sparo', 'sparo', 'rottura', 'raccolto doppio'], ['sparo', 'scoppio S', 'raccolto focus', 'sparo', 'scoppio M'], ['soffio', 'spavento S', 'spavento S'], ['sparo', 'scoppio XS', 'ripulito']];
+  assert.equal(L.LEZIONI.length, attesi.length);
+  L.LEZIONI.forEach((l, n) => {
+    const z = L.nuovaLezione(n), fatti = [], versi = new Set(); let avanti = true, passi = 0;
+    while (avanti) { avanti = L.passoLezione(z); passi++; versi.add(z.comandi.dir * (z.comandi.piano ? 1 : 2)); fatti.push(...z.st.eventi.splice(0).map((e) => [e.tipo, e.t || e.oggetto].filter(Boolean).join(' '))); }
+    assert.deepEqual(fatti, attesi[n], l.titolo); assert.ok(Math.abs(passi * L.PASSO - l.dura) < 0.02 && l.dura > 5); assert.equal(z.copione.length, 0); assert.equal(z.st.morti, 0); assert.equal(z.st.intatto, true);
+    if (n === 0) assert.deepEqual([...versi].sort(), [-1, -2, 0, 2].sort(), 'cammina e corre');
+  });
+});
+
 test('due oggetti nella stessa piattaforma cadono ben separati', () => {
   const st = inGioco(8); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 560, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 200;
   for (let i = 0; i < 2; i++) { L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); } assert.deepEqual(st.oggetti.map((o) => [o.tipo, o.x]), [['lisca', 200], ['lisca', 260]]);

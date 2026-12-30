@@ -138,7 +138,7 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.alto .comandi { font-size: 14px; line-height: 1.45; margin-top: 12px; }
 @media (max-height: 800px) and (orientation: portrait) { #app.alto #titolo .comandi { display: none; } }
 @media (max-height: 700px) and (orientation: portrait) { #app.alto #titolo p { display: none; } #app.alto #titolo h1 { font-size: 72px; margin-bottom: 16px; } }
-@media (max-height: 560px) and (orientation: landscape) { #app #record { font-size: 17px; margin-bottom: 8px; } #app #titolo .testo:has(#record:not([hidden])) p { display: none; } #app #titolo .testo:has(#record:not([hidden])) h1 { margin-bottom: 18px; } #app #titolo p { font-size: 16px; margin: 22px 0 12px; } #app .comandi { font-size: 14px; line-height: 1.45; margin-top: 12px; } #app #titolo .testo { top: 47%; width: min(52%, 480px); } }
+@media (max-height: 560px) and (orientation: landscape) { #app #record { font-size: 17px; margin-bottom: 8px; } #app #titolo .testo:has(#record:not([hidden])) p { display: none; } #app #titolo .testo:has(#record:not([hidden])) h1 { margin-bottom: 18px; } #app #titolo p { font-size: 16px; margin: 22px 0 12px; } #app .comandi { display: none; /* non ci sta: c'è "Come si gioca" */ } #app #titolo .testo { top: 47%; width: min(52%, 480px); } }
 /* Schermi bassi: niente sottotitolo. Con una partita da riprendere le istruzioni non servono più. */
 #app.basso #titolo h1 { font-size: 60px; margin-bottom: 18px; }
 #app.basso #titolo p { display: none; }
@@ -178,5 +178,28 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 .prova button[aria-pressed="true"] { background: var(--lana) !important; }
 .prova canvas { width: 32px; height: 32px; }
 .gruppo { display: flex; align-items: center; gap: 6px; margin-right: 10px; font-size: 14px; }
+/* Come si gioca: la scenetta, che cosa spiega, i comandi che si accendono, a che punto si è. */
+.guida { display: grid; gap: 10px; justify-items: center; margin: 10px 0 14px; }
+.guida > div { width: 100%; }
+#schermo { width: min(100%, 430px, calc((100dvh - 390px) * 1.21)); min-width: 200px; aspect-ratio: 460 / 380; border-radius: 12px; box-shadow: 0 0 0 3px var(--nero); background: #2f8186; }
+.spiega { min-height: 92px; }
+.spiega h3 { font-size: 22px; margin-bottom: 4px; }
+.spiega p { max-width: 460px; margin: 0 auto; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.mani { display: flex; gap: 10px; align-items: center; justify-content: center; min-height: 58px; }
+.mani kbd { margin: 0; padding: 9px 12px; font-size: 16px; background: #ead7b2; }
+.mani .acceso { background: var(--lana); transform: translateY(2px); }
+.levetta { position: relative; width: 112px; height: 44px; border-radius: 99px; background: #ead7b2; margin-right: 26px; }
+.levetta i { position: absolute; left: 39px; top: 5px; width: 34px; height: 34px; border-radius: 50%; background: var(--nero); }
+.finto { width: 46px; height: 46px; padding: 4px; border-radius: 50%; background: var(--nero); }
+.finto.grande { width: 56px; height: 56px; }
+.finto.manca { visibility: hidden; }
+.finto canvas { width: 100%; height: 100%; border-radius: 50%; }
+.finto.acceso { transform: scale(1.14); box-shadow: 0 0 0 3px var(--nero); }
+.passi { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 6px; }
+.passi button { font-size: 28px; line-height: 1; padding: 0 !important; }
+.passi span { display: flex; gap: 5px; flex: 0 1 200px; }
+.passi i { flex: 1; height: 7px; border-radius: 4px; background: #dcc79c; overflow: hidden; }
+.passi b { display: block; height: 100%; background: #c4571a; transform: scaleX(0); transform-origin: 0 50%; }
+@media (max-height: 560px) and (orientation: landscape) { .guida { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; margin: 6px 0 8px; } #schermo { width: min(100%, calc((100dvh - 150px) * 1.21)); } .spiega p { font-size: 14px; } }
 @media (max-width: 480px) { #app .scelte b { font-size: 16px; } #app .scelte span { font-size: 13px; } .gradi { flex-wrap: wrap; width: 76px; } }
 @media (max-width: 340px) { #app.touch #conto { gap: 7px; } #app.touch #vite { gap: 2px; } #app.touch #vite svg { width: 22px; } #app.touch #punti { font-size: 18px; } }
