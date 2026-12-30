@@ -886,21 +886,23 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
     3: ['1 dx dx: erba', '1 sx: artiglio', '2 dx: scatola'],
     4: ['1 sx: scatola', '3: pancia'],
     5: ['1: soffio', '3 dx: artiglio', '5: focus'],
+    6: ['17 sx: pancia', '18 dx: erba'],
   };
   L.LIVELLI.forEach((_, n) => assert.deepEqual(cadono(n), attesi[n + 1] || [], `livello ${n + 1}`));
 });
-// Lo stesso per le piattaforme, graffiate una per una da sinistra a destra finché ce ne sono: [oggetto, a che punto della fila, quante ne restano].
+// Lo stesso per le piattaforme, graffiate una per una da sinistra a destra finché ce ne sono: [oggetto, x del pezzo rotto, quanti ne restano, y].
 function rompono(n) {
   const st = inGioco(n), r = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0;
   for (let p; (p = st.piattaforme.filter((q) => q.colpi).sort((a, b) => a.x - b.x || b.y - a.y)[0]);) {
-    const prima = st.piattaforme.length; st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); assert.ok(st.piattaforme.length < prima, `livello ${n + 1}: non si arriva a ${p.x}, ${p.y}`);
-    r.push(...presi(st).map((o) => [o, p.x, st.piattaforme.filter((q) => q.colpi).length]));
+    const prima = [...st.piattaforme]; st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); const rotto = prima.find((q) => !st.piattaforme.includes(q)); assert.ok(rotto, `livello ${n + 1}: non si arriva a ${p.x}, ${p.y}`);
+    r.push(...presi(st).map((o) => [o, rotto.x, st.piattaforme.filter((q) => q.colpi).length, rotto.y]));
   }
   return r;
 }
 test('oggetti: dove li ha messi chi ha fatto i livelli, nelle piattaforme; quello per averle rotte tutte cade solo dall’ultima', () => {
-  assert.deepEqual(rompono(2), [['focus', 284, 0]]); assert.deepEqual(rompono(3), [['erba', 24, 1], ['doppio', 316, 0]]);
+  assert.deepEqual(rompono(2), [['focus', 284, 0, 340]]); assert.deepEqual(rompono(3), [['erba', 24, 1, 330], ['doppio', 316, 0, 330]]);
   const cinque = rompono(4); assert.deepEqual(cinque.map(([o, , restano]) => [o, restano === 0]), [['erba', false], ['vita', true]]); assert.equal(cinque[0][1], 206);
+  assert.deepEqual(rompono(5).map(([o, x, , y]) => `${o} ${x} ${y}`).sort(), ['artiglio 114 364', 'doppio 232 430', 'scatola 190 232']);
 });
 
 test('oggetti: con il Tiragraffi, che salta una taglia, non se ne perde nessuno', () => {
