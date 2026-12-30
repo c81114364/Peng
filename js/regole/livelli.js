@@ -3,6 +3,7 @@
    e il pavimento è a 600. Il quinto valore, se c'è, è quello che il gomitolo ha dentro: un oggetto ('erba') cade quando lo si colpisce;
    { sx, dx } dice che cosa hanno i due gomitoli in cui si divide, a sinistra e a destra, e così via; { qui } è l'oggetto suo se servono tutti e tre.
    nascosti: [x, y, oggetto] mette un oggetto nella piattaforma che si rompe in quel punto.
+   sparsi: [x, y, oggetto] è un oggetto già in giro quando il livello comincia; se sta fermo sparisce come gli altri.
    tutteRotte: 'vita' è il premio per chi rompe tutte quelle che si possono rompere: cade dall'ultima. piattaforme: si compongono con i pezzi di pezzi.js. Due livelli per stanza. */
 (function (L) {
   'use strict';
@@ -38,7 +39,7 @@
     // ---- 4. Soggiorno con libreria
     {
       stanza: 1,
-      gomitoli: [['L', 230, 90, 1, { sx: 'scatola' }], ['M', 70, 130, -1], ['M', 390, 130, 1, 'pancia']],
+      gomitoli: [['L', 230, 90, 1, { sx: 'scatola' }], ['M', 70, 130, -1, 'croccantini'], ['M', 390, 130, 1, 'pancia']],
       piattaforme: [cartone(24, 330, 120), mensola(170, 220, 120), cartone(316, 330, 120)], nascosti: [[84, 338, 'erba'], [376, 338, 'doppio']],
     },
     // ---- 5. Solaio
@@ -47,7 +48,7 @@
       stanza: 2,
       gomitoli: [['S', 54, 285, 1, 'soffio'], ['S', 114, 285, -1], ['M', 230, 125, 1, { dx: 'artiglio' }], ['S', 346, 285, 1], ['S', 406, 285, -1, 'focus']],
       piattaforme: [...aperto('scatolone', 24, 270, 5, 3), ...aperto('scatolone', 158, 90, 6, 4), ...aperto('scatolone', 316, 270, 5, 3)],
-      nascosti: [[218, 192, 'erba']], tutteRotte: 'vita',
+      nascosti: [[218, 192, 'erba']], sparsi: [[84, 327, 'lisca']], tutteRotte: 'vita',
     },
     // ---- 6. Solaio
     // Le XS partono da tre piani diversi della canna fumaria e scendono un piano alla volta. Rompere i mattoni apre scorciatoie.
@@ -55,6 +56,7 @@
       stanza: 2,
       gomitoli: [...conta(16, (i) => ['XS', 126 + i * 208 / 15, 50 + (i % 3) * 132 + (i * 11) % 26, i % 2 ? 1 : -1]), ['M', 60, 70, -1, { sx: 'pancia' }], ['M', 400, 110, 1, { dx: 'erba' }]],
       piattaforme: canna(102, 6), nascosti: [[251, 436, 'doppio'], [133, 370, 'artiglio'], [209, 238, 'scatola']], // piani 1, 2 e 4 dal basso
+      sparsi: [[230, 60, 'topolino']], // scende di corsa un piano dopo l'altro
     },
     // ---- 7. Giardino
     { stanza: 3, gomitoli: [['XL', 230, 230, 1]], piattaforme: riquadro('cassa', 134, 150, 8, 7), nascosti: [[218, 339, 'forbici'], [242, 339, 'forbici']] },

@@ -1,7 +1,7 @@
 /* Peng: lo svolgimento della partita: vite, livelli, che cosa succede a ogni passo. */
 (function (L) {
   'use strict';
-  const { LIVELLI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
+  const { LIVELLI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
     bonusLivello } = L;
@@ -46,6 +46,7 @@
     st.graffi = [];
     st.segni = [];                 // graffi finiti: restano sul muro, solo per bellezza
     st.oggetti = [];
+    for (const [x, y, oggetto] of l.sparsi || []) lasciaScelti(st, [oggetto], x, y);
     // Di livello in livello passa solo la Difesa, la mossa speciale: il resto si ritrova giocando.
     posaOggetti(st);
     st.gatto = { x: l.gatto || CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };

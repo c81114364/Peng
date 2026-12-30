@@ -77,7 +77,7 @@ Gli oggetti si scrivono in `LIVELLI`, accanto al gomitolo che li ha dentro. Nel 
 ['L', 120, 150, -1, { sx: 'doppio', dx: { sx: 'erba' } }]
 ```
 
-Con `qui` un gomitolo lascia un oggetto suo e ne passa altri ai due in cui si divide. `nascosti: [[x, y, 'scatola']]` ne mette uno nella piattaforma che si rompe in quel punto. `tutteRotte: 'vita'` è il premio per chi le rompe tutte, e cade dall'ultima. Con il Tiragraffi, che salta una taglia, non se ne perde nessuno.
+Con `qui` un gomitolo lascia un oggetto suo e ne passa altri ai due in cui si divide. `nascosti: [[x, y, 'scatola']]` ne mette uno nella piattaforma che si rompe in quel punto. `sparsi: [[x, y, 'lisca']]` è un oggetto già in giro quando il livello comincia. `tutteRotte: 'vita'` è il premio per chi le rompe tutte, e cade dall'ultima. Con il Tiragraffi, che salta una taglia, non se ne perde nessuno.
 
 Per aggiungere un livello basta una voce in `LIVELLI`, dentro `js/regole/livelli.js`. Per un ambiente nuovo servono anche:
 

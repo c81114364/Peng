@@ -873,7 +873,7 @@ const presi = (st) => st.oggetti.splice(0).map((o) => o.tipo), scoppiane = (st, 
 
 // Che cosa lascia davvero ogni gomitolo, colpendoli tutti: 1 = il primo del livello, sx e dx = i due in cui si divide.
 function cadono(n) {
-  const st = inGioco(n), nome = new Map(st.gomitoli.map((g, i) => [g, String(i + 1)])), r = [];
+  const st = inGioco(n); st.oggetti = []; const nome = new Map(st.gomitoli.map((g, i) => [g, String(i + 1)])), r = [];
   while (st.gomitoli.length) {
     const g = st.gomitoli[0], prima = new Set(st.gomitoli); L.scoppia(st, g); r.push(...presi(st).map((o) => `${nome.get(g)}: ${o}`));
     st.gomitoli.filter((q) => !prima.has(q)).forEach((q) => nome.set(q, `${nome.get(g)} ${q.vx < 0 ? 'sx' : 'dx'}`));
@@ -885,7 +885,7 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
     1: ['1 dx sx: erba', '1 sx dx: topolino', '1 sx: doppio'],
     2: ['1 sx dx: doppio', '2: scatto'],
     3: ['1 dx dx: erba', '1 sx: artiglio', '2 dx: scatola'],
-    4: ['1 sx: scatola', '3: pancia'],
+    4: ['1 sx: scatola', '2: croccantini', '3: pancia'],
     5: ['1: soffio', '3 dx: artiglio', '5: focus'],
     6: ['17 sx: pancia', '18 dx: erba'],
   };
@@ -893,7 +893,7 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
 });
 // Lo stesso per le piattaforme, graffiate una per una da sinistra a destra finché ce ne sono: [oggetto, x del pezzo rotto, quanti ne restano, y].
 function rompono(n) {
-  const st = inGioco(n), r = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0;
+  const st = inGioco(n), r = []; st.oggetti = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0;
   for (let p; (p = st.piattaforme.filter((q) => q.colpi).sort((a, b) => a.x - b.x || b.y - a.y)[0]);) {
     const prima = [...st.piattaforme]; st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); const rotto = prima.find((q) => !st.piattaforme.includes(q)); assert.ok(rotto, `livello ${n + 1}: non si arriva a ${p.x}, ${p.y}`);
     r.push(...presi(st).map((o) => [o, rotto.x, st.piattaforme.filter((q) => q.colpi).length, rotto.y]));
@@ -937,9 +937,17 @@ test('oggetti: in ogni livello esistono, stanno in gomitoli che possono averli e
   };
   L.LIVELLI.forEach((l, n) => {
     for (const [t, , , , dentro] of l.gomitoli) if (dentro) guarda(dentro, L.TAGLIE.indexOf(t), `livello ${n + 1}`);
+    for (const [, , o] of l.sparsi || []) assert.ok(L.OGGETTI[o]);
     if (l.tutteRotte) assert.ok(L.OGGETTI[l.tutteRotte] && l.piattaforme.some((p) => p.colpi), `livello ${n + 1}`);
     for (const [x, y, o] of l.nascosti || []) { assert.ok(L.OGGETTI[o]); assert.ok(l.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h).colpi, `livello ${n + 1}: ${x}, ${y}`); }
   });
+});
+
+test('oggetti già in giro all’inizio: la lisca nella cesta di sinistra del 5, il topolino in cima al 6', () => {
+  const solo = (n) => { const st = L.nuovaPartita(); L.caricaLivello(st, n); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; assert.equal(st.oggetti.length, 1); while (st.fase !== 'gioco') L.passo(st, FERMO, L.PASSO); return st; };
+  let st = solo(4); const dove = [84, 327]; avanza(st, 5); assert.deepEqual([st.oggetti[0].tipo, st.oggetti[0].x, st.oggetti[0].y], ['lisca', ...dove]); avanza(st, 1.2); assert.equal(st.oggetti.length, 0, 'sparisce come gli altri');
+  st = solo(4); st.gatto.x = 84; L.passo(st, FUOCO, L.PASSO); avanza(st, 4); assert.equal(st.punti, 250, 'rotto il fondo cade in zampa');
+  st = solo(5); st.gatto.x = 230; const o = st.oggetti[0], piani = new Set(); let s = 0; while (!o.terra && s < 20) { L.passo(st, FERMO, L.PASSO); s += L.PASSO; assert.ok(st.oggetti.includes(o)); if (o.su) piani.add(Math.round(o.y + 15)); } assert.deepEqual([...piani], [100, 166, 232, 298, 364, 430], 'un piano dopo l’altro');
 });
 
 test('forbici: tutti i gomitoli fino agli XS, una taglia alla volta, con punti, oggetti e rimbalzo di un colpo normale', () => {
