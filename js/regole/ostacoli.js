@@ -7,7 +7,7 @@
   // turno = secondi fra un movimento e l'altro, avviso = quanto tremano prima, giro = durata del movimento.
   // minimo = se dopo un'attesa restano meno secondi di così al turno dopo, non vale più la pena di muoversi.
   // varco = per quanto resta chiusa ogni anta quando si chiudono a turno.
-  const ANTA = { turno: 3.5, avviso: 0.7, giro: 0.22, minimo: 1, varco: 2.4 };
+  const ANTA = { turno: 3.5, avviso: 0.7, giro: 0.22, minimo: 1, varco: 3.4 };
 
   // Ceste in contrappeso: periodo = secondi per scendere, risalire e tornare al punto di partenza.
   const CARRUCOLA = { periodo: 9 };

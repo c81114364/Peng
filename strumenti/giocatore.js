@@ -32,10 +32,10 @@ const senzaCaso = (st) => { st.caso = () => 0.99; st.vuoti = -Infinity; return s
 const copia = (st) => senzaCaso({
   ...st, eventi: [], segni: [], oggetti: [],
   gatto: { ...st.gatto }, caselle: { ...st.caselle },
-  gomitoli: st.gomitoli.map((g) => ({ ...g, sopra: [...g.sopra], sotto: [...g.sotto] })), graffi: st.graffi.map((a) => ({ ...a })),
+  gomitoli: st.gomitoli.map((g) => ({ ...g, dentro: null, sopra: [...g.sopra], sotto: [...g.sotto] })), graffi: st.graffi.map((a) => ({ ...a })),
   tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })), letti: st.letti.map((l) => ({ ...l })), cuscini: st.cuscini.map((q) => ({ ...q })),
   robot: st.robot && { ...st.robot }, vento: st.vento && { ...st.vento },
-  piattaforme: st.piattaforme.map((p) => ({ ...p })), bucato: st.bucato.map((b) => ({ ...b, g: { ...b.g } })),
+  piattaforme: st.piattaforme.map((p) => ({ ...p, nascosto: null })), bucato: st.bucato.map((b) => ({ ...b, g: { ...b.g, dentro: null } })),
 });
 
 const daRompere = (st) => st.piattaforme.reduce((s, p) => s + (p.colpi || 0), 0);

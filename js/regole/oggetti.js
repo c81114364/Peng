@@ -51,6 +51,21 @@
     } else st.vuoti++;
   }
 
+  // Oggetti scelti da noi, dentro gomitoli e piattaforme (come si scrivono: in cima a livelli.js). Prendono il posto di quello a caso.
+  // L'ottava vita resta una per livello, anche riprovandolo.
+  function lasciaScelti(st, tipi, x, y) {
+    st.vuoti = Math.min(st.vuoti, 0);
+    tipi.filter((t) => t !== 'vita' || !st.vitaCaduta).forEach((t, i, tutti) => lasciaOggetto(st, t, x + (i - (tutti.length - 1) / 2) * 34, y));
+  }
+  const leggi = (d) => { const { qui, sx, dx } = typeof d === 'string' ? { qui: d } : d || {}; return { qui: [].concat(qui || []), sx, dx }; };
+  function unisci(a, b) { if (!a || !b) return a || b; const p = leggi(a), q = leggi(b); return { qui: [...p.qui, ...q.qui], sx: unisci(p.sx, q.sx), dx: unisci(p.dx, q.dx) }; }
+  // Che cosa cade (qui) e che cosa passa ai due gomitoli nuovi. Saltando una taglia niente va perso: quello che era nei gomitoli saltati
+  // cade subito, quello dei loro figli passa all'unico rimasto da quella parte.
+  function dividiContenuto(dentro, salta) {
+    const c = leggi(dentro); if (!salta) return c;
+    const s = leggi(c.sx), d = leggi(c.dx); return { qui: [...c.qui, ...s.qui, ...d.qui], sx: unisci(s.sx, s.dx), dx: unisci(d.sx, d.dx) };
+  }
+
   function raccogli(st, tipo) {
     const o = OGGETTI[tipo];
     if (tipo === 'vita') st.vite++;
@@ -114,5 +129,5 @@
     });
   }
 
-  Object.assign(L, { OGGETTI, CADUTA, OGGETTO, posaOggetti, effetto, ritmo, lasciaOggetto, forseOggetto, raccogli, muoviOggetti });
+  Object.assign(L, { OGGETTI, CADUTA, OGGETTO, posaOggetti, effetto, ritmo, lasciaOggetto, forseOggetto, lasciaScelti, dividiContenuto, raccogli, muoviOggetti });
 })(globalThis.Logica = globalThis.Logica || {});

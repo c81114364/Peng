@@ -24,7 +24,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, C, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 23, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 19, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -573,7 +573,8 @@ test('oggetti: seguono la cesta, cadono quando l’anta si chiude e passano da u
 test('cucina, livello 11: sopra se ne chiude una alla volta, da sinistra a destra; sotto le due ante si alternano; i gomitoli partono tutti in alto', () => {
   assert.ok(L.LIVELLI[10].gomitoli.every(([t, , y]) => y + L.GOMITOLI[t].r < 180));
   const st = inGioco(10), tutte = st.piattaforme.filter((p) => p.aspetto === 'anta'), ante = tutte.filter((p) => p.y === 180), sotto = tutte.filter((p) => p.y === 375), giro = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 20, 380, 1)]; st.gomitoli[0].vx = 0;
-  for (let i = 0; i < 15 / L.PASSO; i++) {
+  assert.ok(sotto.every((p) => p.turni.every((t) => t === 4.5)) && ante.every((p) => p.turni[0] === 3.4));
+  for (let i = 0; i < 22 / L.PASSO; i++) {
     L.passo(st, FERMO, L.PASSO); const chiuse = ante.map((p, n) => (p.chiusa ? n : -1)).filter((n) => n >= 0);
     if (tutte.some((p) => p.conto < 0.03)) continue; // si stanno dando il cambio
     assert.equal(chiuse.length, 1); assert.equal(sotto.length, 2); assert.notEqual(sotto[0].chiusa, sotto[1].chiusa); if (giro.at(-1) !== chiuse[0]) giro.push(chiuse[0]);
@@ -880,6 +881,51 @@ test('una scatola che cade durante pancia o soffio aspetta che il gatto si rialz
   }
 });
 
+// Un livello inventato, solo per la prova che lo usa.
+function conLivello(l, prova) { L.LIVELLI.push({ stanza: 0, piattaforme: [], ...l }); try { const st = inGioco(L.LIVELLI.length - 1, () => 0.99); st.vuoti = -1e9; st.invulnerabile = true; prova(st); } finally { L.LIVELLI.pop(); } }
+const presi = (st) => st.oggetti.splice(0).map((o) => o.tipo), scoppiane = (st, t, lato, tira) => { const g = st.gomitoli.filter((q) => q.t === t).sort((a, b) => a.x - b.x); L.scoppia(st, g[lato < 0 ? 0 : g.length - 1], tira); return presi(st); };
+
+test('oggetti fissi, livello 1: doppio graffio dall’M di sinistra, erba gatta da un S di quello di destra', () => {
+  const st = inGioco(0, () => 0.99); st.vuoti = -1e9; const [l] = st.gomitoli; L.scoppia(st, l); assert.deepEqual(presi(st), []);
+  const [sinistra, destra] = st.gomitoli; assert.ok(sinistra.x < destra.x && sinistra.vx < 0 && destra.vx > 0);
+  L.scoppia(st, destra); assert.deepEqual(presi(st), []); const [s1, s2] = st.gomitoli.filter((g) => g.t === 'S'); L.scoppia(st, s1); assert.deepEqual(presi(st), ['erba']); L.scoppia(st, s2); assert.deepEqual(presi(st), []);
+  L.scoppia(st, sinistra); assert.equal(st.oggetti[0].x, sinistra.x); assert.deepEqual(presi(st), ['doppio']); svuota(st); assert.deepEqual(presi(st), []);
+});
+
+test('oggetti fissi: con il Tiragraffi, che salta una taglia, non se ne perde nessuno', () => {
+  conLivello({ gomitoli: [['L', C, 200, 1, { qui: 'scatola', sx: { qui: 'doppio', sx: 'erba', dx: { dx: 'focus' } }, dx: { dx: { sx: 'scatto' } } }]] }, (st) => {
+    assert.deepEqual(scoppiane(st, 'L', 0, true), ['scatola', 'doppio']); assert.deepEqual(st.gomitoli.map((g) => g.t), ['S', 'S']);
+    assert.deepEqual(scoppiane(st, 'S', -1), ['erba']); assert.deepEqual(scoppiane(st, 'S', 1), []); assert.deepEqual(st.gomitoli.map((g) => g.dentro), [null, 'focus', 'scatto', null]);
+  });
+  // S diventa XS anche senza Tiragraffi: qui non si salta niente. E l'oggetto dell'ultimo gomitolo cade lo stesso
+  conLivello({ gomitoli: [['S', C, 200, 1, { dx: 'scatto' }]] }, (st) => { assert.deepEqual(scoppiane(st, 'S', 0, true), []); assert.deepEqual(scoppiane(st, 'XS', -1), []); assert.deepEqual(scoppiane(st, 'XS', 1), ['scatto']); });
+});
+
+test('oggetti fissi: prendono il posto di quello a caso, e l’ottava vita resta una per livello anche riprovando', () => {
+  conLivello({ gomitoli: [['M', C, 200, 1, 'vita']] }, (st) => {
+    st.vuoti = 7; assert.deepEqual(scoppiane(st, 'M', 0), ['vita']); assert.equal(st.vuoti, 0);
+    L.caricaLivello(st, st.livello); st.vuoti = -1e9; assert.deepEqual(scoppiane(st, 'M', 0), []);
+  });
+});
+
+test('oggetti fissi: quello nascosto in una piattaforma cade quando si rompe, le altre sono vuote', () => {
+  conLivello({ gomitoli: [['XS', 451, 500, 1]], piattaforme: L.fila('piatto', 100, 300, 3, 34, 12), nascosti: [[150, 305, 'scatola']] }, (st) => {
+    st.gomitoli[0].vx = 0; const spara = (x) => { st.gatto.x = x; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.8); return st.oggetti.map((o) => o.tipo); };
+    assert.deepEqual(spara(117), []); assert.deepEqual(spara(151), ['scatola']); assert.equal(st.piattaforme.length, 1);
+  });
+});
+
+test('oggetti fissi: in ogni livello esistono, stanno in gomitoli che possono averli e in piattaforme che si rompono', () => {
+  const guarda = (dentro, i, dove) => {
+    if (typeof dentro === 'string') { assert.ok(L.OGGETTI[dentro], `${dove}: ${dentro}`); return; }
+    for (const [k, v] of Object.entries(dentro)) { if (k === 'qui') guarda(v, i, dove); else { assert.ok(['sx', 'dx'].includes(k) && i > 0, `${dove}: ${k}`); guarda(v, i - 1, dove); } }
+  };
+  L.LIVELLI.forEach((l, n) => {
+    for (const [t, , , , dentro] of l.gomitoli) if (dentro) guarda(dentro, L.TAGLIE.indexOf(t), `livello ${n + 1}`);
+    for (const [x, y, o] of l.nascosti || []) { assert.ok(L.OGGETTI[o]); assert.ok(l.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h).colpi, `livello ${n + 1}: ${x}, ${y}`); }
+  });
+});
+
 test('caduta: garantito dopo 7 colpi a vuoto, medie vicine a quelle previste', () => {
   const st = inGioco(2, () => 0.99); let n = 0;
   while (!st.oggetti.length) { L.scoppia(st, st.gomitoli[0]); n++; }
@@ -891,7 +937,7 @@ test('caduta: garantito dopo 7 colpi a vuoto, medie vicine a quelle previste', (
     return tot / 1500;
   });
   console.log('oggetti medi per livello:', medie.map((m) => m.toFixed(1)).join(' / '));
-  assert.ok(medie[0] > 2 && medie[0] < 4 && medie[2] > 5 && medie[2] < 7);
+  assert.ok(medie[0] > 3 && medie[0] < 5 && medie[2] > 5 && medie[2] < 7);
 });
 
 test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () => {

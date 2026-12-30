@@ -2,7 +2,7 @@
 (function (L) {
   'use strict';
   const { STATISTICHE, CAMPO, ZAMPATA, STANZE, LIVELLI, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita, finiti,
-    forseOggetto, PUNTI, guadagna } = L;
+    forseOggetto, lasciaScelti, dividiContenuto, PUNTI, guadagna } = L;
 
   const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
   const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo);
@@ -53,6 +53,7 @@
       if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);
       else {
         st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
+        if (p.nascosto) lasciaScelti(st, [p.nascosto], p.x + p.w / 2, p.y);
         if (p.aspetto === 'cuscino') st.cuscini.push({ x: p.x + (p.w - CUSCINO.w) / 2, y: p.y, vy: 0, ...CUSCINO });
       }
       return false;
@@ -63,19 +64,19 @@
   function scoppia(st, g, tiragraffi) {
     st.gomitoli.splice(st.gomitoli.indexOf(g), 1);
     st.colpi++;
-    const i = TAGLIE.indexOf(g.t);
+    const i = TAGLIE.indexOf(g.t), dentro = dividiContenuto(g.dentro, tiragraffi && i > 1);
     if (i > 0) {
       const t = TAGLIE[tiragraffi ? Math.max(0, i - 2) : i - 1];
       const r = GOMITOLI[t].r;
       for (const v of [-1, 1]) {
         const nuovo = gomitolo(t, limita(g.x + v * r * 0.7, r, CAMPO.w - r), g.y, v, -SPINTA);
-        nuovo.scampo = PANCIA.scampo;
+        nuovo.scampo = PANCIA.scampo; nuovo.dentro = (v < 0 ? dentro.sx : dentro.dx) || null;
         st.gomitoli.push(nuovo);
       }
     }
     evento(st, 'scoppio', { x: g.x, y: g.y, t: g.t, punti: PUNTI[g.t] });
     guadagna(st, PUNTI[g.t]);
-    if (!finiti(st)) forseOggetto(st, g.x, g.y);
+    if (dentro.qui.length) lasciaScelti(st, dentro.qui, g.x, g.y); else if (!finiti(st)) forseOggetto(st, g.x, g.y);
   }
 
   Object.assign(L, { GRAFFIO, velocitaGraffio, toccaFilo, spara, accorcia, muoviGraffio, scoppia });

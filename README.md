@@ -19,7 +19,7 @@ Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sit
 
 ## Oggetti e miglioramenti
 
-Gli oggetti cadono a caso dai gomitoli colpiti. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella. Prima della scelta il gatto festeggia per due secondi e intanto si può muovere, anche per raccogliere una vita o una Difesa rimaste in giro.
+Gli oggetti cadono dai gomitoli colpiti: alcuni li scegliamo noi, livello per livello, gli altri a caso. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella. Prima della scelta il gatto festeggia per due secondi e intanto si può muovere, anche per raccogliere una vita o una Difesa rimaste in giro.
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
 I miglioramenti scelti a fine livello restano fino a fine partita.
 
@@ -32,7 +32,7 @@ I miglioramenti scelti a fine livello restano fino a fine partita.
 | Fine livello, mai toccato | 500 punti; anche perdere la scatola conta come essere toccati |
 | Vite extra | a 25.000, 50.000, 75.000 e 100.000 punti, poi ogni 50.000 |
 
-I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 170.000 punti.
+I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 169.000 punti.
 Il record resta sul dispositivo (`js/pagina/record.js`): si aggiorna a ogni pannello, anche in pausa. Le partite in cui si è usato il menu di prova non contano.
 
 ## Livelli
@@ -68,6 +68,14 @@ Nel primo livello del tetto i blocchetti sono appesi a dei cavi (`cavo`): le cas
 Nel vicolo i muri scuri hanno fessure. Un gomitolo passa se è più piccolo della fessura e ci arriva quasi in cima al rimbalzo, quando sale e scende piano: per questo ogni taglia ha la sua, all'altezza a cui rimbalza da terra. Chi è troppo grande torna indietro (`fessura`, dentro `js/regole/gomitoli.js`).
 Le piattaforme di colore chiaro si possono rompere, quelle scure sono fisse (`PEZZI` e `FISSO`, dentro `js/disegno/piattaforme.js`). Basta un graffio, tranne per fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`) e dopo il primo si vedono rovinati.
 Gli oggetti che cadono si fermano sulle piattaforme. Su quelle che si rompono aspettano finché non cede quello che li regge; su quelle fisse scadono come a terra, e sono persi (`cade`, dentro `js/regole/oggetti.js`).
+
+Gli oggetti scelti da noi si scrivono in `LIVELLI`, accanto al gomitolo che li ha dentro. Nel primo livello, per esempio, l'L si divide in un M di sinistra (`sx`) che lascia un doppio graffio e in uno di destra (`dx`) che ha un S con l'erba gatta:
+
+```js
+['L', 120, 150, -1, { sx: 'doppio', dx: { sx: 'erba' } }]
+```
+
+Con `qui` un gomitolo lascia un oggetto suo e ne passa altri ai due in cui si divide. `nascosti: [[x, y, 'scatola']]` ne mette uno nella piattaforma che si rompe in quel punto. Un oggetto scelto prende il posto di quello a caso; con il Tiragraffi, che salta una taglia, non se ne perde nessuno.
 
 Per aggiungere un livello basta una voce in `LIVELLI`, dentro `js/regole/livelli.js`. Per un ambiente nuovo servono anche:
 

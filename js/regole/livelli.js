@@ -1,6 +1,8 @@
 /* Peng: le stanze e i livelli. Per cambiare un livello basta questo file.
    gomitoli: taglia, x, y, verso (1 = destra, -1 = sinistra). x e y partono dall'angolo in alto a sinistra, il campo è 460 x 638
-   e il pavimento è a 600. piattaforme: si compongono con i pezzi di pezzi.js. Due livelli per stanza. */
+   e il pavimento è a 600. Il quinto valore, se c'è, è quello che il gomitolo ha dentro: un oggetto ('erba') cade quando lo si colpisce;
+   { sx, dx } dice che cosa hanno i due gomitoli in cui si divide, a sinistra e a destra, e così via; { qui } è l'oggetto suo se servono tutti e tre.
+   nascosti: [x, y, oggetto] mette un oggetto nella piattaforma che si rompe in quel punto. piattaforme: si compongono con i pezzi di pezzi.js. Due livelli per stanza. */
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, anta, assicella, telo, rotolo,
@@ -23,7 +25,7 @@
   ];
   const LIVELLI = [
     // ---- 1. Soggiorno
-    { stanza: 0, gomitoli: [['L', 120, 150, -1]], piattaforme: [] },
+    { stanza: 0, gomitoli: [['L', 120, 150, -1, { sx: 'doppio', dx: { sx: 'erba' } }]], piattaforme: [] },
     // ---- 2. Soggiorno
     { stanza: 0, gomitoli: [['L', 120, 130, -1], ['M', 340, 190, 1]], piattaforme: [] },
     // ---- 3. Soggiorno con libreria
@@ -63,11 +65,11 @@
       piattaforme: [...conta(4, (i) => vaso(2 + i * 68, 100 + i * 9)), ...conta(4, (i) => vaso(396 - i * 68, 243 + i * 9)), ...conta(4, (i) => vaso(2 + i * 68, 386 + i * 9))],
     },
     // ---- 11. Cucina
-    // Tutti sopra i pensili, dove il varco scorre. Sotto due ante si alternano, e a destra i piatti: rotti, lasciano un'uscita per sempre.
+    // Tutti sopra i pensili, dove il varco scorre. Sotto due ante si alternano ogni 4,5 secondi, e a destra i piatti: rotti, lasciano un'uscita per sempre.
     {
       stanza: 5,
-      gomitoli: [['M', 200, 80, 1], ['S', 160, 40, 1], ['S', 300, 100, -1], ['S', 410, 40, -1], ['M', 390, 90, -1]],
-      piattaforme: [...ventaglio(2, 180), mensola(318, 180, 140), mensola(2, 375, 140), anta(148, 375, 102, false), anta(252, 375, 102, true), ...fila('piatto', 356, 375, 3, 34, 12)],
+      gomitoli: [['S', 200, 80, 1], ['S', 160, 40, 1], ['S', 300, 100, 1], ['S', 410, 40, -1], ['M', 390, 90, 1]],
+      piattaforme: [...ventaglio(2, 180), mensola(318, 180, 140), mensola(2, 375, 140), anta(148, 375, 102, false, 4.5, [4.5, 4.5]), anta(252, 375, 102, true, 4.5, [4.5, 4.5]), ...fila('piatto', 356, 375, 3, 34, 12)],
     },
     // ---- 12. Cucina
     // Un piatto rotto lascia un buco per sempre, un'anta chiusa solo per il suo turno.
