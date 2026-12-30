@@ -26,3 +26,10 @@ test('ogni file prende solo quello che un file caricato prima offre, e nessun no
 test('nessun file offre una variabile che cambia', () => {
   for (const f of script) { const s = leggi(f), variabili = new Set([...s.matchAll(/^  let ([^;]+);/gm)].flatMap((m) => [...m[1].matchAll(/(?:^|, )(\w+)(?= = |,|$)/g)].map((x) => x[1]))); for (const [, lista] of offre(s)) for (const n of lista) assert.ok(!variabili.has(n), `${f}: ${n}`); }
 });
+
+test('l’anteprima del collegamento esiste, ha le misure dichiarate e non pesa troppo per le chat', () => {
+  const og = Object.fromEntries([...leggi('index.html').matchAll(/<meta property="og:([\w:]+)" content="([^"]+)">/g)].map((m) => [m[1], m[2]]));
+  assert.ok(og.image.startsWith(og.url) && og.url.startsWith('https://'), 'vuole indirizzi completi');
+  const d = fs.readFileSync(path.join(RADICE, og.image.slice(og.url.length)));
+  assert.deepEqual([d.readUInt32BE(16), d.readUInt32BE(20)], [+og['image:width'], +og['image:height']]); assert.ok(d.length < 300000);
+});

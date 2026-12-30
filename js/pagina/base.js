@@ -12,7 +12,7 @@
   const PUBBLICA = location.hostname.endsWith('.github.io');
 
   P.stato = L.nuovaPartita();
-  P.vista = 'titolo';          // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni | guida | ferma (tutto fermo, senza pannello)
+  P.vista = 'titolo';          // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni | conferma | guida | ferma (tutto fermo, senza pannello)
   P.touch = matchMedia('(pointer: coarse)').matches;
   P.scala = 1;                 // pixel della tela per ogni unità del campo
   P.quadro = null;             // col tocco, dove sta il campo nella tela: { x, y, w, h, scala }

@@ -120,7 +120,7 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 - `js/memoria.js`: quello che resta salvato fra una visita e l'altra.
 - `js/app.js`, `sw.js`, `manifest.webmanifest`: installazione come app, funzionamento senza rete, aggiornamenti.
 - `caratteri/`: Lilita One e Nunito Sans, licenza SIL Open Font.
-- `icone/`: disegnate con la grafica del gioco da `strumenti/icone.js`.
+- `icone/`: disegnate con la grafica del gioco da `strumenti/icone.js`, come `anteprima.png`, che si vede quando si manda il collegamento a qualcuno (`og:image`, dentro `index.html`).
 - `test/logica.test.js`: prove delle regole.
 - `test/pagina.test.js`: prove della pagina vera (tastiera, tocco, pannelli, disegno di ogni livello).
 - `test/banco.test.js`: prove del banco di bilanciamento.

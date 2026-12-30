@@ -1,4 +1,4 @@
-// Disegna le icone dell'app con la grafica del gioco: node strumenti/icone.js (serve Playwright).
+// Disegna con la grafica del gioco le icone dell'app e l'anteprima del collegamento: node strumenti/icone.js (serve Playwright).
 const { chromium } = require('playwright'), path = require('node:path'), { pathToFileURL } = require('node:url');
 (async () => {
   const b = await chromium.launch(), radice = path.join(__dirname, '..');
@@ -14,5 +14,14 @@ const { chromium } = require('playwright'), path = require('node:path'), { pathT
     }, [lato, piena]);
     await p.screenshot({ path: path.join(radice, 'icone', file), omitBackground: true }); await p.close();
   }
+  // L'anteprima, 1200 x 630: il manifesto del titolo con il nome del gioco.
+  const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
+  await p.goto(pathToFileURL(path.join(radice, 'index.html')).href); await p.evaluate(() => document.fonts.ready);
+  await p.evaluate(() => {
+    const t = document.createElement('canvas'), c = t.getContext('2d'); t.width = 1200; t.height = 630; t.style.cssText = 'position:fixed;inset:0;z-index:99'; Disegno.manifesto(c, 1200, 630, 1); document.body.replaceChildren(t);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.lineJoin = 'round'; c.strokeStyle = Disegno.NERO; c.fillStyle = '#fff4dc'; c.textBaseline = 'alphabetic';
+    for (const [testo, corpo, y, bordo] of [['Peng', 230, 320, 30], ['Gatto contro gomitoli', 54, 440, 12]]) { c.font = `${corpo}px "Lilita One"`; c.lineWidth = bordo; c.strokeText(testo, 76, y); c.fillText(testo, 76, y); }
+  });
+  await p.screenshot({ path: path.join(radice, 'icone', 'anteprima.png') });
   await b.close();
 })();

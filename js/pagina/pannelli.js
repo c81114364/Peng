@@ -5,7 +5,7 @@
   const { $, app, velo, pannello, PUBBLICA, inGioco, comandi, lasciaLeva, misura, schermoPossibile, nomeSchermo, schermoIntero, pulisciEffetti, icona, aggiornaStato,
     salvaRecord, salvaPartita, nuovaSfida, eRecord, cifra, testoRecord, guida, avviaGuida, cambiaLezione } = P;
 
-  let tornaA = 'titolo';       // da dove si sono aperte le impostazioni: titolo o pausa
+  let tornaA = 'titolo';       // da dove si sono aperte le impostazioni o la conferma: titolo o pausa
   let apertoA = 0;             // quando si è aperto il pannello
   let daCadere = [];           // oggetti scelti nel menu di prova: cadono quando si chiude
 
@@ -19,11 +19,12 @@
     guida,
     pausa: () => `<h2>Pausa</h2><p>Livello ${P.stato.livello + 1}, ${STANZE[LIVELLI[P.stato.livello].stanza].nome.toLowerCase()}. Prossima vita a ${cifra(L.sogliaVita(P.stato.viteExtra))} punti.</p><button class="forte" data-f="chiudi">Riprendi</button>
       <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}${PUBBLICA ? '' : '<button data-f="prova">Menu di prova</button>'}</div>
-      <div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
+      <div class="fila voci"><button data-f="conferma">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
+    conferma: () => `<h2>Ricominciare da capo?</h2><p>Perdi la partita in corso: livello ${livelloMostrato()}, ${cifra(P.stato.punti)} punti. Il record resta.</p><div class="fila"><button class="forte" data-f="indietro">Annulla</button><button data-f="nuova">Ricomincia da capo</button></div>`,
     impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>
       <button class="forte" data-f="indietro">Indietro</button>`,
     finita: () => `<h2>Fine partita</h2>${punteggio()}${dati()}${ricomincia(L.inizioStanza(P.stato.livello))}`,
-    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p>${punteggio()}${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
+    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti, per ora. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p><p class="continua">Continua…</p>${punteggio()}${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
     scelta: () => `<h2>Livello ${P.stato.livello + 1} superato</h2><p>${L.alMassimo(P.stato) ? 'Hai già tutti i miglioramenti.' : 'Scegli un miglioramento: resta fino a fine partita.'}</p>${L.alMassimo(P.stato) ? '<button class="forte" data-f="scegli">Avanti</button>' : scelte()}`,
     prova: () => `<h2>Menu di prova</h2><div class="prova">
       <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}" aria-pressed="${daCadere.includes(k)}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
@@ -39,7 +40,7 @@
     pannello.innerHTML = PANNELLI[P.vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i));
     const b = a && a.f && pannello.querySelector(`[data-f="${a.f}"]${a.v ? `[data-v="${a.v}"]` : ''}`); if (b) b.focus({ preventScroll: true });
   }
-  function cambiaVista(v) { P.vista = v; if (v !== 'impostazioni' && v !== 'guida') app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
+  function cambiaVista(v) { P.vista = v; if (!['impostazioni', 'guida', 'conferma'].includes(v)) app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
   // Pausa e menu di prova si aprono solo giocando.
   function apri(v) { if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (!['gioco', 'ferma'].includes(P.vista) || !inGioco()))) return; mostra(v); }
   // Per guardare la scena con calma: si ferma tutto e niente copre il campo. Si riparte con lo stesso pulsante.
@@ -65,13 +66,15 @@
     velo.hidden = true; cambiaVista('titolo'); mostraTitolo(); misura(); aggiornaStato(); $('bGioca').focus({ preventScroll: true });
   }
   const avviata = () => P.stato.livello > 0 || P.stato.tempoTotale > 0 || P.stato.vite !== VITE_INIZIALI || P.stato.fase === 'scelta';
-  function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + (P.stato.livello + (P.stato.fase === 'scelta' ? 2 : 1)) : 'Gioca'; $('bNuova').hidden = !avviata(); $('record').textContent = testoRecord(); $('record').hidden = !testoRecord(); }
-  function nuova(da) { const inv = P.stato.invulnerabile; P.stato = L.nuovaPartita(+da || 0); P.stato.invulnerabile = P.stato.prova = inv; pulisciEffetti(); nuovaSfida(); chiudi(); }
+  const livelloMostrato = () => P.stato.livello + (P.stato.fase === 'scelta' ? 2 : 1); // finito un livello, conta quello dopo
+  function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + livelloMostrato() : 'Gioca'; $('bNuova').hidden = !avviata(); $('record').textContent = testoRecord(); $('record').hidden = !testoRecord(); }
+  function nuova(da) { const inv = P.stato.invulnerabile; P.stato = L.nuovaPartita(+da || 0); P.stato.invulnerabile = P.stato.prova = inv; pulisciEffetti(); nuovaSfida(); chiudi(); misura(); }
 
   const AZIONI = {
     chiudi, nuova, menu: alMenu,
     impostazioni: () => { tornaA = P.vista; mostra('impostazioni'); },
-    indietro: () => { if (tornaA === 'pausa') { mostra('pausa'); return; } velo.hidden = true; cambiaVista('titolo'); $('bImpostazioni').focus({ preventScroll: true }); },
+    conferma: () => { tornaA = P.vista; mostra('conferma'); }, // ricominciare cancella la partita: un tocco sbagliato non deve bastare
+    indietro: () => { const b = $(P.vista === 'conferma' ? 'bNuova' : 'bImpostazioni'); if (tornaA === 'pausa') { mostra('pausa'); return; } velo.hidden = true; cambiaVista('titolo'); b.focus({ preventScroll: true }); },
     lezione: (v) => cambiaLezione(+v),
     esci: () => { pulisciEffetti(); velo.hidden = true; cambiaVista('titolo'); $('bGuida').focus({ preventScroll: true }); },
     volume: (v) => { S.imposta(+v); S.suona({ tipo: 'raccolto', oggetto: 'vita' }); mostraAudio(); riempi(); },
@@ -102,7 +105,7 @@
   $('bImpostazioni').onclick = () => { S.sveglia(); AZIONI.impostazioni(); };
   $('bGuida').onclick = () => { mostra('guida'); avviaGuida(); };
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
-  $('bNuova').onclick = () => { S.sveglia(); nuova(); misura(); };
+  $('bNuova').onclick = () => { S.sveglia(); AZIONI.conferma(); };
   const alVia = () => { if (P.vista === 'gioco') apri('pausa'); }; // da ferma non serve, e coprirebbe la scena
   document.addEventListener('visibilitychange', () => { if (document.hidden) alVia(); });
   addEventListener('blur', alVia); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
@@ -120,7 +123,7 @@
     }
     // Un tasto ancora premuto dal gioco non deve confermare un pannello.
     if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
-    if (P.vista === 'impostazioni' && e.code === 'Escape') { e.preventDefault(); AZIONI.indietro(); return; }
+    if (['impostazioni', 'conferma'].includes(P.vista) && e.code === 'Escape') { e.preventDefault(); AZIONI.indietro(); return; }
     if (P.vista === 'guida' && e.code === 'Escape') { e.preventDefault(); AZIONI.esci(); return; }
     if (['pausa', 'prova'].includes(P.vista) && (e.code === 'KeyP' || e.code === 'Escape' || (P.vista === 'prova' && e.code === 'KeyT'))) { e.preventDefault(); chiudi(); return; }
     if (P.vista === 'titolo' && (e.code === 'Space' || e.code === 'Enter') && !$('titolo').contains(document.activeElement)) { e.preventDefault(); $('bGioca').click(); return; }
