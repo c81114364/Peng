@@ -4,7 +4,7 @@
   const { OGGETTI } = L;
   const { IRIDE, TAU, NERO, poli, rett, tratto, disco } = D;
 
-  const CASELLA = { graffio: '#c8453b', difesa: '#3c74b8', tempo: '#c98a14', vita: '#b8407a', scatola: '#2c7f74' };
+  const CASELLA = { graffio: '#c8453b', difesa: '#3c74b8', tempo: '#c98a14', vita: '#b8407a', scatola: '#2c7f74', forbici: '#6d4ba3' };
 
   function grafia(c, tipo) { // dentro un quadrato di 24 unità centrato in 0,0
     const crema = '#fff4dc';
@@ -34,12 +34,41 @@
       case 'vita':
         c.fillStyle = crema; c.beginPath(); c.moveTo(0, 10); c.bezierCurveTo(-15, 0, -10, -11, -4, -7); c.quadraticCurveTo(-1, -6, 0, -3); c.quadraticCurveTo(1, -6, 4, -7); c.bezierCurveTo(10, -11, 15, 0, 0, 10); c.fill();
         c.fillStyle = CASELLA.vita; c.fillRect(-4.5, -0.6, 9, 2.4); c.fillRect(-1.2, -3.9, 2.4, 9); break;
+      case 'forbici':
+        for (const v of [-1, 1]) { poli(c, [[v * -7.6, -11], [v * -4.4, -11.4], [v * 2.6, 3], [v * -0.4, 4.4]], crema); tratto(c, crema, 2.8, () => { c.ellipse(v * 4.8, 7.2, 3.3, 3.9, v * -0.5, 0, TAU); }); }
+        disco(c, 0, -0.4, 1.3, 1.3, CASELLA.forbici); break;
       case 'gatto': disco(c, 0, 4.6, 6.4, 5.4, crema); for (const [x, y] of [[-8, -1], [-3, -6], [3, -6], [8, -1]]) disco(c, x, y, 2.4, 3.1, crema); break;
       case 'graffio': unghiate(0, -11, 11, 6.4, 2.4, 3); break;
       case 'durata': tratto(c, crema, 2.4, () => { c.arc(0, 1, 9, 0, TAU); c.moveTo(0, -4); c.lineTo(0, 1); c.lineTo(4, 3.6); c.moveTo(-3, -11); c.lineTo(3, -11); }); break;
     }
   }
+  // Gli oggetti che danno solo punti si vedono così come sono, senza la tessera colorata degli altri.
+  function topolino(c, passo, corre) { // guarda a destra; passo = quanta strada ha fatto
+    const giro = passo * 0.16, zampe = [[-7, 0], [-3.4, 2.4], [3.4, 3.6], [6.6, 1.2]].map(([x, f]) => (corre ? [x + Math.sin(giro + f) * 3, 8.6 - Math.max(0, Math.cos(giro + f)) * 2.4] : [x * 1.25, 9]));
+    const coda = () => { c.moveTo(-10, 4); c.bezierCurveTo(-17, 6, -14, -4 + Math.sin(giro) * 2, -21, -5); };
+    tratto(c, NERO, 5, coda); for (const [x, y] of zampe) disco(c, x, y, 3.8, 3.1, NERO);
+    disco(c, -1.5, 1, 12, 8.8, NERO); poli(c, [[4, -7], [17, 2.6], [15, 6.4], [4, 9]], NERO); for (const [x, y] of [[1, -7.6], [6.4, -7]]) disco(c, x, y, 5.6, 5.8, NERO);
+    tratto(c, '#f0a3a8', 2.2, coda); for (const [x, y] of zampe) disco(c, x, y, 2.3, 1.7, '#f0a3a8');
+    disco(c, 1, -7.6, 4, 4.2, '#a39db3'); disco(c, -1.5, 1, 10.4, 7.2, '#c3bdd0'); poli(c, [[3, -5.4], [15, 3], [14, 5], [3, 7.6]], '#c3bdd0'); disco(c, -2.4, 4.6, 7.4, 3.2, '#ded9e6');
+    disco(c, 6.4, -7, 4, 4.2, '#c3bdd0'); disco(c, 6.6, -6.6, 2.4, 2.7, '#f0a3a8'); disco(c, 9, 0.4, 1.5, 1.8, NERO); disco(c, 15, 3.4, 1.9, 1.7, '#e2727c');
+  }
+  function croccantini(c) { // tre bocconi: due sotto e uno sopra
+    for (const [x, y, a] of [[-6.6, 4.4, 0.2], [6.8, 4, -0.3], [0.2, -5, 0.1]]) {
+      c.save(); c.translate(x, y); c.rotate(a);
+      for (const [q, col] of [[1.7, NERO], [0, '#c98544']]) for (let i = 0; i < 4; i++) disco(c, Math.cos(i * TAU / 4) * 3.4, Math.sin(i * TAU / 4) * 3.4, 3.6 + q, 3.6 + q, col);
+      disco(c, 0, 0, 3.6, 3.6, '#c98544'); tratto(c, '#eab678', 1.6, () => { c.arc(0, 0, 4.6, 3.5, 4.8); }); disco(c, 0, 0, 1.9, 1.9, '#8f5626'); c.restore();
+    }
+  }
+  function lisca(c) {
+    const osso = () => { c.moveTo(-10, 0); c.lineTo(6, 0); for (const [x, h] of [[-5.6, 4], [-1.4, 6], [2.8, 6.6]]) { c.moveTo(x - 1.6, -h); c.lineTo(x, 0); c.lineTo(x - 1.6, h); } };
+    const testa = (q, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(5 - q, -7 - q); c.quadraticCurveTo(14 + q, -6 - q, 15.4 + q, 1); c.quadraticCurveTo(13 + q, 6 + q, 5 - q, 7 + q); c.closePath(); c.fill(); };
+    const coda = (q, col) => poli(c, [[-8 + q, 0], [-15 - q, -7 - q], [-13, 0], [-15 - q, 7 + q]], col);
+    c.save(); c.rotate(-0.35); tratto(c, NERO, 5.6, osso); testa(1.7, NERO); coda(1.7, NERO); tratto(c, NERO, 3.4, () => { c.moveTo(-8, 0); c.lineTo(-15, -7); c.lineTo(-13, 0); c.lineTo(-15, 7); c.closePath(); });
+    tratto(c, '#fbf3df', 2.5, osso); testa(0, '#fbf3df'); coda(0, '#fbf3df'); disco(c, 9.6, -1.6, 1.9, 1.9, NERO); c.restore();
+  }
+  const SCIOLTI = { topolino: (c) => topolino(c, 0, false), croccantini, lisca };
   function gettone(c, tipo, lato) {
+    if (SCIOLTI[tipo]) { c.save(); c.scale(lato / 34, lato / 34); SCIOLTI[tipo](c); c.restore(); return; }
     const o = OGGETTI[tipo], col = CASELLA[(o && o.casella) || (CASELLA[tipo] ? tipo : { gatto: 'difesa', graffio: 'graffio', durata: 'tempo' }[tipo])], k = lato / 32;
     c.save(); c.scale(k, k);
     rett(c, -16, -16, 32, 32, 8, NERO); rett(c, -14.4, -14.4, 28.8, 28.8, 6.6, col);
@@ -48,5 +77,5 @@
     c.restore();
   }
 
-  Object.assign(D, { gettone });
+  Object.assign(D, { gettone, topolino });
 })(Logica, globalThis.Disegno = globalThis.Disegno || {});

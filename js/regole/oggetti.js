@@ -1,7 +1,7 @@
 /* Peng: gli oggetti: quali sono, da dove escono, dove si fermano, che effetto fanno. */
 (function (L) {
   'use strict';
-  const { CAMPO, STATISTICHE, VENTO, nuovoId, limita, evento, bloccato } = L;
+  const { CAMPO, STATISTICHE, VENTO, nuovoId, limita, evento, bloccato, guadagna } = L;
 
   // Una casella tiene un solo oggetto: chi arriva sovrascrive. Scatola e ottava vita non ne occupano.
   // Fa eccezione tempo: focus ed erba gatta si sovrappongono, ognuno con il suo conto alla rovescia.
@@ -16,9 +16,15 @@
     focus: { nome: 'Focus', casella: 'tempo', durata: 4, testo: 'Blocca i gomitoli e li rende innocui' },
     erba: { nome: 'Erba gatta', casella: 'tempo', durata: 8, testo: 'Il tempo rallenta: gomitoli molto più lenti' },
     vita: { nome: 'Ottava vita', casella: null, testo: 'Una vita in più' },
+    forbici: { nome: 'Forbici', casella: null, testo: 'Tagliano tutti i gomitoli fino alla taglia più piccola' },
+    // Danno solo punti. Il topolino, appena tocca qualcosa, scappa.
+    topolino: { nome: 'Topolino', casella: null, punti: 250, testo: '250 punti. Va preso al volo: appena tocca terra scappa' },
+    croccantini: { nome: 'Croccantini', casella: null, punti: 250, testo: '250 punti' },
+    lisca: { nome: 'Lisca di pesce', casella: null, punti: 250, testo: '250 punti' },
   };
   const RITMO = { erba: 0.4, focus: 0 };   // velocità dei gomitoli: il gatto e i graffi non cambiano
-  const CADUTA = { v: 95, aTerra: 6 };
+  const CADUTA = { v: 95, aTerra: 6 }; // aTerra = secondi prima di sparire, contati solo quando non sta cadendo
+  const TOPO = 320; // velocità del topolino in fuga: più del gatto, ma con l'erba gatta si riprende e con il focus sta fermo
   // Oggetti e piattaforme: r = mezza larghezza, scansa = velocità con cui si scosta dai bordi per infilarsi in un buco,
   // giuntura = fessure più strette del doppio non lo fanno passare.
   const OGGETTO = { r: 15, scansa: 160, giuntura: 6 };
@@ -28,7 +34,7 @@
 
   function lasciaOggetto(st, tipo, x, y) {
     if (tipo === 'vita') st.vitaCaduta = true;
-    st.oggetti.push({ id: nuovoId(), tipo, x: limita(x, 18, CAMPO.w - 18), y, resta: CADUTA.aTerra, terra: false, su: false, perso: false });
+    st.oggetti.push({ id: nuovoId(), tipo, x: limita(x, 18, CAMPO.w - 18), y, resta: CADUTA.aTerra, terra: false, su: false, verso: 0 });
   }
 
   // Niente cade a caso: gli oggetti stanno dentro gomitoli e piattaforme (come si scrivono: in cima a livelli.js).
@@ -47,9 +53,11 @@
 
   function raccogli(st, tipo) {
     const o = OGGETTI[tipo];
-    if (tipo === 'vita') st.vite++;
+    if (o.punti) guadagna(st, o.punti);
+    else if (tipo === 'vita') st.vite++;
     else if (st.fase === 'ripulito' && o.casella !== 'difesa') { /* a livello finito gli effetti non partono più */ }
     else if (tipo === 'scatola') st.scatola = true;
+    else if (tipo === 'forbici') st.taglio = 0;
     else {
       if (o.casella === 'tempo') {
         const pieno = o.durata * (1 + st.gradi.durata * STATISTICHE.durata.passo), e = effetto(st, tipo);
@@ -84,23 +92,30 @@
     o.x = limita(o.x + v.dir * v.soffio * v.forza * quanto * ritmo(st) * dt, 18, CAMPO.w - 18);
   }
 
+  // Il topolino corre dalla parte opposta al gatto, anche su una piattaforma; contro una parete della piattaforma si gira.
+  function scappa(st, o, dt) {
+    if (!o.verso) o.verso = o.x < st.gatto.x ? -1 : 1;
+    const r = OGGETTO.r, x = o.x + o.verso * TOPO * ritmo(st) * dt;
+    if (st.piattaforme.some((p) => !p.chiusa && p.y < o.y && p.y + p.h > o.y - r && x + r > p.x && x - r < p.x + p.w)) o.verso = -o.verso; else o.x = x;
+  }
+  const uscito = (o) => o.x < -OGGETTO.r || o.x > CAMPO.w + OGGETTO.r;
+
   // Si appoggia alle piattaforme e cade quando si rompe o si apre quello che lo regge.
   function cade(st, o, dt) {
     const p = appoggio(st, o, dt);
-    if (!p && o.perso) o.resta = CADUTA.aTerra; // il vento l'ha buttato giù: torna in gioco
-    o.su = !!p; o.perso = !!p && !p.colpi && p.aspetto !== 'anta';
-    spostaOggetto(st, o, p ? VENTO.aTerra : VENTO.inAria, dt);
-    scansa(st, o, dt);
+    if (!p && o.su) { o.resta = CADUTA.aTerra; o.verso = 0; } // ricomincia a cadere: torna in gioco
+    o.su = !!p;
+    if (p && o.tipo === 'topolino') scappa(st, o, dt); else { spostaOggetto(st, o, p ? VENTO.aTerra : VENTO.inAria, dt); scansa(st, o, dt); }
     if (p) { o.y = Math.max(p.y - OGGETTO.r, o.y - OGGETTO.scansa * dt); return; }
     o.y += CADUTA.v * dt;
     if (o.y >= CAMPO.pavimento - OGGETTO.r) { o.y = CAMPO.pavimento - OGGETTO.r; o.terra = true; }
   }
 
-  // Scade a terra e su quello che non si può rompere, dove il gatto non arriva; altrove aspetta.
+  // Fermo a terra o su una piattaforma, qualunque sia, dopo qualche secondo sparisce.
   function muoviOggetti(st, dt) {
     st.oggetti = st.oggetti.filter((o) => {
-      if (o.terra) spostaOggetto(st, o, VENTO.aTerra, dt); else cade(st, o, dt);
-      if ((o.terra || o.perso) && (o.resta -= dt) <= 0) return false;
+      if (!o.terra) cade(st, o, dt); else if (o.tipo === 'topolino') scappa(st, o, dt); else spostaOggetto(st, o, VENTO.aTerra, dt);
+      if (((o.terra || o.su) && (o.resta -= dt) <= 0) || uscito(o)) return false;
       // Durante pancia o soffio la scatola aspetta: ci entra quando si rialza.
       if (o.tipo === 'scatola' && bloccato(st.gatto)) return true;
       if (Math.abs(o.x - st.gatto.x) < 27 && o.y > CAMPO.pavimento - 64) { raccogli(st, o.tipo); return false; }
@@ -108,5 +123,5 @@
     });
   }
 
-  Object.assign(L, { OGGETTI, CADUTA, OGGETTO, posaOggetti, effetto, ritmo, lasciaOggetto, lasciaScelti, dividiContenuto, raccogli, muoviOggetti });
+  Object.assign(L, { OGGETTI, CADUTA, OGGETTO, TOPO, posaOggetti, effetto, ritmo, lasciaOggetto, lasciaScelti, dividiContenuto, raccogli, muoviOggetti });
 })(globalThis.Logica = globalThis.Logica || {});

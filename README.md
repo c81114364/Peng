@@ -20,6 +20,8 @@ Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sit
 ## Oggetti e miglioramenti
 
 Gli oggetti escono dai gomitoli colpiti e dalle piattaforme rotte: li scegliamo noi, livello per livello, e non ne cadono a caso. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella. Prima della scelta il gatto festeggia per due secondi e intanto si può muovere, anche per raccogliere una vita o una Difesa rimaste in giro.
+Le forbici tagliano tutti i gomitoli una taglia alla volta fino agli XS: ogni taglio vale come un colpo, con i suoi punti e i suoi oggetti (`taglia`, dentro `js/regole/graffi.js`).
+Topolino, croccantini e lisca di pesce danno 250 punti l'uno e basta. Il topolino appena tocca terra scappa dalla parte opposta al gatto, più veloce di lui: si prende al volo, oppure con l'erba gatta o il focus (`TOPO` e `scappa`, dentro `js/regole/oggetti.js`).
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
 I miglioramenti scelti a fine livello restano fino a fine partita.
 
@@ -67,7 +69,7 @@ In corridoio i gomitoli piccoli stanno in corsie verticali: fra i fili di una te
 Nel primo livello del tetto i blocchetti sono appesi a dei cavi (`cavo`): le casette per uccelli si rompono, le scatole elettriche no. Nel secondo la tettoia ha tegole chiare che si rompono e ardesia scura che resta. Il vento soffia a raffiche, una volta per parte, e sposta i gomitoli: i piccoli più dei grandi, il gatto mai. Sposta un po' anche gli oggetti che cadono e, meno, quelli appoggiati: se sono su una piattaforma scivolano fino al bordo e cadono. Un secondo prima la girandola comincia a girare e il nastro si alza dalla parte in cui soffierà (`VENTO`; `vento` nel livello dice quanto spinge).
 Nel vicolo i muri scuri hanno fessure. Un gomitolo passa se è più piccolo della fessura e ci arriva quasi in cima al rimbalzo, quando sale e scende piano: per questo ogni taglia ha la sua, all'altezza a cui rimbalza da terra. Chi è troppo grande torna indietro (`fessura`, dentro `js/regole/gomitoli.js`).
 Le piattaforme di colore chiaro si possono rompere, quelle scure sono fisse (`PEZZI` e `FISSO`, dentro `js/disegno/piattaforme.js`). Basta un graffio, tranne per fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`) e dopo il primo si vedono rovinati.
-Gli oggetti che cadono si fermano sulle piattaforme. Su quelle che si rompono aspettano finché non cede quello che li regge; su quelle fisse scadono come a terra, e sono persi (`cade`, dentro `js/regole/oggetti.js`).
+Gli oggetti che cadono si fermano sulle piattaforme e, come a terra, dopo 6 secondi spariscono. Se prima cede quello che li regge, tornano a cadere e il conto riparte (`cade`, dentro `js/regole/oggetti.js`).
 
 Gli oggetti si scrivono in `LIVELLI`, accanto al gomitolo che li ha dentro. Nel primo livello, per esempio, l'L si divide in un M di sinistra (`sx`) che lascia un doppio graffio e in uno di destra (`dx`) che ha un S con l'erba gatta:
 

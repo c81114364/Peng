@@ -79,7 +79,7 @@ function interessa(st, tipo) {
 
 // Dove conviene stare: vicino a un oggetto utile, altrimenti sotto il gomitolo più vicino.
 function meta(vista, oggetti) {
-  const x = vista.gatto.x, utili = oggetti.filter((o) => interessa(vista, o.tipo));
+  const x = vista.gatto.x, utili = oggetti.filter((o) => !o.verso && interessa(vista, o.tipo)); // un topolino in fuga non si riprende
   if (utili.length) return { x: utili.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).x, voglia: 0.12 };
   let scelta = null, vicino = Infinity;
   for (const g of vista.gomitoli) {

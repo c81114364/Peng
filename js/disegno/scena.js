@@ -3,7 +3,7 @@
   'use strict';
   const { LIVELLI, STANZE, effetto } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
-    disegnaPozza, increspa, letto, aspirapolvere, vento, proietta, ombra, carrucole, fondale, graffio, piattaforma, gomitolo, cuscino, gettone,
+    disegnaPozza, increspa, letto, aspirapolvere, vento, proietta, ombra, carrucole, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
     disco, gatto } = D;
 
   function stanza(c, n, quale) {
@@ -87,6 +87,7 @@
     if (innocui) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
 
     for (const o of inVista) {
+      if (o.tipo === 'topolino') { c.save(); c.translate(o.x, o.y + 4); if (o.verso < 0) c.scale(-1, 1); if (!o.verso) c.rotate(Math.sin(t * 9 + o.id) * 0.25); topolino(c, o.x, !!o.verso); c.restore(); continue; }
       c.save(); c.translate(o.x, o.y + (o.terra ? Math.sin(t * 5) * 1.5 - 2 : 0)); if (!o.terra && !o.su) c.rotate(Math.sin(t * 5 + o.id) * 0.16); gettone(c, o.tipo, 31); c.restore();
     }
 

@@ -2,7 +2,7 @@
 (function (L) {
   'use strict';
   const { LIVELLI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
-    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
+    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
     bonusLivello } = L;
 
@@ -50,6 +50,7 @@
     posaOggetti(st);
     st.gatto = { x: l.gatto || CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
     st.attesaSparo = 0;
+    st.taglio = null;              // forbici al lavoro: secondi che mancano al prossimo taglio
     fase(st, 'pronti');
   }
 
@@ -151,6 +152,7 @@
       st.lanci++; // così la precisione a fine partita resta onesta
       scoppia(st, g, false);
     }
+    if (st.taglio !== null && (st.taglio -= dt) <= 0) taglia(st);
     muoviOggetti(st, dt);
     if (st.robot && dtg > 0) muoviRobot(st, dtg);
 

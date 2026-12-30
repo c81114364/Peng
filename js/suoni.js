@@ -39,7 +39,11 @@
     accorciato: () => fruscio(0.07, 2200, 0.35, 1200),
     aggancio: () => nota(1200, 700, 0.06, 'square', 0.04),
     scoppio: (e) => { const f = ALTEZZA[e.t]; nota(f * 1.6, f * 0.6, 0.16, 'triangle', 0.24); fruscio(0.12, f * 4, 0.3); },
-    raccolto: () => [523, 659, 880].forEach((f, i) => nota(f, f, 0.1, 'triangle', 0.14, i * 0.06)),
+    raccolto: (e) => {
+      if (e.oggetto === 'forbici') { [0, 0.13].forEach((r) => { fruscio(0.06, 5200, 0.5, 7600, r); nota(2400, 3100, 0.04, 'square', 0.03, r + 0.05); }); return; }
+      if (e.oggetto === 'topolino') nota(1900, 2700, 0.09, 'sine', 0.14);
+      [523, 659, 880].forEach((f, i) => nota(f, f, 0.1, 'triangle', 0.14, i * 0.06));
+    },
     molla: (e) => { const f = ALTEZZA[e.t]; nota(f * 0.6, f * 1.7, 0.13, 'sine', 0.2); nota(f * 1.7, f * 1.05, 0.12, 'sine', 0.1, 0.12); nota(f * 1.05, f * 1.4, 0.12, 'sine', 0.05, 0.23); },
     crepa: (e) => { if (e.aspetto === 'telo') { [0, 0.05].forEach((r) => fruscio(0.2, 900, 0.5, 2600, r)); return; } fruscio(0.09, e.aspetto === 'fioriera' ? 2600 : 1300, 0.5); nota(e.aspetto === 'fioriera' ? 900 : 330, e.aspetto === 'fioriera' ? 500 : 160, 0.09, 'triangle', 0.16); },
     riaperta: () => { nota(880, 880, 0.07, 'sine', 0.1); fruscio(0.04, 1600, 0.2, undefined, 0.02); },

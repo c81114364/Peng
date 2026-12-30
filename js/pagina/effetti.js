@@ -39,7 +39,8 @@
       fili.push({ x: e.x + (Math.random() - 0.5) * (e.r || 20), y: CAMPO.pavimento + 2, vx: (Math.random() - 0.5) * 170, vy: -50 - Math.random() * 110, r: 0, vr: 0, l: 1.6 + Math.random() * 2.2, vita: 0.45 + Math.random() * 0.2, goccia: true });
     }
     if (e.tipo === 'mangiato') scrivi(e.x, 'Aspirato!');
-    if (e.tipo === 'raccolto') scrivi(e.x, OGGETTI[e.oggetto].nome);
+    if (e.tipo === 'raccolto' && !OGGETTI[e.oggetto].punti) scrivi(e.x, OGGETTI[e.oggetto].nome);
+    else if (e.tipo === 'raccolto') cifre.push({ x: Math.max(30, Math.min(CAMPO.w - 30, e.x)), y: CAMPO.pavimento - 62, testo: cifra(OGGETTI[e.oggetto].punti), corpo: 22, vita: 1, sale: calmo ? 0 : 40 });
   }
   function muoviEffetti(dt) {
     for (const f of fili) { f.vita -= dt; f.vy += (f.bolla ? -40 : f.piuma ? 70 : 420) * dt; if (f.piuma) { const freno = Math.exp(-2.6 * dt); f.vx *= freno; f.vy *= freno; } f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; }

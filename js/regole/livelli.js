@@ -26,7 +26,7 @@
   ];
   const LIVELLI = [
     // ---- 1. Soggiorno
-    { stanza: 0, gomitoli: [['L', 120, 150, -1, { sx: 'doppio', dx: { sx: 'erba' } }]], piattaforme: [] },
+    { stanza: 0, gomitoli: [['L', 120, 150, -1, { sx: { qui: 'doppio', dx: 'topolino' }, dx: { sx: 'erba' } }]], piattaforme: [] },
     // ---- 2. Soggiorno
     { stanza: 0, gomitoli: [['L', 120, 130, -1, { sx: { dx: 'doppio' } }], ['M', 340, 190, 1, 'scatto']], piattaforme: [] },
     // ---- 3. Soggiorno con libreria
@@ -57,7 +57,7 @@
       piattaforme: canna(102, 6), nascosti: [[251, 436, 'doppio'], [133, 370, 'artiglio'], [209, 238, 'scatola']], // piani 1, 2 e 4 dal basso
     },
     // ---- 7. Giardino
-    { stanza: 3, gomitoli: [['XL', 230, 230, 1]], piattaforme: riquadro('cassa', 134, 150, 8, 7) },
+    { stanza: 3, gomitoli: [['XL', 230, 230, 1]], piattaforme: riquadro('cassa', 134, 150, 8, 7), nascosti: [[218, 339, 'forbici'], [242, 339, 'forbici']] },
     // ---- 8. Giardino
     {
       stanza: 3,

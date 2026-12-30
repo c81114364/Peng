@@ -4,7 +4,7 @@
   const { STATISTICHE, CAMPO, ZAMPATA, STANZE, LIVELLI, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita,
     lasciaScelti, dividiContenuto, PUNTI, guadagna } = L;
 
-  const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
+  const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1, taglio: 0.3 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato, taglio = pausa fra una sforbiciata e l'altra
   const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo);
 
   function toccaFilo(g, a) {
@@ -80,5 +80,13 @@
     lasciaScelti(st, dentro.qui, g.x, g.y);
   }
 
-  Object.assign(L, { GRAFFIO, velocitaGraffio, toccaFilo, spara, accorcia, muoviGraffio, scoppia });
+  // Le forbici: una taglia alla volta, tutti insieme, finché restano solo XS. Chi è nel tubo delle lavatrici è tagliato quando esce.
+  function taglia(st) {
+    const grandi = st.gomitoli.filter((g) => g.t !== 'XS');
+    if (!grandi.length && !st.bucato.some((b) => b.g.t !== 'XS')) { st.taglio = null; return; }
+    for (const g of grandi) { st.lanci++; scoppia(st, g, false); } // un colpo per taglio, come le zampate della pancia
+    st.taglio = GRAFFIO.taglio;
+  }
+
+  Object.assign(L, { GRAFFIO, velocitaGraffio, toccaFilo, spara, accorcia, muoviGraffio, scoppia, taglia });
 })(globalThis.Logica = globalThis.Logica || {});
