@@ -38,7 +38,7 @@
       stanza(f, n, quale);
       for (const p of ante) pensile(f, p, ora);
       for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora);
-      if (ambiente.attrezzi) ambiente.attrezzi(f, livello);
+      if (ambiente.attrezzi) ambiente.attrezzi(f, livello, ora);
       chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0;
     }
     // il contorno si fa dallo sfondo pulito, prima dei segni

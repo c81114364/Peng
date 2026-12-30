@@ -4,7 +4,7 @@
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, anta, assicella, telo, rotolo,
-    cuscino, tenda, scarpiera, cavo, muro, stanzetta } = L;
+    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta } = L;
 
   // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
   const STANZE = [
@@ -63,8 +63,12 @@
       piattaforme: [...conta(4, (i) => vaso(2 + i * 68, 100 + i * 9)), ...conta(4, (i) => vaso(396 - i * 68, 243 + i * 9)), ...conta(4, (i) => vaso(2 + i * 68, 386 + i * 9))],
     },
     // ---- 11. Cucina
-    // Due piani di pensili, ognuno con un varco che scorre: solo da lì cadono i gomitoli e passano i graffi.
-    { stanza: 5, gomitoli: [['M', 80, 60, 1], ['S', 200, 50, -1], ['S', 300, 60, 1], ['S', 160, 260, -1], ['M', 380, 250, -1]], piattaforme: [...ventaglio(2, 180), mensola(318, 180, 140), mensola(2, 375, 140), ...ventaglio(148, 375)] },
+    // Tutti sopra i pensili, dove il varco scorre. Sotto due ante si alternano, e a destra i piatti: rotti, lasciano un'uscita per sempre.
+    {
+      stanza: 5,
+      gomitoli: [['M', 200, 80, 1], ['S', 160, 40, 1], ['S', 300, 100, -1], ['S', 410, 40, -1], ['M', 390, 90, -1]],
+      piattaforme: [...ventaglio(2, 180), mensola(318, 180, 140), mensola(2, 375, 140), anta(148, 375, 102, false), anta(252, 375, 102, true), ...fila('piatto', 356, 375, 3, 34, 12)],
+    },
     // ---- 12. Cucina
     // Un piatto rotto lascia un buco per sempre, un'anta chiusa solo per il suo turno.
     { stanza: 5, gomitoli: [['XL', 230, 100, 1], ['M', 60, 110, 1]], piattaforme: [...fila('piatto', 0, 260, 4, 41, 12), anta(166, 260, 128, true), ...fila('piatto', 296, 260, 4, 41, 12)] },
@@ -122,11 +126,8 @@
     // Le file stanno lontane: più vicine, un L si appoggia su un blocchetto fra due di quelli sopra e non si muove più.
     { stanza: 10, vento: 45, gomitoli: [['XL', 370, 90, -1], ['M', 70, 100, 1]], piattaforme: [...cavo(80, 200, 100, 'cscs'), ...cavo(30, 295, 100, 'scccs'), ...cavo(80, 390, 100, 'cscc')] },
     // ---- 22. Tetto
-    // Setaccio: fra i blocchetti di sopra passano solo gli S. Rotta una casetta passano anche gli altri, e intanto il vento li sposta.
-    {
-      stanza: 10, vento: 60, gomitoli: [['M', 60, 80, 1], ['M', 180, 80, -1], ['M', 300, 80, 1], ['M', 400, 80, -1]],
-      piattaforme: [...cavo(50, 195, 72, 'ccsccc'), ...cavo(46, 295, 92, 'sccsc'), ...cavo(50, 395, 120, 'cscc')],
-    },
+    // Una tettoia a gradini aperta ai lati: durante la raffica i gomitoli scendono circa 7 volte su 10 dalla parte in cui soffia il vento.
+    { stanza: 10, vento: 66, gomitoli: [['L', 230, 100, 1], ['M', 110, 120, -1], ['M', 350, 120, 1]], piattaforme: tettoia(230, 'fttfttf') },
     // ---- 23. Vicolo buio
     // Due stanze con le pareti a fessure: i piccoli escono dai lati, gli M solo rompendo il pavimento. L'L sta nel pozzo in mezzo finché reggono le assicelle.
     {

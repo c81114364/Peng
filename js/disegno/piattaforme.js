@@ -7,9 +7,9 @@
      Il mobile chiuso fa parte dello sfondo: niente contorno nero, perché non ferma niente.
      Aprendosi si vede l'interno e l'anta diventa una mensola con il contorno, come le altre. */
   // Chiaro = si può rompere (PEZZI), scuro = fisso (FISSO). Quello che chiede due colpi, dopo il primo si vede rovinato.
-  const FISSO = { legno: ['#5b3828', '#7f523b', '#3e251a'], vetro: ['#3c616c', '#638f99', '#294650'], anta: ['#54685a', '#74897a', '#3b4b41'], metallo: ['#56616a', '#7a8790', '#3c454d'], muro: ['#6b3f4c', '#93606a', '#4a2935'] };
+  const FISSO = { legno: ['#5b3828', '#7f523b', '#3e251a'], vetro: ['#3c616c', '#638f99', '#294650'], anta: ['#54685a', '#74897a', '#3b4b41'], metallo: ['#56616a', '#7a8790', '#3c454d'], muro: ['#6b3f4c', '#93606a', '#4a2935'], ardesia: ['#4d5170', '#777c9e', '#34374f'] };
   // colore, luce sopra, ombra sotto
-  const PEZZI = { cassa: ['#e8bb82', '#f8dcab', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa', '#bb9140'], scatolone: ['#ecc795', '#f9e3bd', '#c79a62'], mattone: ['#eeaa93', '#fbcfbd', '#c67e68'], graticcio: ['#efe5cc', '#fffaea', '#c3b595'], vimini: ['#edc688', '#fbe4b5', '#c29354'], bancale: ['#e6be8a', '#f8e0b4', '#b98d56'] };
+  const PEZZI = { cassa: ['#e8bb82', '#f8dcab', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa', '#bb9140'], scatolone: ['#ecc795', '#f9e3bd', '#c79a62'], mattone: ['#eeaa93', '#fbcfbd', '#c67e68'], graticcio: ['#efe5cc', '#fffaea', '#c3b595'], vimini: ['#edc688', '#fbe4b5', '#c29354'], bancale: ['#e6be8a', '#f8e0b4', '#b98d56'], tegola: ['#f2b295', '#fdd6c0', '#cc8568'] };
 
   // Crepe e buchi si vedono solo dopo il primo colpo, sulle piattaforme che ne chiedono due.
   const crepa = (c, ...linee) => tratto(c, NERO, 1.7, () => { for (const l of linee) l.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); });
@@ -93,6 +93,11 @@
     for (let r = Math.floor(p.y / 9); r * 9 < p.y + h; r++) { const y = r * 9 - p.y; c.fillRect(0, y, w, 1.6); for (let x = (r % 2 ? 6 : 15) - 20; x < w; x += 20) c.fillRect(x, y, 1.6, 9); }
     c.fillStyle = luce; c.fillRect(0, 0, su ? 2.6 : w, su ? h : 2.8); if (!su) c.fillRect(0, 0, 2.6, h); c.fillStyle = ombra; c.fillRect(0, h - 3, w, 3); c.restore();
   }
+  function coppi(c, p) { // un gradino della tettoia: quattro tegole accostate, con il bordo tondo in basso
+    const [base, luce, ombra] = p.colpi ? PEZZI.tegola : FISSO.ardesia, { w, h } = p, l = w / 4;
+    rett(c, -1.6, -1.6, w + 3.2, h + 1.6, [3, 3, 6, 6], NERO); c.fillStyle = base; rett(c, 0, 0, w, h - 1.4, [2, 2, 5, 5], base);
+    c.fillStyle = luce; c.fillRect(1, 0, w - 2, 3.4); tratto(c, ombra, 1.8, () => { for (let i = 1; i < 4; i++) { c.moveTo(i * l, 5); c.lineTo(i * l, h - 3); } }); tratto(c, ombra, 1.8, () => { for (let i = 0; i < 4; i++) { c.moveTo(i * l + 1.6, h - 5.4); c.quadraticCurveTo((i + 0.5) * l, h - 0.6, (i + 1) * l - 1.6, h - 5.4); } });
+  }
   function pezzo(c, p) {
     if (p.aspetto === 'muro') { muro(c, p); return; }
     if (p.aspetto === 'piatto') { piatto(c, p); return; }
@@ -107,7 +112,7 @@
   }
   function piattaforma(c, p) {
     c.save(); c.translate(p.x, p.y);
-    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello', 'casetta', 'scatolaFissa', 'muro'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
+    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello', 'casetta', 'scatolaFissa', 'muro', 'tegola', 'ardesia'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
     if (p.aspetto === 'fioriera') {
       for (const x of [16, p.w - 24]) { rett(c, x - 1.4, p.h - 2, 10.8, 15, 2, NERO); rett(c, x, p.h - 2, 8, 13.4, 1, '#6d7280'); }
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 5, NERO);
@@ -142,6 +147,7 @@
       rett(c, -0.4, -1.6, p.w + 0.8, p.h + 3.2, 3, NERO); rett(c, 1, 0, p.w - 2, p.h, 2, '#ecc795'); c.fillStyle = '#f9e3bd'; c.fillRect(2, 0, p.w - 4, 3.4); c.fillStyle = '#c79a62'; c.fillRect(2, p.h - 3, p.w - 4, 3);
     } else if (p.aspetto === 'perline') perline(c, p);
     else if (p.aspetto === 'muro') muro(c, p);
+    else if (p.aspetto === 'tegola' || p.aspetto === 'ardesia') coppi(c, p);
     else if (p.aspetto === 'casetta') { // casetta per uccelli
       const casa = [[1, 9], [13, 0], [25, 9], [25, 25], [1, 25]], falda = () => { c.moveTo(-1.5, 10.5); c.lineTo(13, 0.5); c.lineTo(27.5, 10.5); };
       tratto(c, NERO, 2.6, () => { c.moveTo(13, -9); c.lineTo(13, 0); }); tratto(c, NERO, 3.6, () => { casa.forEach(([x, y]) => c.lineTo(x, y)); c.closePath(); });

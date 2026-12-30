@@ -22,13 +22,13 @@
     return true;
   }
 
-  // Con l'artiglio appeso ogni colpo a vuoto toglie tempo allo strappo, anche mentre sale:
-  // un graffio sbagliato si corregge insistendo, e l'ultimo colpo fa partire quello nuovo.
+  // Quando l'artiglio è appeso ogni colpo a vuoto gli toglie tempo: un graffio sbagliato si corregge insistendo, e l'ultimo colpo
+  // fa partire quello nuovo. Mentre sale no: i colpi dati in anticipo lo farebbero sparire appena arriva in cima.
   function accorcia(st) {
-    const a = st.graffi.find((g) => g.tipo === 'artiglio' && g.resta > 0);
+    const a = st.graffi.find((g) => g.tipo === 'artiglio' && g.appeso > 0 && g.resta > 0);
     if (!a) return;
     a.resta -= GRAFFIO.sconto;
-    if (a.appeso > 0) a.appeso = Math.max(a.resta, 1e-6);
+    a.appeso = Math.max(a.resta, 1e-6);
     evento(st, 'accorciato', { x: a.x, y: a.y });
   }
 
@@ -40,7 +40,6 @@
     const aggancia = (y) => {
       a.y = y;
       if (a.tipo !== 'artiglio') return false;
-      if (a.resta <= 0) return false; // già annullato mentre saliva
       a.appeso = a.resta;
       evento(st, 'aggancio', { x: a.x, y });
       return true;

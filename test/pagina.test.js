@@ -69,6 +69,18 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.equal(await vista(p), 'pausa');
   }));
 
+  for (const [nome, opzioni] of [['computer', {}], ['tocco', { hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } }]]) test(`ferma l’immagine, ${nome}: si blocca tutto senza coprire il campo, e si riparte dallo stesso punto`, () => conPagina(opzioni, async (p) => {
+    const tocco = nome === 'tocco', premi = () => (tocco ? p.tap('#bFerma') : p.click('#bFerma'));
+    const scatto = () => p.evaluate(() => [Peng.stato.tempoTotale, Peng.stato.gomitoli[0].y, document.getElementById('campo').toDataURL()]);
+    await inGioco(p, tocco); await p.evaluate(() => { Logica.caricaLivello(Peng.stato, 21); Peng.stato.invulnerabile = true; }); await quando(p, () => Peng.stato.fase === 'gioco' && Peng.stato.tempoTotale > 0.3);
+    await premi(); assert.equal(await vista(p), 'ferma'); await p.waitForTimeout(60); const a = await scatto();
+    await p.keyboard.press('Space'); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await p.waitForTimeout(250);
+    assert.deepEqual(await scatto(), a); assert.equal(await vista(p), 'ferma'); assert.equal(await p.locator('#velo').isVisible(), false);
+    await premi(); await quando(p, (t) => Peng.vista === 'gioco' && Peng.stato.tempoTotale > t && Peng.stato.tempoTotale < t + 1, a[0]); assert.equal((await stato(p)).lanci, 0, 'lo Spazio premuto da fermo non vale');
+    // da ferma si può passare alla pausa vera
+    await premi(); await (tocco ? p.tap('#bPausa') : p.keyboard.press('p')); assert.equal(await vista(p), 'pausa'); await pannelloPronto(p); await (tocco ? p.tap('[data-f="chiudi"]') : p.click('[data-f="chiudi"]')); assert.equal(await vista(p), 'gioco');
+  }));
+
   test('fine livello: si sceglie un miglioramento e con tutto al massimo si va avanti', () => conPagina({}, async (p) => {
     await inGioco(p);
     await p.evaluate(() => { for (const o of ['soffio', 'doppio', 'scatola']) Logica.raccogli(Peng.stato, o); });

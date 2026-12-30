@@ -160,11 +160,12 @@
 
   // Lucine in alto, girandola che annuncia il vento e strisce d'aria durante la raffica. Tutto senza contorno: i gomitoli ci passano davanti.
   function vento(c, st, finito) {
-    const v = st.vento, piega = v.vel / 17, gx = W * 0.5475, gy = COLMO - 112;
+    const v = st.vento, piega = v.vel / 17, vetta = st.piattaforme.filter((p) => p.aspetto === 'ardesia').sort((p, q) => p.y - q.y)[0]; // sulla tettoia sta in cima
+    const gx = vetta ? vetta.x + vetta.w / 2 : W * 0.5475, base = vetta ? vetta.y : COLMO - 8, gy = base - 104;
     tratto(c, '#2b2440', 2, () => { for (let x = 0; x < W; x += 100) { c.moveTo(x, 4); c.quadraticCurveTo(x + 50 + piega * 8, 26, x + 100, 4); } });
     for (let x = 0; x < W; x += 100) for (const [q, y] of [[0.22, 13], [0.5, 19], [0.78, 13]]) { const bx = x + q * 100 + piega * 7, by = y + 2; disco(c, bx, by, 8, undefined, 'rgba(255,220,140,.16)'); disco(c, bx, by, 3.4, undefined, '#ffe3a0'); }
     // asta, nastro e pale
-    tratto(c, '#d9b98f', 3.2, () => { c.moveTo(gx, gy); c.lineTo(gx, COLMO - 8); });
+    tratto(c, '#d9b98f', 3.2, () => { c.moveTo(gx, gy); c.lineTo(gx, base); });
     for (const [col, l, giu] of [['#f0846a', 34, 0], ['#ffe2b0', 27, 5]]) { const a = Math.min(1, Math.abs(piega)), sx = Math.sign(piega) || 1, onda = Math.sin(st.mondo * 13 + giu) * 4 * a; tratto(c, col, 3.4, () => { c.moveTo(gx, gy + 32 + giu); c.quadraticCurveTo(gx + sx * l * 0.5 * a, gy + 32 + giu + l * 0.4 * (1 - a) - onda, gx + sx * l * (0.12 + 0.88 * a), gy + 32 + giu + l * (1 - a) + onda); }); }
     c.save(); c.translate(gx, gy); c.rotate(v.giro);
     for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * TAU / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -27); c.quadraticCurveTo(19, -24, 13, -9); c.closePath(); c.fillStyle = i % 2 ? '#ffe2b0' : '#f0846a'; c.fill(); poli(c, [[0, 0], [0, -27], [5, -13]], i % 2 ? '#e3b97e' : '#c65f4c'); c.restore(); }

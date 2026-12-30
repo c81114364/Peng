@@ -12,9 +12,10 @@ Non serve installare nulla: basta aprire `index.html`.
 | Graffiare | `Spazio`, `↑` o `W` | Pulsante grande a destra; tenerlo premuto non ripete |
 | Usare la Difesa | `↓`, `X` o `S` | Pulsante piccolo a destra: c'è solo se hai l'oggetto, l'anello mostra la ricarica |
 | Pausa / menu di prova | `P` / `T` | Pulsante accanto a livello e vite; il menu di prova è nella pausa |
+| Ferma l'immagine | `F` | Pulsante con l'occhio: si ferma tutto senza aprire pannelli, lo stesso pulsante fa ripartire |
 
 A riposo la levetta mostra dove appoggiare il pollice, nella barra sotto il campo, ma nasce ovunque lo si appoggi nella metà sinistra; distanze in `LEVA`, dentro `js/pagina/comandi.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/regole/gatto.js`.
-Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sito pubblico questi tasti e il menu di prova non ci sono (`PUBBLICA`, dentro `js/pagina/base.js`).
+Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sito pubblico questi tasti, il menu di prova e il pulsante che ferma l'immagine non ci sono (`PUBBLICA`, dentro `js/pagina/base.js`).
 
 ## Oggetti e miglioramenti
 
@@ -31,7 +32,7 @@ I miglioramenti scelti a fine livello restano fino a fine partita.
 | Fine livello, mai toccato | 500 punti; anche perdere la scatola conta come essere toccati |
 | Vite extra | a 25.000, 50.000, 75.000 e 100.000 punti, poi ogni 50.000 |
 
-I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 169.000 punti.
+I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 170.000 punti.
 Il record resta sul dispositivo (`js/pagina/record.js`): si aggiorna a ogni pannello, anche in pausa. Le partite in cui si è usato il menu di prova non contano.
 
 ## Livelli
@@ -45,12 +46,13 @@ Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 - 8: graticcio a celle (`graticcio`)
 - 9: due ceste in contrappeso sulla stessa corda (`cesta`, `CARRUCOLA`)
 - 10: tre file di vasi a zigzag
-- 11: due piani di pensili, ognuno con un varco che scorre (`ventaglio`)
+- 11: i gomitoli partono tutti sopra i pensili, dove un varco scorre (`ventaglio`); sotto, due ante che si alternano e tre piatti da rompere
 - 12: XL sopra una fila di piatti con un'anta al centro
 - 13: gomitoli chiusi in alto, l'uscita è la lavatrice
 - 14: tante XS sopra una fila di assicelle
 - 16: due strisce di carta igienica
-- 21 e 22: tre file di blocchetti appesi, lontane abbastanza da non incastrare i gomitoli
+- 21: tre file di blocchetti appesi, lontane abbastanza da non incastrare i gomitoli
+- 22: una tettoia a gradini aperta ai lati (`tettoia`); con la raffica i gomitoli scendono circa 7 volte su 10 dalla parte in cui soffia
 - 23: due stanze sospese con le pareti a fessure (`stanzetta`), e un L nel pozzo in mezzo, retto da due assicelle
 - 24: un muro in mezzo con una fessura per gli M e una per gli S (`muro`)
 
@@ -62,7 +64,7 @@ In lavanderia due lavatrici sono collegate da un tubo: il gomitolo che entra in 
 In bagno, sulle pozze, il gatto si ferma e si gira scivolando per circa 45 pixel; all'asciutto torna ad avere presa (`POZZA`).
 In camera, sui letti a molle, i gomitoli rimbalzano al doppio dell'altezza, ma mai oltre il soffitto (`LETTO`). Il gatto ci cammina sopra normalmente. Rotta una mensola con il cuscino, il cuscino cade: a terra, colpito al volo o addosso al gatto si rompe e ne escono due XS (`CUSCINO`).
 In corridoio i gomitoli piccoli stanno in corsie verticali: fra i fili di una tenda di perline, aperta in basso (`tenda`), e nelle colonne di una scarpiera, chiuse da uno sportellino ciascuna (`scarpiera`). L'aspirapolvere va avanti e indietro e mangia gli oggetti a terra; se trova il gatto torna indietro, quindi stargli davanti li protegge (`ASPIRAPOLVERE`).
-Sul tetto i blocchetti sono appesi a due cavi (`cavo`): le casette per uccelli si rompono, le scatole elettriche no. Il vento soffia a raffiche, una volta per parte, e sposta i gomitoli: i piccoli più dei grandi, il gatto mai. Sposta un po' anche gli oggetti che cadono e, meno, quelli appoggiati: se sono su una piattaforma scivolano fino al bordo e cadono. Un secondo prima la girandola comincia a girare e il nastro si alza dalla parte in cui soffierà (`VENTO`; `vento` nel livello dice quanto spinge).
+Nel primo livello del tetto i blocchetti sono appesi a dei cavi (`cavo`): le casette per uccelli si rompono, le scatole elettriche no. Nel secondo la tettoia ha tegole chiare che si rompono e ardesia scura che resta. Il vento soffia a raffiche, una volta per parte, e sposta i gomitoli: i piccoli più dei grandi, il gatto mai. Sposta un po' anche gli oggetti che cadono e, meno, quelli appoggiati: se sono su una piattaforma scivolano fino al bordo e cadono. Un secondo prima la girandola comincia a girare e il nastro si alza dalla parte in cui soffierà (`VENTO`; `vento` nel livello dice quanto spinge).
 Nel vicolo i muri scuri hanno fessure. Un gomitolo passa se è più piccolo della fessura e ci arriva quasi in cima al rimbalzo, quando sale e scende piano: per questo ogni taglia ha la sua, all'altezza a cui rimbalza da terra. Chi è troppo grande torna indietro (`fessura`, dentro `js/regole/gomitoli.js`).
 Le piattaforme di colore chiaro si possono rompere, quelle scure sono fisse (`PEZZI` e `FISSO`, dentro `js/disegno/piattaforme.js`). Basta un graffio, tranne per fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`) e dopo il primo si vedono rovinati.
 Gli oggetti che cadono si fermano sulle piattaforme. Su quelle che si rompono aspettano finché non cede quello che li regge; su quelle fisse scadono come a terra, e sono persi (`cade`, dentro `js/regole/oggetti.js`).
@@ -156,4 +158,4 @@ node strumenti/banco.js --intera gatto,graffio
 
 - **Zampe veloci**: nessun vantaggio misurabile nemmeno al grado 10, e giocando non si sente la differenza. Lasciato com'è per ora.
 - **Scatto felino**: nelle misure aiuta quanto pancia e soffio (69% di livelli vinti contro il 54% senza niente), ma giocando si usa poco. Lasciato com'è per ora.
-- **Livelli più difficili**: 24, vinto poco più di due volte su cinque, poi 15, 18, 21 e 22, circa una su due (giocatore automatico); i più facili sono 5, 6 e 10 (90%).
+- **Livelli più difficili**: 24, vinto poco più di due volte su cinque, poi 15, 18 e 21, circa una su due (giocatore automatico); i più facili sono 5, 6 e 10 (90%).

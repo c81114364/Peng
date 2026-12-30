@@ -1,7 +1,7 @@
 /* Peng: le piattaforme con cui si compongono i livelli. */
 (function (L) {
   'use strict';
-  const { ANTA } = L;
+  const { ANTA, CAMPO } = L;
 
   // colpi = graffi che servono per rompere una piattaforma; senza, è indistruttibile.
   // resto = che cosa cambia dopo il primo colpo: del telo rimane solo il portasciugamani.
@@ -58,6 +58,9 @@
   // Blocchetti appesi a un cavo: casette per uccelli, che si rompono, e scatole elettriche fisse. chi = una lettera per blocchetto, c o s.
   const cavo = (x, y, distanza, chi) => [...chi].map((t, i) => (t === 'c' ? { x: x + i * distanza - 13, y, w: 26, h: 26, colpi: 1, aspetto: 'casetta' } : { x: x + i * distanza - 13, y, w: 26, h: 26, aspetto: 'scatolaFissa' }));
 
+  // Tettoia a gradini, aperta ai lati: chi = una lettera per gradino da sinistra a destra, f = ardesia fissa, t = tegola che si rompe.
+  // y = altezza del gradino di mezzo, il più alto. I gomitoli scendono dai lati, e il vento li spinge da una parte o dall'altra.
+  const tettoia = (y, chi) => [...chi].map((t, i) => ({ x: CAMPO.w / 2 + (i - chi.length / 2) * 44, y: y + Math.abs(i - (chi.length - 1) / 2) * 16, w: 44, h: 16, ...(t === 't' ? { colpi: 1, aspetto: 'tegola' } : { aspetto: 'ardesia' }) }));
   // Muro fisso con le fessure: tratti = da che altezza a che altezza è pieno. Una fessura larga poco più di una taglia, messa
   // all'altezza a cui quella taglia arriva rimbalzando da terra, fa passare quasi solo lei.
   const muro = (x, w, ...tratti) => tratti.map(([da, a]) => ({ x, y: da, w, h: a - da, aspetto: 'muro' }));
@@ -68,5 +71,5 @@
   };
 
   Object.assign(L, { mensola, cartone, fioriera, telo, cuscino, vaso, assicella, conta, riquadro, aperto, cesta, canna, graticcio, fila, rotolo,
-    anta, ventaglio, tenda, scarpiera, cavo, muro, stanzetta });
+    anta, ventaglio, tenda, scarpiera, cavo, tettoia, muro, stanzetta });
 })(globalThis.Logica = globalThis.Logica || {});

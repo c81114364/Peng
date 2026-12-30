@@ -24,7 +24,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, C, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 23, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 28, 35, 38].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 23, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -87,9 +87,11 @@ test('artiglio appeso: insistendo si accorcia e riparte subito un graffio nuovo'
   L.passo(st, FUOCO, L.PASSO); avanza(st, 0.15); assert.equal(st.graffi[0].id, vecchio);
   L.passo(st, FUOCO, L.PASSO); avanza(st, 0.05);
   assert.equal(st.graffi.length, 1); assert.notEqual(st.graffi[0].id, vecchio); assert.equal(st.graffi[0].x, 400);
-  // annullato già mentre sale: arrivato in alto non resta appeso
-  st = prepara(); for (let i = 0; i < 3; i++) { L.passo(st, FUOCO, L.PASSO); avanza(st, 0.1); }
-  avanza(st, 0.6); assert.equal(st.graffi.length, 0);
+  // i colpi dati mentre sale non contano: arrivato in alto resta appeso per intero, e solo da lì si accorcia
+  st = prepara(); const primo = st.graffi[0].id; for (let i = 0; i < 8; i++) { L.passo(st, FUOCO, L.PASSO); assert.equal(st.graffi[0].appeso, 0, 'sta ancora salendo'); avanza(st, 0.08); }
+  while (!st.graffi[0].appeso) L.passo(st, FERMO, L.PASSO);
+  assert.equal(st.graffi[0].id, primo); assert.ok(st.graffi[0].appeso > 2.9); assert.ok(!st.eventi.some((e) => e.tipo === 'accorciato'));
+  L.passo(st, FUOCO, L.PASSO); assert.ok(st.graffi[0].appeso < 2); assert.ok(st.eventi.some((e) => e.tipo === 'accorciato'));
   // gli altri graffi non si accorciano
   st = inGioco(); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0; L.passo(st, FUOCO, L.PASSO); L.passo(st, FUOCO, L.PASSO);
   assert.equal(st.graffi[0].resta, 3);
@@ -464,16 +466,25 @@ test('vento: sposta gli oggetti che cadono e, meno, quelli appoggiati; fermi col
 });
 
 test('vento: un oggetto fermo su una scatola che non si rompe viene buttato giù, e a terra dura quanto gli altri', () => {
-  for (const n of [20, 21]) for (const p of L.LIVELLI[n].piattaforme.filter((q) => q.aspetto === 'scatolaFissa')) {
+  for (const n of [20, 21]) for (const p of L.LIVELLI[n].piattaforme.filter((q) => !q.colpi)) {
     const st = inGioco(n); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = [L.gomitolo('XS', 12, 590, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = p.x > C ? 20 : 440; st.vento.dir = p.x > C ? -1 : 1; finoA(st, L.VENTO.calma + L.VENTO.avviso);
-    L.lasciaOggetto(st, 'scatto', p.x + 13, p.y - L.OGGETTO.r); const o = st.oggetti[0]; avanza(st, 0.1); assert.ok(o.su && o.perso); st.piattaforme = st.piattaforme.filter((q) => q.x === p.x && q.y === p.y);
+    L.lasciaOggetto(st, 'scatto', p.x + p.w / 2, p.y - L.OGGETTO.r); const o = st.oggetti[0]; avanza(st, 0.1); assert.ok(o.su && o.perso); st.piattaforme = st.piattaforme.filter((q) => q.x === p.x && q.y === p.y);
     avanza(st, 2.2); assert.ok(!o.su && o.y > p.y, `livello ${n + 1}, scatola a ${p.x},${p.y}`); assert.ok(o.resta > 5.9);
   }
 });
 
-test('tetto: le casette si rompono e le scatole no, e nel setaccio passano solo gli S', () => {
+test('tetto: le casette e le tegole si rompono, le scatole e l’ardesia no', () => {
   for (const [x, resta] of [[80, 12], [180, 13]]) { const st = inGioco(20); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; L.passo(st, { dir: 0, fuoco: true }, L.PASSO); avanza(st, 0.7); assert.equal(st.piattaforme.length, resta); }
-  for (const [t, passa] of [['M', false], ['S', true]]) { const st = inGioco(21); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = [L.gomitolo(t, 120, 80, 1)]; let basso = 0; for (let i = 0; i < 20 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); basso = Math.max(basso, st.gomitoli[0].y); } assert.equal(basso > 235, passa, `${t} ${basso}`); }
+  for (const [x, resta] of [[98, 7], [142, 6], [230, 7]]) { const st = inGioco(21); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.9); assert.equal(st.piattaforme.length, resta, `da ${x}`); }
+});
+
+test('tettoia: durante la raffica i gomitoli scendono il più delle volte dalla parte del vento', () => {
+  let con = 0, contro = 0;
+  for (const t of ['M', 'S', 'XS']) for (let i = 0; i < 120; i++) {
+    const st = inGioco(21), g = L.gomitolo(t, 100 + (i * 37) % 260, 90 + (i * 13) % 60, i % 2 ? 1 : -1); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = [g]; st.vento.t = (i * 0.37) % 7.4; st.vento.dir = i % 4 < 2 ? 1 : -1;
+    for (let k = 0; k < 20 / L.PASSO; k++) { L.passo(st, FERMO, L.PASSO); if (g.y > 340) { if (st.vento.soffio > 0.5) { if (Math.sign(g.x - C) === st.vento.dir) con++; else contro++; } break; } }
+  }
+  assert.ok(con > 1.7 * contro && con + contro > 100, `${con} con il vento, ${contro} contro`);
 });
 
 test('vicolo: dalle stanze sospese escono da soli solo i piccoli; rotto il pavimento cade anche l’M; l’L resta nel pozzo finché reggono le assicelle', () => {
@@ -559,12 +570,13 @@ test('oggetti: seguono la cesta, cadono quando l’anta si chiude e passano da u
   [st, o] = conOggetto(6, 235, 250); avanza(st, 1); st.piattaforme = st.piattaforme.filter((q) => !(q.y === 332 && q.x === 230)); avanza(st, 4); assert.equal(o.terra, true); assert.equal(o.x, 242, 'si è messo al centro del buco');
 });
 
-test('ante a ventaglio: in ogni pensile se ne chiude una alla volta, da sinistra a destra', () => {
-  const st = inGioco(10), ante = st.piattaforme.filter((p) => p.aspetto === 'anta'), giro = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 20, 380, 1)]; st.gomitoli[0].vx = 0;
+test('cucina, livello 11: sopra se ne chiude una alla volta, da sinistra a destra; sotto le due ante si alternano; i gomitoli partono tutti in alto', () => {
+  assert.ok(L.LIVELLI[10].gomitoli.every(([t, , y]) => y + L.GOMITOLI[t].r < 180));
+  const st = inGioco(10), tutte = st.piattaforme.filter((p) => p.aspetto === 'anta'), ante = tutte.filter((p) => p.y === 180), sotto = tutte.filter((p) => p.y === 375), giro = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 20, 380, 1)]; st.gomitoli[0].vx = 0;
   for (let i = 0; i < 15 / L.PASSO; i++) {
     L.passo(st, FERMO, L.PASSO); const chiuse = ante.map((p, n) => (p.chiusa ? n : -1)).filter((n) => n >= 0);
-    if (ante.some((p) => p.conto < 0.03)) continue; // si stanno dando il cambio
-    assert.equal(chiuse.length, 2); assert.equal(chiuse[1] - chiuse[0], 3); if (giro.at(-1) !== chiuse[0]) giro.push(chiuse[0]);
+    if (tutte.some((p) => p.conto < 0.03)) continue; // si stanno dando il cambio
+    assert.equal(chiuse.length, 1); assert.equal(sotto.length, 2); assert.notEqual(sotto[0].chiusa, sotto[1].chiusa); if (giro.at(-1) !== chiuse[0]) giro.push(chiuse[0]);
   }
   assert.deepEqual(giro.slice(0, 6), [0, 1, 2, 0, 1, 2]);
 });

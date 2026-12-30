@@ -35,9 +35,11 @@
     pannello.innerHTML = PANNELLI[P.vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i));
     const b = a && a.f && pannello.querySelector(`[data-f="${a.f}"]${a.v ? `[data-v="${a.v}"]` : ''}`); if (b) b.focus({ preventScroll: true });
   }
-  function cambiaVista(v) { P.vista = v; if (v !== 'impostazioni') app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('tasti').inert = $('azioni').inert = v !== 'gioco'; lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
+  function cambiaVista(v) { P.vista = v; if (v !== 'impostazioni') app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
   // Pausa e menu di prova si aprono solo giocando.
-  function apri(v) { if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (P.vista !== 'gioco' || !inGioco()))) return; mostra(v); }
+  function apri(v) { if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (!['gioco', 'ferma'].includes(P.vista) || !inGioco()))) return; mostra(v); }
+  // Per guardare la scena con calma: si ferma tutto e niente copre il campo. Si riparte con lo stesso pulsante.
+  function ferma() { if (!PUBBLICA && (P.vista === 'ferma' || (P.vista === 'gioco' && inGioco()))) cambiaVista(P.vista === 'ferma' ? 'gioco' : 'ferma'); }
   function mostra(v) {
     salvaRecord(); // a ogni pannello, anche in pausa: se poi il telefono chiude il gioco, i punti fatti restano
     cambiaVista(v); riempi(); velo.hidden = false; apertoA = performance.now();
@@ -81,6 +83,7 @@
   });
   $('bPausa').onclick = () => apri('pausa');
   $('bProva').onclick = () => apri('prova');
+  $('bFerma').onclick = (e) => { e.currentTarget.blur(); ferma(); };
   $('bAudio').onclick = (e) => { S.cambiaMuto(); mostraAudio(); e.currentTarget.blur(); };
   function mostraAudio() { const m = S.eMuto(); $('bAudio').classList.toggle('muto', m); $('bAudio').setAttribute('aria-label', m ? 'Attiva l’audio' : 'Disattiva l’audio'); }
   function mostraSchermo() { for (const b of [$('bSchermo'), $('bSchermoTitolo')]) { b.hidden = !schermoPossibile(); b.setAttribute('aria-label', nomeSchermo()); } $('bSchermoTitolo').textContent = nomeSchermo(); if (P.vista === 'pausa') riempi(); }
@@ -90,16 +93,18 @@
   $('bImpostazioni').onclick = () => { S.sveglia(); AZIONI.impostazioni(); };
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
   $('bNuova').onclick = () => { S.sveglia(); nuova(); misura(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) apri('pausa'); });
-  addEventListener('blur', () => apri('pausa')); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
+  const alVia = () => { if (P.vista === 'gioco') apri('pausa'); }; // da ferma non serve, e coprirebbe la scena
+  document.addEventListener('visibilitychange', () => { if (document.hidden) alVia(); });
+  addEventListener('blur', alVia); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
 
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (P.vista === 'gioco') {
+    if (P.vista === 'gioco' || P.vista === 'ferma') {
       if (e.repeat) return;
       if (e.code === 'KeyP' || e.code === 'Escape') apri('pausa');
       if (e.code === 'KeyT') apri('prova');
-      const prova = !PUBBLICA && /^Digit\d$/.test(e.code) && Object.keys(OGGETTI)[(+e.code[5] + 9) % 10]; // lo 0 è il decimo
+      if (e.code === 'KeyF') ferma();
+      const prova = !PUBBLICA && P.vista === 'gioco' && /^Digit\d$/.test(e.code) && Object.keys(OGGETTI)[(+e.code[5] + 9) % 10]; // lo 0 è il decimo
       if (prova) cadeDaProva(prova);
       return;
     }
@@ -115,7 +120,8 @@
   });
 
   function preparaPannelli() {
-    $('bProva').hidden = $('legendaProva').hidden = PUBBLICA;
+    for (const id of ['bProva', 'legendaProva', 'bFerma', 'legendaFerma']) $(id).hidden = PUBBLICA;
+    app.classList.toggle('privata', !PUBBLICA);
     $('tasti').inert = $('azioni').inert = true;
     mostraTitolo(); mostraAudio(); mostraSchermo();
   }

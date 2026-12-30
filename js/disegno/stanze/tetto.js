@@ -1,7 +1,7 @@
 /* Peng: il tetto. */
 (function (L, D) {
   'use strict';
-  const { COLMO, GIU, TAU, H, W, AMBIENTI, disco, poli, rett, tratto } = D;
+  const { COLMO, GIU, PAV, TAU, H, W, AMBIENTI, disco, poli, rett, tratto } = D;
 
   const COLORI = { muro: '#7f4e52', riga: '#89575b', scuro: '#5b3843', zoccolo: '#76808f', legno: '#a5674f', fuga: '#7f4a3a' };
   const ORE = [
@@ -46,12 +46,24 @@
   }
   function filo(c, y) { tratto(c, '#2b2440', 2.6, () => { c.moveTo(0, y); c.lineTo(W, y); }); }
 
+  function altana(c, tettoia, ora) { // la terrazza di legno che regge la tettoia, tono su tono con le tegole
+    const T = (col) => mescola(col, '#14123c', ora.buio), a = tettoia[0], b = tettoia[tettoia.length - 1], basso = PAV - 28, pali = [a.x + 16, W / 2, b.x + b.w - 16], trave = b.y + 24;
+    c.fillStyle = 'rgba(20,14,44,.22)'; c.fillRect(a.x + 6, b.y + 16, b.x + b.w - a.x - 12, basso - b.y - 16);
+    c.fillStyle = T('#a06a55'); for (const x of pali) c.fillRect(x - 6, (x === W / 2 ? tettoia[tettoia.length >> 1].y : b.y) + 14, 12, basso - b.y); c.fillRect(a.x + 8, trave, b.x + b.w - a.x - 16, 10);
+    c.fillStyle = T('#b98068'); for (const x of pali) c.fillRect(x - 6, trave + 10, 4, basso - trave - 10); c.fillRect(a.x + 8, trave, b.x + b.w - a.x - 16, 3);
+    c.fillStyle = T('#8a5a4a'); c.fillRect(a.x + 4, basso - 62, b.x + b.w - a.x - 8, 8); for (let x = a.x + 30; x < b.x + b.w - 20; x += 19) c.fillRect(x, basso - 54, 5, 54);
+    for (const x of [a.x + 62, b.x - 4]) { poli(c, [[x - 14, basso - 88], [x + 14, basso - 88], [x + 10, basso - 62], [x - 10, basso - 62]], T('#b0705a')); for (const [q, y] of [[-9, -96], [0, -104], [9, -96]]) disco(c, x + q, basso + y, 11, 10, T('#5d7a62')); }
+  }
+
   AMBIENTI[10] = {
     colori: COLORI, ore: ORE, scorcio: [220, 220], aperta: true, cielo: COLMO - 10,
     disegna(c, ora, quale, w) {
       tetto(c, ora, quale, w);
       tegole(c, ora, w);
     },
-    attrezzi(c, livello) { for (const y of new Set(livello.piattaforme.map((p) => p.y))) filo(c, y - 9); }, // i cavi a cui sono appesi i blocchetti
+    attrezzi(c, livello, ora) {
+      const tettoia = livello.piattaforme.filter((p) => p.aspetto === 'ardesia'); if (tettoia.length) { altana(c, tettoia, ora); return; }
+      for (const y of new Set(livello.piattaforme.map((p) => p.y))) filo(c, y - 9); // i cavi a cui sono appesi i blocchetti
+    },
   };
 })(Logica, globalThis.Disegno = globalThis.Disegno || {});

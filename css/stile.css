@@ -84,7 +84,13 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.touch #vite svg { width: 26px; height: 23px; }
 #app.touch #tasti { position: absolute; bottom: calc(var(--riga) - 22px); right: 18px; }
 #app.touch #tasti button { background: rgba(255, 244, 220, .14); }
-#app.touch #tasti button:not(#bPausa) { display: none; }
+#app.touch #tasti button:not(#bPausa, #bFerma) { display: none; }
+#app.touch #bFerma { order: -1; }
+#app.touch.privata:not(.fianchi) #stato { max-width: calc(100% - 206px); } /* fuori dal sito pubblico c'è un pulsante in più */
+#app.touch.privata #caselle { right: 128px; }
+#bFerma .via, #bFerma[aria-pressed="true"] .occhio { display: none; }
+#bFerma[aria-pressed="true"] .via { display: inline; }
+#app #tasti #bFerma[aria-pressed="true"] { background: #ffd45c; color: var(--nero); }
 #app.touch .casella:not([data-c="tempo"]), #app.touch .casella.vuota { display: none; }
 #app.touch #caselle { position: absolute; bottom: calc(var(--riga) - 24px); right: 78px; pointer-events: none; }
 #app.touch .casella { width: 48px; height: 48px; padding: 5px; border-radius: 50%; background: conic-gradient(#ffd45c calc(var(--carica, 1) * 1turn), rgba(255, 244, 220, .25) 0); box-shadow: 0 0 0 2.5px var(--nero); }

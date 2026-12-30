@@ -32,6 +32,7 @@
     <button id="bAudio" aria-label="Audio"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="onda" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="no" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
     <button id="bSchermo" aria-label="Schermo intero"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <button id="bProva" aria-label="Menu di prova"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <button id="bFerma" aria-label="Ferma l’immagine" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><g class="occhio"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></g><path class="via" d="M8 5l11 7-11 7z"/></svg></button>
   </nav>
   <main id="cornice"><canvas id="campo" aria-label="Campo di gioco"></canvas></main>
   <div id="azioni" aria-label="Azioni">
@@ -39,7 +40,7 @@
     <button id="bGraffio" class="azione" tabindex="-1" data-a="fuoco"><span><canvas width="240" height="240"></canvas></span></button>
   </div>
   <div id="leva" class="riposo" aria-hidden="true"><i></i></div>
-  <p id="legenda"><span><kbd>←</kbd><kbd>→</kbd> muovi</span><span><kbd>Spazio</kbd> graffia</span><span><kbd>↓</kbd> difesa</span><span><kbd>P</kbd> pausa</span><span id="legendaProva"><kbd>T</kbd> menu di prova</span></p>
+  <p id="legenda"><span><kbd>←</kbd><kbd>→</kbd> muovi</span><span><kbd>Spazio</kbd> graffia</span><span><kbd>↓</kbd> difesa</span><span><kbd>P</kbd> pausa</span><span id="legendaProva"><kbd>T</kbd> menu di prova</span><span id="legendaFerma"><kbd>F</kbd> ferma l’immagine</span></p>
 
   <div id="titolo">
     <canvas id="manifesto" aria-hidden="true"></canvas>
