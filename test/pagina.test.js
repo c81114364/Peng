@@ -215,6 +215,15 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.click('#bAudio'); assert.equal(await p.evaluate(() => Suoni.volume()), 0); await p.click('#bAudio'); assert.equal(await p.evaluate(() => Suoni.volume()), 1, 'torna al volume di prima');
   }));
 
+  test('partita finita: si riparte dalla stanza in cui si è arrivati, da zero, o da capo; nella prima stanza basta un pulsante', () => conPagina({}, async (p) => {
+    await p.click('#bGioca');
+    const finisci = async (livello) => { await p.evaluate((l) => { const s = Peng.stato; Logica.caricaLivello(s, l); Object.assign(s, { punti: 4000, viteExtra: 1, vite: 0, fase: 'finita', tFase: 0, vitaCaduta: true }); s.gradi.gatto = 3; s.caselle.difesa = 'pancia'; }, livello); await quando(p, () => Peng.vista === 'finita'); await pannelloPronto(p); };
+    const com = () => p.evaluate(() => { const s = Peng.stato; return [Peng.vista, s.livello, s.punti, s.viteExtra, s.vite, s.gradi.gatto, s.caselle.difesa, s.vitaCaduta, s.prova, s.tempoTotale < 1]; }), daZero = (l) => ['gioco', l, 0, 0, 3, 0, null, false, false, true];
+    for (const [livello, da] of [[6, 6], [7, 6], [23, 22]]) { await finisci(livello); assert.equal(await p.textContent('#pannello .forte'), `Riparti dal livello ${da + 1}`); await p.click('#pannello .forte'); assert.deepEqual(await com(), daZero(da)); }
+    await finisci(7); await p.click('text=Ricomincia da capo'); assert.deepEqual(await com(), daZero(0));
+    await finisci(1); assert.equal(await p.locator('[data-f="nuova"]').count(), 1); await p.click('[data-f="nuova"]'); assert.deepEqual(await com(), daZero(0));
+  }));
+
   for (const fase of ['finita', 'vittoria']) test(`partita ${fase}: dal pannello si torna al menu principale con una partita nuova`, () => conPagina({}, async (p) => {
     await inGioco(p); await p.evaluate((f) => { const s = Peng.stato; Logica.caricaLivello(s, 6); s.gradi.gatto = 2; s.vite = 0; s.fase = f; }, fase); await quando(p, (f) => Peng.vista === f, fase);
     await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.vite, Peng.stato.livello, Peng.stato.gradi.gatto, Peng.avviata(), document.getElementById('bGioca').textContent]), ['titolo', 3, 0, 0, false, 'Gioca']);

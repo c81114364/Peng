@@ -23,7 +23,7 @@ Gli oggetti escono dai gomitoli colpiti e dalle piattaforme rotte: li scegliamo 
 Le forbici tagliano tutti i gomitoli una taglia alla volta fino agli XS: ogni taglio vale come un colpo, con i suoi punti e i suoi oggetti (`taglia`, dentro `js/regole/graffi.js`).
 Topolino, croccantini e lisca di pesce danno 250 punti l'uno e basta. Il topolino appena tocca terra scappa dalla parte opposta al gatto, più veloce di lui: si prende al volo, oppure con l'erba gatta o il focus. Chiuso fra due pareti corre avanti e indietro senza scadere, finché non gli si rompe il pavimento (`TOPO` e `scappa`, dentro `js/regole/oggetti.js`).
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
-I miglioramenti scelti a fine livello restano fino a fine partita.
+I miglioramenti scelti a fine livello restano fino a fine partita. Finite le vite si può ripartire dal primo livello della stanza in cui si è arrivati, come in una partita nuova: 0 punti, 3 vite, nessun miglioramento.
 
 ## Punti, vite e record
 

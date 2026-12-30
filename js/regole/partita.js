@@ -8,7 +8,10 @@
 
   const VITE_INIZIALI = 3;
 
-  function nuovaPartita() {
+  // Si può cominciare anche dal primo livello di una stanza: da zero, come dal primo.
+  const inizioStanza = (n) => LIVELLI.findIndex((l) => l.stanza === LIVELLI[n].stanza);
+
+  function nuovaPartita(da = 0) {
     const st = {
       livello: 0, vite: VITE_INIZIALI,
       gradi: { gatto: 0, graffio: 0, durata: 0 },
@@ -23,7 +26,7 @@
       prova: false,                // partita aiutata dal menu di prova: non vale per il record
       eventi: [],
     };
-    caricaLivello(st, 0);
+    caricaLivello(st, da);
     return st;
   }
 
@@ -182,5 +185,5 @@
     return true;
   }
 
-  Object.assign(L, { VITE_INIZIALI, nuovaPartita, caricaLivello, passo, scegli });
+  Object.assign(L, { VITE_INIZIALI, inizioStanza, nuovaPartita, caricaLivello, passo, scegli });
 })(globalThis.Logica = globalThis.Logica || {});
