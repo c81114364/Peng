@@ -9,6 +9,13 @@
   const W = CAMPO.w, H = CAMPO.h, PAV = CAMPO.pavimento, GIU = PAV - 412, COLMO = 300, TAU = Math.PI * 2;
   const NERO = '#2a1a1c';
 
+  // Safari prima del 16 e Firefox prima del 112 non sanno fare i rettangoli arrotondati: senza, il gioco non parte. r = un raggio o quattro.
+  function arrotondato(x, y, w, h, r) {
+    const [a, b, d, e] = [].concat(r).length === 4 ? r : Array(4).fill([].concat(r)[0]), k = Math.min(1, ...[[w, a + b], [w, d + e], [h, a + e], [h, b + d]].map(([lato, raggi]) => (raggi ? lato / raggi : 1)));
+    this.moveTo(x + a * k, y); this.arcTo(x + w, y, x + w, y + h, b * k); this.arcTo(x + w, y + h, x, y + h, d * k); this.arcTo(x, y + h, x, y, e * k); this.arcTo(x, y, x + w, y, a * k); this.closePath();
+  }
+  const pennello = CanvasRenderingContext2D.prototype; if (!pennello.roundRect) pennello.roundRect = arrotondato;
+
   function tela(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
   function disco(c, x, y, rx, ry, col) { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry === undefined ? rx : ry, 0, 0, TAU); c.fill(); }
   function rett(c, x, y, w, h, r, col) { c.beginPath(); c.roundRect(x, y, w, h, r); if (col) { c.fillStyle = col; c.fill(); } }

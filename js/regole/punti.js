@@ -27,5 +27,5 @@
 
   const bonusLivello = (st) => ({ veloce: Math.max(0, Math.round(BONUS.entro - st.tempoLivello)) * BONUS.secondo, intatto: st.intatto ? BONUS.intatto : 0 });
 
-  Object.assign(L, { PUNTI, BONUS, VITE_EXTRA, sogliaVita, guadagna, bonusLivello });
+  Object.assign(L, { PUNTI, sogliaVita, guadagna, bonusLivello });
 })(globalThis.Logica = globalThis.Logica || {});

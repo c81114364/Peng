@@ -9,12 +9,12 @@
      Il pavimento sotto il gatto si può tagliare un po' (SOTTO). I comandi stanno sopra gli ultimi pixel (FONDO): lì Android ascolta i
      suoi gesti per cambiare app e una pagina non può spegnerli. Con la tastiera il campo sta al centro, livello e oggetti ai lati. */
   const TASTO = 84, FONDO = 36, SOTTO = CAMPO.pavimento + 10, FIANCO = 170, PIXEL_MASSIMI = 2.6e6;
-  function inquadra(w, h) {
+  function inquadra(w, h, tacca) {
     const piccolo = Math.min(TASTO, 0.19 * w), righe = Math.max(piccolo + 112, Math.min(210, 0.22 * h));
     const sotto = Math.min(w / CAMPO.w, (h - righe) / SOTTO), accanto = Math.min((w - 2 * FIANCO) / CAMPO.w, h / SOTTO);
     const fianchi = accanto > sotto, s = fianchi ? accanto : sotto, x = (w - CAMPO.w * s) / 2, alto = Math.min(CAMPO.h * s, fianchi ? h : h - righe);
     if (fianchi) return { s, x, y: (h - alto) / 2, fianchi, fianco: x, barra: 0, tasto: Math.min(TASTO, (x - 44) / 1.84), alza: FONDO, leva: Math.min(x / 2, 120) };
-    const barra = righe + Math.min(h - righe - alto, 90); // lo spazio che avanza va prima alla barra, poi sopra il campo
+    const barra = righe + Math.max(0, Math.min(h - righe - alto - tacca, 90)); // lo spazio che avanza va prima sotto la fotocamera, poi alla barra, poi ancora sopra il campo
     return { s, x, y: h - barra - alto, fianchi, fianco: 0, barra, tasto: piccolo, alza: barra - 72 - piccolo, leva: 96 };
   }
   // Strisciando da un bordo Android rimette la sua barra per 3 secondi e la finestra si restringe. Il gioco non la segue: resta com'è,
@@ -34,7 +34,7 @@
     // Con la tastiera: il campo fra due colonne di almeno 150 pixel oppure, se verrebbe più grande, con tutto sopra.
     const lati = Math.min(w - 2 * 150 - 60, (h - 32) * CAMPO.w / CAMPO.h), sopra = Math.min(w - 44, (h - 208) * CAMPO.w / CAMPO.h), largo = lati >= sopra;
     app.style.width = w + 'px'; app.style.height = h + 'px';
-    const dpr = Math.min(devicePixelRatio || 1, 3), q = P.touch && inquadra(w, h);
+    const dpr = Math.min(devicePixelRatio || 1, 3), tacca = parseFloat(getComputedStyle(app).getPropertyValue('--tacca')) || 0, q = P.touch && inquadra(w, h, tacca);
     for (const [k, v] of Object.entries({ touch: P.touch, fianchi: q && q.fianchi, largo: !P.touch && largo, stretto: !P.touch && !largo, alto: w < h, basso: h < 390 })) app.classList.toggle(k, !!v);
     if (q) {
       const d = Math.min(dpr, Math.sqrt(PIXEL_MASSIMI / (w * h)));

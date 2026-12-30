@@ -255,6 +255,27 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.click('#bGuida'); await p.keyboard.press('Escape'); assert.equal(await vista(p), 'titolo'); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco');
   }));
 
+  test('browser meno recenti: senza rettangoli arrotondati e senza dvh il gioco parte e la guida ha una misura', () => conPagina({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, prima: () => { delete CanvasRenderingContext2D.prototype.roundRect; } }, async (p) => {
+    const vecchio = require('node:fs').readFileSync(require('node:path').join(__dirname, '../css/stile.css'), 'utf8').replaceAll('dvh', 'boh'); await p.evaluate(() => { document.querySelector('link[rel=stylesheet]').disabled = true; }); await p.addStyleTag({ content: vecchio });
+    assert.equal(await p.evaluate(() => CanvasRenderingContext2D.prototype.roundRect.name), 'arrotondato');
+    await p.click('#bGuida'); await p.waitForTimeout(400); const w = await p.evaluate(() => document.getElementById('schermo').clientWidth); assert.ok(w > 200 && w <= 390, String(w));
+    await p.keyboard.press('Escape'); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco');
+  }));
+
+  test('la fotocamera in alto o di lato non copre campo, scritte e pulsanti', () => conPagina({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }, async (p) => {
+    const cdp = await p.context().newCDPSession(p), dove = (id) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { sx: r.left, su: r.top, dx: r.right, giu: r.bottom }; }, id);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } }); await p.setViewportSize({ width: 393, height: 851 }); assert.ok((await dove('#titolo h1')).su >= 59); await p.click('#bGioca');
+    assert.ok(await p.evaluate(() => Peng.quadro.y / Peng.quadro.w * innerWidth) >= 58.5, 'il soffitto sta sotto la fotocamera'); assert.ok((await dove('#bGraffio')).giu < 851 - 34);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 59, right: 59, bottom: 21 } }); await p.setViewportSize({ width: 852, height: 393 }); await p.evaluate(() => Logica.raccogli(Peng.stato, 'erba')); await p.waitForTimeout(120);
+    const stato = await dove('#stato'), pausa = await dove('#bPausa'), tempo = await dove('.casella[data-c="tempo"]'), campoX = await p.evaluate(() => Peng.quadro.x / Peng.quadro.w * innerWidth); assert.ok(stato.sx >= 59 && stato.dx <= campoX); assert.ok(pausa.dx <= 793 && tempo.dx <= pausa.sx);
+  }));
+
+  test('persa l’ultima vita, uscire dalla pausa mentre il gatto cade chiude la partita: il record da battere è quello nuovo', () => conPagina({}, async (p) => {
+    await p.click('#bGioca'); await p.evaluate(() => { const S = Peng.stato; Object.assign(S, { fase: 'gioco', punti: 5000, vite: 1 }); S.gomitoli = [Logica.gomitolo('M', S.gatto.x, 570, 1)]; }); await quando(p, () => Peng.stato.fase === 'colpito');
+    await p.keyboard.press('KeyP'); await p.waitForTimeout(450); await p.click('[data-f="menu"]');
+    assert.deepEqual(await p.evaluate(() => { const S = Peng.stato, prima = [S.punti, S.vite, document.getElementById('record').textContent]; S.punti = 1500; const poco = Peng.eRecord(); S.punti = 5001; return [...prima, poco, Peng.eRecord()]; }), [0, 3, 'Record 5.000, livello 1', false, true]);
+  }));
+
   test('partita salvata rovinata: si comincia da capo senza errori', async () => {
     for (const d of ['{rotto', '[]', '{"livello":50,"vite":3}', '{"livello":3,"vite":0}']) await conPagina({ prima: (x) => localStorage.setItem('peng.partita', x), dati: d }, async (p) => { assert.equal(await p.textContent('#bGioca'), 'Gioca'); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco'); });
   });

@@ -131,5 +131,5 @@
     return dx * dx + dy * dy < g.r * g.r;
   }
 
-  Object.assign(L, { GATTO, ZAMPATA, SCATTO, PANCIA, SOFFIO, velocitaGatto, bloccato, rompiScatola, muoviGatto, respingi, toccaGatto, toccaZampe });
+  Object.assign(L, { GATTO, ZAMPATA, PANCIA, SOFFIO, velocitaGatto, bloccato, rompiScatola, muoviGatto, respingi, toccaGatto, toccaZampe });
 })(globalThis.Logica = globalThis.Logica || {});

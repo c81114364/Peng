@@ -73,7 +73,7 @@ Nel vicolo i muri scuri hanno fessure. Un gomitolo passa se è più piccolo dell
 Le piattaforme di colore chiaro si possono rompere, quelle scure sono fisse (`PEZZI` e `FISSO`, dentro `js/disegno/piattaforme.js`). Basta un graffio, tranne per fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`) e dopo il primo si vedono rovinati.
 Gli oggetti che cadono si fermano sulle piattaforme e, come a terra, dopo 6 secondi spariscono. Se prima cede quello che li regge, tornano a cadere e il conto riparte (`cade`, dentro `js/regole/oggetti.js`).
 
-Gli oggetti si scrivono in `LIVELLI`, accanto al gomitolo che li ha dentro. Nel primo livello, per esempio, l'L si divide in un M di sinistra (`sx`) che lascia un doppio graffio e in uno di destra (`dx`) che ha un S con l'erba gatta:
+Gli oggetti si scrivono in `LIVELLI`, accanto al gomitolo che li ha dentro. Per esempio, qui l'L si divide in un M di sinistra (`sx`) che lascia un doppio graffio e in uno di destra (`dx`) che ha un S con l'erba gatta:
 
 ```js
 ['L', 120, 150, -1, { sx: 'doppio', dx: { sx: 'erba' } }]
@@ -139,6 +139,7 @@ Le misure stanno in `inquadra` e `misura`, dentro `js/pagina/schermo.js`:
 - telefono girato e tablet: il campo sta al centro e i comandi ai fianchi;
 - computer: campo al centro, livello e pulsanti a sinistra, oggetti e tasti a destra; in una finestra stretta va tutto sopra il campo.
 
+Se lo schermo ha la fotocamera in alto o di lato e il gioco le arriva sotto, campo, scritte e pulsanti se ne scostano (`--tacca`, `--sinistra` e `--destra`, dentro `css/stile.css`).
 Col tocco i comandi restano sopra gli ultimi pixel dello schermo (`FONDO`): lì Android ascolta i gesti per cambiare app, e una pagina web non può spegnerli. Se la finestra si restringe di poco e per pochi secondi, come quando compare la barra di Android, il gioco non cambia misura (`guardaFinestra`).
 Le stanze sono disegnate su una parete larga; il campo ne mostra un pezzo, scelto stanza per stanza (`scorcio`, nel file di ogni ambiente).
 
@@ -152,7 +153,7 @@ Una versione nuova si carica da sola nel menu principale; se c'è una partita in
 
 ## Misurare il bilanciamento
 
-`node strumenti/banco.js` fa giocare ogni livello 40 volte a un giocatore automatico e dice quanto spesso vince, quanto dura e quali gomitoli lo toccano. Per tutti i livelli serve circa un minuto. Qualche esempio:
+`node strumenti/banco.js` fa giocare ogni livello 40 volte a un giocatore automatico e dice quanto spesso vince, quanto dura e quali gomitoli lo toccano. Per tutti i livelli servono alcuni minuti. Qualche esempio:
 
 ```bash
 node strumenti/banco.js --livelli 11-16 --partite 120
@@ -170,5 +171,5 @@ node strumenti/banco.js --intera gatto,graffio
 ### Da rivedere
 
 - **Zampe veloci**: nessun vantaggio misurabile nemmeno al grado 10, e giocando non si sente la differenza. Lasciato com'è per ora.
-- **Scatto felino**: nelle misure aiuta quanto pancia e soffio (69% di livelli vinti contro il 54% senza niente), ma giocando si usa poco. Lasciato com'è per ora.
-- **Livelli più difficili**: 24, vinto poco più di due volte su cinque, poi 15, 18 e 21, circa una su due (giocatore automatico); i più facili sono 5, 6 e 10 (90%).
+- **Scatto felino**: nelle misure aiuta quanto pancia e soffio (69% di livelli vinti contro il 54% senza niente, misurati prima di mettere gli oggetti nei livelli), ma giocando si usa poco. Lasciato com'è per ora.
+- **Livelli più difficili**: 14, vinto due volte su cinque, poi 18 e 19, poco più di una su due (giocatore automatico, 40 partite a livello, margine di circa 15 punti); i più facili sono 5 e 13 (90%).

@@ -58,8 +58,8 @@
   const aDestra = () => P.stato.gatto.x > CAMPO.w / 2;
   // Uscendo dalla pausa il livello ricomincia dall'inizio. Finite le vite si riparte dalla stanza, a gioco finito dal primo livello.
   function alMenu() {
-    const { fase, livello, invulnerabile } = P.stato;
-    if (fase === 'finita' || fase === 'vittoria') { P.stato = L.nuovaPartita(fase === 'finita' ? L.inizioStanza(livello) : 0); nuovaSfida(); }
+    const { fase, livello, vite, invulnerabile } = P.stato;
+    if (!vite || fase === 'vittoria') { P.stato = L.nuovaPartita(fase === 'vittoria' ? 0 : L.inizioStanza(livello)); nuovaSfida(); } // senza vite anche dalla pausa, mentre il gatto cade
     else { P.stato = L.riprendi(P.stato.tappa); if (invulnerabile) P.stato.invulnerabile = P.stato.prova = true; }
     pulisciEffetti(); salvaPartita();
     velo.hidden = true; cambiaVista('titolo'); mostraTitolo(); misura(); aggiornaStato(); $('bGioca').focus({ preventScroll: true });
