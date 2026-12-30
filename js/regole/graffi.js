@@ -53,7 +53,8 @@
       if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);
       else {
         st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
-        if (p.nascosto) lasciaScelti(st, [p.nascosto], p.x + p.w / 2, p.y);
+        const premio = !st.piattaforme.some((q) => q.colpi) && LIVELLI[st.livello].tutteRotte;
+        lasciaScelti(st, [p.nascosto, premio].filter(Boolean), p.x + p.w / 2, p.y);
         if (p.aspetto === 'cuscino') st.cuscini.push({ x: p.x + (p.w - CUSCINO.w) / 2, y: p.y, vy: 0, ...CUSCINO });
       }
       return false;

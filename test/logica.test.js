@@ -884,9 +884,23 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
     1: ['1 dx sx: erba', '1 sx: doppio'],
     2: ['1 sx dx: doppio', '2: scatto'],
     3: ['1 dx dx: erba', '1 sx: artiglio', '2 dx: scatola'],
+    4: ['1 sx: scatola', '3: pancia'],
+    5: ['1: soffio', '3 dx: artiglio', '5: focus'],
   };
   L.LIVELLI.forEach((_, n) => assert.deepEqual(cadono(n), attesi[n + 1] || [], `livello ${n + 1}`));
-  const st = inGioco(2); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 300; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.8); assert.deepEqual(presi(st), ['focus']);
+});
+// Lo stesso per le piattaforme, graffiate una per una da sinistra a destra finché ce ne sono: [oggetto, a che punto della fila, quante ne restano].
+function rompono(n) {
+  const st = inGioco(n), r = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0;
+  for (let p; (p = st.piattaforme.filter((q) => q.colpi).sort((a, b) => a.x - b.x || b.y - a.y)[0]);) {
+    const prima = st.piattaforme.length; st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); assert.ok(st.piattaforme.length < prima, `livello ${n + 1}: non si arriva a ${p.x}, ${p.y}`);
+    r.push(...presi(st).map((o) => [o, p.x, st.piattaforme.filter((q) => q.colpi).length]));
+  }
+  return r;
+}
+test('oggetti: dove li ha messi chi ha fatto i livelli, nelle piattaforme; quello per averle rotte tutte cade solo dall’ultima', () => {
+  assert.deepEqual(rompono(2), [['focus', 284, 0]]); assert.deepEqual(rompono(3), [['erba', 24, 1], ['doppio', 316, 0]]);
+  const cinque = rompono(4); assert.deepEqual(cinque.map(([o, , restano]) => [o, restano === 0]), [['erba', false], ['vita', true]]); assert.equal(cinque[0][1], 206);
 });
 
 test('oggetti: con il Tiragraffi, che salta una taglia, non se ne perde nessuno', () => {
@@ -919,6 +933,7 @@ test('oggetti: in ogni livello esistono, stanno in gomitoli che possono averli e
   };
   L.LIVELLI.forEach((l, n) => {
     for (const [t, , , , dentro] of l.gomitoli) if (dentro) guarda(dentro, L.TAGLIE.indexOf(t), `livello ${n + 1}`);
+    if (l.tutteRotte) assert.ok(L.OGGETTI[l.tutteRotte] && l.piattaforme.some((p) => p.colpi), `livello ${n + 1}`);
     for (const [x, y, o] of l.nascosti || []) { assert.ok(L.OGGETTI[o]); assert.ok(l.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h).colpi, `livello ${n + 1}: ${x}, ${y}`); }
   });
 });

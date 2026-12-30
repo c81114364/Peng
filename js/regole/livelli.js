@@ -2,7 +2,8 @@
    gomitoli: taglia, x, y, verso (1 = destra, -1 = sinistra). x e y partono dall'angolo in alto a sinistra, il campo è 460 x 638
    e il pavimento è a 600. Il quinto valore, se c'è, è quello che il gomitolo ha dentro: un oggetto ('erba') cade quando lo si colpisce;
    { sx, dx } dice che cosa hanno i due gomitoli in cui si divide, a sinistra e a destra, e così via; { qui } è l'oggetto suo se servono tutti e tre.
-   nascosti: [x, y, oggetto] mette un oggetto nella piattaforma che si rompe in quel punto. piattaforme: si compongono con i pezzi di pezzi.js. Due livelli per stanza. */
+   nascosti: [x, y, oggetto] mette un oggetto nella piattaforma che si rompe in quel punto.
+   tutteRotte: 'vita' è il premio per chi rompe tutte quelle che si possono rompere: cade dall'ultima. piattaforme: si compongono con i pezzi di pezzi.js. Due livelli per stanza. */
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, anta, assicella, telo, rotolo,
@@ -35,13 +36,18 @@
       piattaforme: [mensola(36, 235, 140), cartone(284, 340, 140)], nascosti: [[354, 348, 'focus']],
     },
     // ---- 4. Soggiorno con libreria
-    { stanza: 1, gomitoli: [['L', 230, 90, 1], ['M', 70, 130, -1], ['M', 390, 130, 1]], piattaforme: [cartone(24, 330, 120), mensola(170, 220, 120), cartone(316, 330, 120)] },
+    {
+      stanza: 1,
+      gomitoli: [['L', 230, 90, 1, { sx: 'scatola' }], ['M', 70, 130, -1], ['M', 390, 130, 1, 'pancia']],
+      piattaforme: [cartone(24, 330, 120), mensola(170, 220, 120), cartone(316, 330, 120)], nascosti: [[84, 338, 'erba'], [376, 338, 'doppio']],
+    },
     // ---- 5. Solaio
     // Tre scatoloni senza coperchio: si sceglie quale aprire per primo.
     {
       stanza: 2,
-      gomitoli: [['S', 54, 285, 1], ['S', 114, 285, -1], ['M', 230, 125, 1], ['S', 346, 285, 1], ['S', 406, 285, -1]],
+      gomitoli: [['S', 54, 285, 1, 'soffio'], ['S', 114, 285, -1], ['M', 230, 125, 1, { dx: 'artiglio' }], ['S', 346, 285, 1], ['S', 406, 285, -1, 'focus']],
       piattaforme: [...aperto('scatolone', 24, 270, 5, 3), ...aperto('scatolone', 158, 90, 6, 4), ...aperto('scatolone', 316, 270, 5, 3)],
+      nascosti: [[218, 192, 'erba']], tutteRotte: 'vita',
     },
     // ---- 6. Solaio
     // Le XS partono da tre piani diversi della canna fumaria e scendono un piano alla volta. Rompere i mattoni apre scorciatoie.
