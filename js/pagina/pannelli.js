@@ -3,7 +3,7 @@
   'use strict';
   const { CAMPO, LIVELLI, STANZE, OGGETTI, STATISTICHE, GRADO_MAX, VITE_INIZIALI } = L;
   const { $, app, velo, pannello, PUBBLICA, inGioco, comandi, lasciaLeva, misura, schermoPossibile, nomeSchermo, schermoIntero, pulisciEffetti, icona, aggiornaStato,
-    salvaRecord, nuovaSfida, eRecord, cifra, testoRecord } = P;
+    salvaRecord, salvaPartita, nuovaSfida, eRecord, cifra, testoRecord } = P;
 
   let tornaA = 'titolo';       // da dove si sono aperte le impostazioni: titolo o pausa
   let apertoA = 0;             // quando si è aperto il pannello
@@ -55,9 +55,12 @@
   }
   function cadeDaProva(tipo) { P.stato.prova = true; L.lasciaOggetto(P.stato, tipo, P.stato.gatto.x + (aDestra() ? -70 : 70), 30); }
   const aDestra = () => P.stato.gatto.x > CAMPO.w / 2;
-  // Dalla pausa la partita resta lì e si può riprendere; da finita se ne prepara una nuova.
+  // Uscendo dalla pausa il livello ricomincia dall'inizio. Finite le vite si riparte dalla stanza, a gioco finito dal primo livello.
   function alMenu() {
-    if (P.stato.fase === 'finita' || P.stato.fase === 'vittoria') { P.stato = L.nuovaPartita(); pulisciEffetti(); nuovaSfida(); }
+    const { fase, livello, invulnerabile } = P.stato;
+    if (fase === 'finita' || fase === 'vittoria') { P.stato = L.nuovaPartita(fase === 'finita' ? L.inizioStanza(livello) : 0); nuovaSfida(); }
+    else { P.stato = L.riprendi(P.stato.tappa); if (invulnerabile) P.stato.invulnerabile = P.stato.prova = true; }
+    pulisciEffetti(); salvaPartita();
     velo.hidden = true; cambiaVista('titolo'); mostraTitolo(); misura(); aggiornaStato(); $('bGioca').focus({ preventScroll: true });
   }
   const avviata = () => P.stato.livello > 0 || P.stato.tempoTotale > 0 || P.stato.vite !== VITE_INIZIALI || P.stato.fase === 'scelta';

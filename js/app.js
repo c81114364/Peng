@@ -9,8 +9,8 @@
 
   // Dentro la pagina di prova su claude.ai non si può, e non serve.
   if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http') || window.claude) return;
-  // Arrivata una versione nuova si ricarica da solo, ma solo dal menu principale e senza una partita in corso.
+  // Arrivata una versione nuova si ricarica da solo, ma solo dal menu principale: una partita in corso è già salvata.
   const aggiornamento = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (aggiornamento && window.Peng.vista === 'titolo' && !window.Peng.avviata()) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (aggiornamento && window.Peng.vista === 'titolo' && (!window.Peng.avviata() || window.Memoria.leggi('partita'))) location.reload(); });
   navigator.serviceWorker.register('sw.js').catch(() => { /* si gioca lo stesso, solo con la rete */ });
 })();

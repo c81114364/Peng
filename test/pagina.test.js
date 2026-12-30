@@ -226,9 +226,25 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
 
   for (const fase of ['finita', 'vittoria']) test(`partita ${fase}: dal pannello si torna al menu principale con una partita nuova`, () => conPagina({}, async (p) => {
     await inGioco(p); await p.evaluate((f) => { const s = Peng.stato; Logica.caricaLivello(s, 6); s.gradi.gatto = 2; s.vite = 0; s.fase = f; }, fase); await quando(p, (f) => Peng.vista === f, fase);
-    await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.vite, Peng.stato.livello, Peng.stato.gradi.gatto, Peng.avviata(), document.getElementById('bGioca').textContent]), ['titolo', 3, 0, 0, false, 'Gioca']);
+    await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.vite, Peng.stato.livello, Peng.stato.gradi.gatto, Peng.avviata(), document.getElementById('bGioca').textContent]), fase === 'finita' ? ['titolo', 3, 6, 0, true, 'Continua dal livello 7'] : ['titolo', 3, 0, 0, false, 'Gioca']);
     await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco'); await quando(p, () => Peng.stato.fase === 'gioco');
   }));
+
+  test('partita interrotta: dal menu e riaprendo il gioco il livello ricomincia dall’inizio; la pausa invece riprende da dove si era', () => conPagina({}, async (p) => {
+    const ora = () => p.evaluate(() => { const s = Peng.stato; return [s.livello, s.punti, s.vite, s.gradi.gatto, s.piattaforme.length, s.gatto.x]; }), avanti = () => p.evaluate(() => { const s = Peng.stato; s.piattaforme.length = 3; s.gatto.x = 77; Logica.guadagna(s, 500); s.gomitoli.forEach((g) => { g.y = 60; g.vy = 0; }); });
+    await p.click('#bGioca'); await p.evaluate(() => { const s = Peng.stato; s.gradi.gatto = 1; s.punti = 3000; s.gomitoli = []; s.fase = 'gioco'; s.intatto = false; s.tempoLivello = 99; Logica.caricaLivello(s, 5); s.fase = 'gioco'; s.gomitoli = []; });
+    await quando(p, () => Peng.vista === 'scelta'); const punti = await p.evaluate(() => Peng.stato.punti);
+    await p.reload(); assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 7'); assert.equal(await p.isVisible('#bNuova'), true); await p.click('#bGioca'); await quando(p, () => Peng.vista === 'scelta'); await pannelloPronto(p); await p.click('[data-v="gatto"]');
+    const inizio = [6, punti, 3, 2, 30, 230]; assert.deepEqual(await ora(), inizio); await quando(p, () => Peng.stato.fase === 'gioco');
+    await avanti(); await p.keyboard.press('p'); await pannelloPronto(p); await p.click('[data-f="chiudi"]'); assert.deepEqual(await ora(), [6, punti + 500, 3, 2, 3, 77]);
+    await p.keyboard.press('p'); await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 7'); await p.click('#bGioca'); assert.deepEqual(await ora(), inizio); await quando(p, () => Peng.stato.fase === 'gioco');
+    await avanti(); await p.waitForTimeout(60); await p.reload(); assert.deepEqual(await ora(), inizio); assert.equal(await vista(p), 'titolo');
+    await p.click('#bNuova'); await p.waitForTimeout(60); await p.reload(); assert.equal(await p.textContent('#bGioca'), 'Gioca'); assert.equal(await p.isVisible('#bNuova'), false);
+  }));
+
+  test('partita salvata rovinata: si comincia da capo senza errori', async () => {
+    for (const d of ['{rotto', '[]', '{"livello":50,"vite":3}', '{"livello":3,"vite":0}']) await conPagina({ prima: (x) => localStorage.setItem('peng.partita', x), dati: d }, async (p) => { assert.equal(await p.textContent('#bGioca'), 'Gioca'); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco'); });
+  });
 
   // Partita vera, senza invulnerabilità né oggetti a comando: è l'unica che vale per il record.
   const partita = (p, punti, livello, fase) => p.evaluate(([n, l, f]) => { const s = Peng.stato; Logica.caricaLivello(s, l); Logica.guadagna(s, n - s.punti); if (f) { s.vite = 0; s.fase = f; } }, [punti, livello, fase]);
@@ -293,7 +309,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     dati: { livello: 2, vite: 2, gradi: { gatto: 99, graffio: 1 }, caselle: { difesa: 'inesistente', graffio: 'doppio', tempo: 'focus' }, scatola: true },
   }, async (p) => {
     assert.deepEqual(await p.evaluate(() => { const s = Peng.stato; return [s.livello, s.vite, s.gradi, s.caselle, s.scatola]; }),
-      [2, 2, { gatto: 10, graffio: 1, durata: 0 }, { graffio: 'doppio', difesa: null }, true]);
+      [2, 2, { gatto: 10, graffio: 1, durata: 0 }, { graffio: null, difesa: null }, false]);
     assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 3');
   }));
 

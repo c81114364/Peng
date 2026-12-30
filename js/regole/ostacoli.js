@@ -52,9 +52,10 @@
   }
 
   // Le ceste seguono la corda; un artiglio appeso sotto si sposta con loro.
+  const quotaCeste = (st) => Math.sin(st.corda * 2 * Math.PI / CARRUCOLA.periodo); // da -1 a 1
   function muoviCeste(st, dt) {
     st.corda += dt;
-    const giri = 2 * Math.PI / CARRUCOLA.periodo, quota = Math.sin(st.corda * giri), v = Math.cos(st.corda * giri) * giri;
+    const giri = 2 * Math.PI / CARRUCOLA.periodo, quota = quotaCeste(st), v = Math.cos(st.corda * giri) * giri;
     for (const p of st.piattaforme) {
       if (!p.corsa) continue;
       const appesi = st.graffi.filter((a) => a.appeso > 0 && a.y === p.y + p.h && a.x >= p.x && a.x <= p.x + p.w);
@@ -125,5 +126,5 @@
     evento(st, 'mangiato', { x: o.x, oggetto: o.tipo });
   }
 
-  Object.assign(L, { ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, muoviCuscini, aspirato, muoviBucato, muoviRobot });
+  Object.assign(L, { ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, quotaCeste, muoviCuscini, aspirato, muoviBucato, muoviRobot });
 })(globalThis.Logica = globalThis.Logica || {});

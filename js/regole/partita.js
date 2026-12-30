@@ -1,7 +1,7 @@
 /* Peng: lo svolgimento della partita: vite, livelli, che cosa succede a ogni passo. */
 (function (L) {
   'use strict';
-  const { LIVELLI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
+  const { LIVELLI, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
     bonusLivello } = L;
@@ -38,6 +38,8 @@
     st.gomitoli = l.gomitoli.map(([t, x, y, v, dentro]) => Object.assign(gomitolo(t, x, y, v), { dentro: dentro || null }));
     st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
     for (const [x, y, oggetto] of l.nascosti || []) { const q = st.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h); q.nascosto = [...(q.nascosto || []), oggetto]; }
+    // I gruppi di pezzi con un fondale dietro: resta anche dopo che si sono rotti tutti.
+    st.fondi = [...new Set(st.piattaforme.map((p) => p.dentro).filter(Boolean))].map((dentro) => { const { aspetto, corsa } = st.piattaforme.find((p) => p.dentro === dentro); return { dentro, aspetto, corsa: corsa || 0 }; });
     st.oblo = (l.oblo || []).map(([x, y]) => ({ x, y, fermo: 0 }));
     st.pozze = (l.pozze || []).map(([x, w]) => ({ x, w }));
     st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
@@ -56,6 +58,30 @@
     st.attesaSparo = 0;
     st.taglio = null;              // forbici al lavoro: secondi che mancano al prossimo taglio
     fase(st, 'pronti');
+    st.tappa = fotografa(st);
+  }
+
+  // Da dove si riprende una partita interrotta: sempre dall'inizio del livello, con quello che si aveva allora, o dalla scelta del
+  // miglioramento se era finito. Le vite perse nel frattempo restano perse. La pagina salva st.tappa ogni volta che cambia.
+  const CONTI = ['punti', 'viteExtra', 'vitaCaduta', 'intatto', 'prova', 'tempoTotale', 'lanci', 'colpi', 'morti'];
+  function fotografa(st, scelta = false) {
+    return { livello: st.livello, vite: st.vite, gradi: { ...st.gradi }, caselle: { difesa: st.caselle.difesa }, scelta, conti: Object.fromEntries(CONTI.map((k) => [k, st[k]])) };
+  }
+  const finita = (st) => nuovaPartita(inizioStanza(st.livello)).tappa; // perse tutte le vite: dall'inizio della stanza, da zero
+
+  // Restituisce null se i dati non vanno bene. Quello che manca o che in questa versione non esiste più resta come in una partita nuova.
+  function riprendi(tappa) {
+    const { livello, vite, gradi, caselle, scelta, conti } = tappa || {};
+    if (!Number.isInteger(livello) || !LIVELLI[livello] || !Number.isInteger(vite) || vite < 1) return null;
+    const st = nuovaPartita(livello), numero = (n) => Number.isFinite(n) && n >= 0;
+    for (const k in st.gradi) if (gradi && numero(gradi[k])) st.gradi[k] = Math.min(GRADO_MAX, Math.floor(gradi[k]));
+    for (const k of CONTI) if (conti && typeof conti[k] === typeof st[k] && (typeof st[k] === 'boolean' || numero(conti[k]))) st[k] = conti[k];
+    const difesa = caselle && caselle.difesa, finito = !!scelta && livello < LIVELLI.length - 1;
+    if (OGGETTI[difesa] && OGGETTI[difesa].casella === 'difesa') st.caselle.difesa = difesa;
+    st.vite = vite;
+    if (finito) { st.gomitoli = []; st.oggetti = []; fase(st, 'scelta'); }
+    st.tappa = fotografa(st, finito);
+    return st;
   }
 
   function colpisciGatto(st) {
@@ -72,6 +98,7 @@
     posaOggetti(st); st.caselle.difesa = null; // le statistiche restano
     evento(st, 'colpito', { x: k.x });
     fase(st, 'colpito');
+    st.tappa = st.vite > 0 ? fotografa(st) : finita(st);
   }
 
   // Livello finito: gli effetti si spengono e la stanza si ferma. Resta solo la Difesa, da portare al livello dopo.
@@ -84,6 +111,7 @@
     Object.assign(k, { vx: 0, scivola: false, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, riparo: false, pancia: 0, soffio: 0 });
     st.attesaSparo = 0;
     fase(st, 'ripulito');
+    if (st.livello < LIVELLI.length - 1) st.tappa = fotografa(st, true);
   }
 
   // Il gatto festeggia e intanto lo si può muovere, anche per raccogliere quello che è rimasto. Niente graffi né Difesa.
@@ -111,7 +139,10 @@
     }
     if (st.fase === 'ripulito') {
       festeggia(st, comandi, dt);
-      if (st.tFase >= FASI.ripulito) fase(st, st.livello < LIVELLI.length - 1 ? 'scelta' : 'vittoria');
+      if (st.tFase >= FASI.ripulito) {
+        const ultimo = st.livello === LIVELLI.length - 1; fase(st, ultimo ? 'vittoria' : 'scelta');
+        st.tappa = ultimo ? nuovaPartita().tappa : fotografa(st, true); // con quello che si è raccolto festeggiando
+      }
       return;
     }
     if (st.fase !== 'gioco') return;
@@ -185,5 +216,5 @@
     return true;
   }
 
-  Object.assign(L, { VITE_INIZIALI, inizioStanza, nuovaPartita, caricaLivello, passo, scegli });
+  Object.assign(L, { VITE_INIZIALI, inizioStanza, nuovaPartita, riprendi, caricaLivello, passo, scegli });
 })(globalThis.Logica = globalThis.Logica || {});

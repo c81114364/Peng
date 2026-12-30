@@ -4,7 +4,9 @@
    { sx, dx } dice che cosa hanno i due gomitoli in cui si divide, a sinistra e a destra, e così via; { qui } è l'oggetto suo se servono tutti e tre.
    nascosti: [x, y, oggetto] mette un oggetto nella piattaforma che si rompe in quel punto; due volte la stessa, due oggetti.
    sparsi: [x, y, oggetto] è un oggetto già in giro quando il livello comincia; se sta fermo sparisce come gli altri, un topolino chiuso corre finché non esce.
-   tutteRotte: 'vita' è il premio per chi rompe tutte quelle che si possono rompere: cade dall'ultima. piattaforme: si compongono con i pezzi di pezzi.js. Due livelli per stanza. */
+   tutteRotte: 'vita' è il premio per chi rompe tutte quelle che si possono rompere: cade dall'ultima.
+   Più premi: ['topolino', 'topolino']. gruppoRotto: lo stesso, ma per ogni gruppo di pezzi (una cesta, un quadro) rotto per intero.
+   piattaforme: si compongono con i pezzi di pezzi.js. Due livelli per stanza. */
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, staffa, anta, assicella, telo, rotolo,
@@ -56,10 +58,11 @@
       stanza: 2,
       gomitoli: [...conta(16, (i) => ['XS', 126 + i * 208 / 15, 50 + (i % 3) * 132 + (i * 11) % 26, i % 2 ? 1 : -1]), ['M', 60, 70, -1, { sx: 'pancia' }], ['M', 400, 110, 1, { dx: 'erba' }]],
       piattaforme: canna(102, 6), nascosti: [[251, 436, 'doppio'], [133, 370, 'artiglio'], [209, 238, 'scatola']], // piani 1, 2 e 4 dal basso
+      tutteRotte: 'lisca',
       sparsi: [[230, 60, 'topolino']], // scende di corsa un piano dopo l'altro
     },
     // ---- 7. Giardino
-    { stanza: 3, gomitoli: [['XL', 230, 230, 1, { sx: { sx: 'doppio' }, dx: { dx: { sx: 'pancia' } } }]], piattaforme: riquadro('cassa', 134, 150, 8, 7), nascosti: [[218, 339, 'forbici'], [242, 339, 'forbici']] },
+    { stanza: 3, gomitoli: [['XL', 230, 230, 1, { sx: { sx: 'doppio' }, dx: { dx: { sx: 'pancia' } } }]], piattaforme: riquadro('cassa', 134, 150, 8, 7), nascosti: [[218, 339, 'forbici'], [242, 339, 'forbici']], tutteRotte: 'croccantini' },
     // ---- 8. Giardino
     {
       stanza: 3,
@@ -73,14 +76,14 @@
       nascosti: [[205, 231, 'scatto'], [105, 319, 'lisca'], [355, 319, 'lisca'], [155, 231, 'lisca'], [305, 143, 'lisca']], tutteRotte: 'vita',
     },
     // ---- 9. Cortile
-    { stanza: 4, gomitoli: [['M', 92, 190, 1, { sx: 'tiragraffi' }], ['L', 230, 90, 1, { dx: 'erba' }], ['M', 368, 190, -1, { dx: 'soffio' }]], piattaforme: [...cesta(20, 160, 90), fioriera(170, 350), ...cesta(296, 160, -90)], nascosti: [[230, 368, 'lisca'], [230, 368, 'lisca']] },
+    { stanza: 4, gomitoli: [['M', 92, 190, 1, { sx: 'tiragraffi' }], ['L', 230, 90, 1, { dx: 'erba' }], ['M', 368, 190, -1, { dx: 'soffio' }]], piattaforme: [...cesta(20, 160, 90), fioriera(170, 350), ...cesta(296, 160, -90)], nascosti: [[230, 368, 'lisca'], [230, 368, 'lisca']], gruppoRotto: 'topolino' },
     // ---- 10. Cortile
     // Tre file di vasi a zigzag: gli S vanno a destra sulla prima, cadono sulla seconda, tornano indietro, poi la terza e infine a terra.
     {
       stanza: 4,
       gomitoli: [['S', 30, 50, 1], ['S', 110, 70, -1], ['S', 190, 46, 1, 'doppio'], ['S', 270, 74, -1], ['S', 350, 190, 1], ['S', 260, 200, -1, 'focus'], ['S', 180, 330, 1]],
       piattaforme: [...conta(4, (i) => vaso(2 + i * 68, 100 + i * 9)), ...conta(4, (i) => vaso(396 - i * 68, 243 + i * 9)), ...conta(4, (i) => vaso(2 + i * 68, 386 + i * 9))],
-      nascosti: [[33, 405, 'erba'], [169, 137, 'erba'], [427, 262, 'lisca'], [359, 271, 'topolino'], [237, 432, 'pancia']],
+      nascosti: [[33, 405, 'erba'], [169, 137, 'erba'], [427, 262, 'lisca'], [359, 271, 'topolino'], [237, 432, 'pancia']], tutteRotte: ['topolino', 'topolino', 'topolino'],
     },
     // ---- 11. Cucina
     // Tutti sopra i pensili, dove il varco scorre. Sotto due ante si alternano ogni 4,5 secondi, e a destra i piatti: rotti, lasciano un'uscita per sempre.
@@ -153,7 +156,7 @@
         ['XS', 17, 160, 1], ['XS', 29, 120, -1], ['XS', 431, 150, 1], ['XS', 443, 100, -1],
       ],
       piattaforme: [...tenda(46, 58, [13, 13, 12]), ...tenda(286, 58, [12, 13, 13])],
-      nascosti: [[110, 247, 'scatola']],
+      nascosti: [[110, 247, 'scatola'], [52, 399, 'scatto'], [408, 323, 'scatto']], tutteRotte: 'vita',
     },
     // ---- 20. Corridoio
     // Colonne con due XS e colonne con un S: ogni sportellino rotto fa cadere solo quello che c'è lì sopra.

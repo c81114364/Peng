@@ -53,8 +53,9 @@
       if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);
       else {
         st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
-        const premio = !st.piattaforme.some((q) => q.colpi) && LIVELLI[st.livello].tutteRotte;
-        lasciaScelti(st, [...(p.nascosto || []), ...(premio ? [premio] : [])], p.x + p.w / 2, p.y, Math.max(34, p.w / 2)); // se sono due, ben separati
+        const l = LIVELLI[st.livello], intere = st.piattaforme.filter((q) => q.colpi);
+        const premi = [intere.length ? [] : l.tutteRotte, p.dentro && !intere.some((q) => q.dentro === p.dentro) ? l.gruppoRotto : []].flat().filter(Boolean);
+        lasciaScelti(st, [...(p.nascosto || []), ...premi], p.x + p.w / 2, p.y, Math.max(50, p.w / 2)); // se sono più d'uno, ben separati
         if (p.aspetto === 'cuscino') st.cuscini.push({ x: p.x + (p.w - CUSCINO.w) / 2, y: p.y, vy: 0, ...CUSCINO });
       }
       return false;

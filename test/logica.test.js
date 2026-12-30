@@ -920,18 +920,18 @@ function rompono(n) {
 test('oggetti: dove li ha messi chi ha fatto i livelli, nelle piattaforme; quello per averle rotte tutte cade solo dall’ultima', () => {
   assert.deepEqual(rompono(2), [['focus', 284, 0, 340]]); assert.deepEqual(rompono(3), [['erba', 24, 1, 330], ['doppio', 316, 0, 330]]);
   const cinque = rompono(4); assert.deepEqual(cinque.map(([o, , restano]) => [o, restano === 0]), [['erba', false], ['vita', true]]); assert.equal(cinque[0][1], 206);
-  assert.deepEqual(rompono(5).map(([o, x, , y]) => `${o} ${x} ${y}`).sort(), ['artiglio 114 364', 'doppio 232 430', 'scatola 190 232']);
-  assert.deepEqual(rompono(6).map(([o, x, , y]) => `${o} ${x} ${y}`), ['forbici 206 332', 'forbici 230 332']);
   const altri = {
+    6: ['artiglio 114 364', 'doppio 232 430', 'scatola 190 232'], 7: ['forbici 206 332', 'forbici 230 332'],
     8: ['lisca 80 314', 'lisca 130 226', 'scatto 180 226', 'lisca 280 138', 'lisca 330 314'], 9: ['lisca 170 350', 'lisca 170 350'],
     10: ['erba 2 386', 'erba 138 118', 'pancia 206 413', 'topolino 328 252', 'lisca 396 243'], 11: ['soffio 356 375', 'topolino 390 375'], 12: ['focus 337 260'],
     13: ['scatto 135 290', 'forbici 363 290'], 14: ['pancia 5 280', 'lisca 205 280', 'doppio 405 280'], 15: ['topolino 28 330'], 16: ['forbici 315 447'],
-    17: ['croccantini 86 384', 'lisca 350 250'], 18: ['topolino 24 320', 'croccantini 332 320'], 19: ['scatola 104 228'], 20: [],
+    17: ['croccantini 86 384', 'lisca 350 250'], 18: ['topolino 24 320', 'croccantini 332 320'], 19: ['scatto 46 380', 'scatola 104 228', 'scatto 402 304'], 20: [],
     21: ['lisca 67 200', 'topolino 217 295', 'croccantini 367 390'], 22: ['croccantini 120 262', 'lisca 296 262'], 23: ['forbici 83 310', 'croccantini 205 250'], 24: [],
-  }, premi = { 8: 'vita', 12: 'croccantini', 16: 'vita' };
+  }, premi = { 6: ['lisca'], 7: ['croccantini'], 8: ['vita'], 10: ['topolino', 'topolino', 'topolino'], 12: ['croccantini'], 16: ['vita'], 19: ['vita'] };
   for (const [n, dove] of Object.entries(altri)) {
-    const r = rompono(n - 1), ultimo = r.at(-1), resto = premi[n] ? r.slice(0, -1) : r; assert.deepEqual(resto.map(([o, x, , y]) => `${o} ${x} ${y}`).sort(), [...dove].sort(), `livello ${n}`);
-    if (premi[n]) assert.deepEqual([ultimo[0], ultimo[2]], [premi[n], 0], `livello ${n}`);
+    const tutti = rompono(n - 1), p = premi[n] || [], ceste = +n === 9 ? tutti.filter(([o]) => o === 'topolino') : [], r = tutti.filter((q) => !ceste.includes(q)), resto = r.slice(0, r.length - p.length); assert.deepEqual(resto.map(([o, x, , y]) => `${o} ${x} ${y}`).sort(), [...dove].sort(), `livello ${n}`);
+    assert.deepEqual(r.slice(resto.length).map(([o, , restano]) => [o, restano]), p.map((o) => [o, 0]), `livello ${n}`);
+    if (+n === 9) assert.deepEqual(ceste.map(([, x]) => x < C), [true, false], 'un topolino per cesta');
   }
 });
 
@@ -966,7 +966,8 @@ test('oggetti: in ogni livello esistono, stanno in gomitoli che possono averli e
   L.LIVELLI.forEach((l, n) => {
     for (const [t, , , , dentro] of l.gomitoli) if (dentro) guarda(dentro, L.TAGLIE.indexOf(t), `livello ${n + 1}`);
     for (const [, , o] of l.sparsi || []) assert.ok(L.OGGETTI[o]);
-    if (l.tutteRotte) assert.ok(L.OGGETTI[l.tutteRotte] && l.piattaforme.some((p) => p.colpi), `livello ${n + 1}`);
+    for (const o of [l.tutteRotte || []].flat()) assert.ok(L.OGGETTI[o] && l.piattaforme.some((p) => p.colpi), `livello ${n + 1}`);
+    for (const o of [l.gruppoRotto || []].flat()) assert.ok(L.OGGETTI[o] && l.piattaforme.some((p) => p.colpi && p.dentro), `livello ${n + 1}`);
     for (const [x, y, o] of l.nascosti || []) { assert.ok(L.OGGETTI[o]); assert.ok(l.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h).colpi, `livello ${n + 1}: ${x}, ${y}`); }
   });
 });
@@ -1019,6 +1020,20 @@ test('topolini chiusi: sul ripiano di asciugamani del 13, nei cassetti del 20, n
     // un pezzo rotto basta: il topolino non lo salta di corsa
     const o = topi[0], p = st.piattaforme.find((q) => q.colpi && q.y === y + 15 && q.x >= da - 20 && (n === 19 ? o.x > q.x && o.x < q.x + q.w : true)); st.piattaforme = st.piattaforme.filter((q) => q !== p); avanza(st, 4); assert.ok(!o.su && o.y > y + 20, `livello ${n + 1}: cade`);
   }
+});
+
+test('interrotta, la partita riprende dall’inizio del livello con quello che si aveva allora; le vite perse restano perse', () => {
+  const st = inGioco(5); Object.assign(st, { punti: 900, prova: false }); st.gradi.graffio = 2; st.caselle.difesa = 'soffio'; L.caricaLivello(st, 6); avanza(st, 1.2); L.guadagna(st, 500); st.gatto.x = 60; L.raccogli(st, 'scatto'); st.vitaCaduta = true;
+  const di = (s) => [s.livello, s.fase, s.punti, s.vite, s.gradi.graffio, s.caselle.difesa, s.vitaCaduta, s.gatto.x, s.gomitoli.length], torna = (s) => L.riprendi(JSON.parse(JSON.stringify(s.tappa)));
+  assert.deepEqual(di(torna(st)), [6, 'pronti', 900, 3, 2, 'soffio', false, C, 1]);
+  st.gomitoli = [L.gomitolo('S', 60, P - 30, 1)]; L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'colpito'); assert.deepEqual(di(torna(st)), [6, 'pronti', 1400, 2, 2, null, true, C, 1], 'uscire mentre si muore non salva la vita');
+  // livello finito: si riprende dalla scelta, con quello che si è raccolto festeggiando
+  avanza(st, 3); st.gomitoli = []; L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'ripulito'); assert.equal(torna(st).fase, 'scelta'); L.guadagna(st, 250); avanza(st, 2.5); const s = torna(st); assert.deepEqual([s.fase, s.punti], ['scelta', st.punti]); assert.ok(L.scegli(s, 'gatto')); assert.equal(s.livello, 7);
+  // perse tutte le vite: dall'inizio della stanza, da zero; vinto: dal primo livello
+  L.caricaLivello(st, 7); avanza(st, 1.2); st.vite = 1; st.gomitoli = [L.gomitolo('S', st.gatto.x, P - 30, 1)]; L.passo(st, FERMO, L.PASSO); assert.deepEqual(di(torna(st)).slice(0, 6), [6, 'pronti', 0, 3, 0, null]);
+  const ultimo = inGioco(L.LIVELLI.length - 1); ultimo.gomitoli = []; avanza(ultimo, 1); assert.equal(torna(ultimo).fase, 'pronti'); avanza(ultimo, 2); assert.equal(ultimo.fase, 'vittoria'); assert.equal(torna(ultimo).livello, 0);
+  for (const male of [null, undefined, {}, 7, 'x', { livello: 99, vite: 3 }, { livello: 2, vite: 0 }, { livello: 2, vite: 'tre' }, { livello: -1, vite: 3 }, { livello: 'length', vite: 3 }]) assert.equal(L.riprendi(male), null);
+  assert.deepEqual(di(L.riprendi({ livello: 2, vite: 2, gradi: { graffio: 99 }, caselle: { difesa: 'inesistente' }, conti: { punti: 'tanti' } })).slice(0, 6), [2, 'pronti', 0, 2, 10, null]);
 });
 
 test('due oggetti nella stessa piattaforma cadono ben separati', () => {

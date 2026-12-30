@@ -1,4 +1,4 @@
-/* Peng: il record, salvato su questo dispositivo. Le partite aiutate dal menu di prova non contano. */
+/* Peng: il record e la partita in corso, salvati su questo dispositivo. Le partite aiutate dal menu di prova non contano per il record. */
 (function (L, D, S, P) {
   'use strict';
 
@@ -23,5 +23,10 @@
   const cifra = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.'); // 12.450
   const testoRecord = () => { const r = ilRecord(); return r.punti ? `Record ${cifra(r.punti)}, ${r.finito ? 'gioco finito' : 'livello ' + r.livello}` : ''; };
 
-  Object.assign(P, { salvaRecord, nuovaSfida, eRecord, cifra, testoRecord });
+  // La partita si salva quando cambia il punto da cui riprenderla: a ogni livello cominciato o finito e a ogni vita persa.
+  let tappaSalvata = P.stato.tappa; // quella di una pagina appena aperta non è ancora una partita
+  function salvaPartita() { if (P.stato.tappa === tappaSalvata) return; tappaSalvata = P.stato.tappa; Memoria.scrivi('partita', JSON.stringify(tappaSalvata)); }
+  function partitaSalvata() { try { return JSON.parse(Memoria.leggi('partita')); } catch (e) { return null; } }
+
+  Object.assign(P, { salvaPartita, partitaSalvata, salvaRecord, nuovaSfida, eRecord, cifra, testoRecord });
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

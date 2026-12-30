@@ -21,7 +21,7 @@
     c.save(); forma(); c.clip(); for (let x = 12; x < w - 8; x += 14) { const u = (x + 2 - m) / m; poli(c, [[x + u * 3, -8], [x + 4 + u * 3, -8], [x + 4 - u * 2, h + 2], [x - u * 2, h + 2]], '#7fa3bd'); }
     c.fillStyle = 'rgba(40,30,50,.14)'; c.fillRect(0, h - 6, w, 8); c.restore();
   }
-  // Gruppi di pezzi: il fondale va dietro ai gomitoli, i pezzi davanti. Sparisce con l'ultimo pezzo. spinta = spostamento delle ceste.
+  // Gruppi di pezzi: il fondale va dietro ai gomitoli, i pezzi davanti. Resta anche quando i pezzi sono tutti rotti. spinta = spostamento delle ceste.
   function fondale(c, d, aspetto, spinta) {
     if (['graticcio', 'piatto', 'asciugamano'].includes(aspetto)) return; // dietro si vede la stanza
     const { w, h, s } = d; c.save(); c.translate(d.x, d.y + spinta); c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(7, 8, w, h);
@@ -60,7 +60,7 @@
   }
   // Carrucole e corda fra le due ceste in contrappeso, tono su tono con le lenzuola.
   function carrucole(c, st) {
-    const dove = [...new Set(st.piattaforme.filter((p) => p.corsa).map((p) => p.dentro))].map((d) => d.x + d.w / 2);
+    const dove = st.fondi.filter((f) => f.corsa).map(({ dentro: d }) => d.x + d.w / 2);
     if (dove.length > 1) tratto(c, '#4a3444', 2.6, () => { c.moveTo(dove[0], 10); c.lineTo(dove[1], 10); });
     for (const x of dove) { rett(c, x - 3, 0, 6, 16, 2, '#4a3444'); disco(c, x, 18, 10, undefined, '#4a3444'); disco(c, x, 18, 6.5, undefined, '#8a7284'); const a = st.corda * 0.9 * (x < W / 2 ? 1 : -1); tratto(c, '#4a3444', 2, () => { for (const k of [0, Math.PI / 2]) { c.moveTo(x - 6 * Math.cos(a + k), 18 - 6 * Math.sin(a + k)); c.lineTo(x + 6 * Math.cos(a + k), 18 + 6 * Math.sin(a + k)); } }); }
   }

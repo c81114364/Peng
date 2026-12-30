@@ -1,7 +1,7 @@
 /* Peng: mette insieme tutto quello che si vede durante il gioco. */
 (function (L, D) {
   'use strict';
-  const { LIVELLI, STANZE, effetto } = L;
+  const { LIVELLI, STANZE, effetto, quotaCeste } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
     disegnaPozza, increspa, letto, aspirapolvere, vento, proietta, ombra, carrucole, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
     disco, gatto } = D;
@@ -73,7 +73,7 @@
     const ombre = [...st.gomitoli.map((g) => proietta(st, g.x, g.y, g.r)), ...st.cuscini.map((q) => proietta(st, q.x + q.w / 2, q.y + q.h / 2, q.w / 2)), ...inVista.map((o) => proietta(st, o.x, o.y, 15))].flat();
     for (const o of ombre) if (!o.p) ombra(c, o);
     carrucole(c, st);
-    for (const d of new Set(st.piattaforme.map((p) => p.dentro))) if (d) { const p = st.piattaforme.find((q) => q.dentro === d); fondale(c, d, p.aspetto, p.corsa ? p.y - p.base : 0); }
+    for (const { dentro, aspetto, corsa } of st.fondi) fondale(c, dentro, aspetto, corsa && corsa * quotaCeste(st));
     for (const a of st.graffi) graffio(c, a, t, STANZE[n].materiale);
     for (const p of st.piattaforme) if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, fermo, fondo);
     for (const o of ombre) if (o.p) ombra(c, o);
