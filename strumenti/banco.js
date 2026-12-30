@@ -16,14 +16,13 @@ const AIUTO = `Uso: node strumenti/banco.js [opzioni]
   --graffio doppio      parte con doppio, artiglio o tiragraffi
   --scatola             parte con la scatola addosso
   --senza pozze         toglie ante, oblo, pozze, letti, robot o vento (anche più d'una, con la virgola)
-  --cadute              lascia cadere anche gli oggetti a caso (di solito sono spenti)
   --intera gatto,graffio  partite intere, scegliendo quei miglioramenti a rotazione; "nessuno" per non sceglierne
   --da 1000             usa altre partite: serve a ricontrollare un risultato`;
 
 function errore(testo) { console.error(`${testo}\n\n${AIUTO}`); process.exit(1); }
 
 function leggi(argomenti) {
-  const o = {}, interruttori = ['scatola', 'cadute', 'aiuto'], conValore = ['livelli', 'partite', 'giocatore', 'gradi', 'difesa', 'graffio', 'senza', 'intera', 'da'];
+  const o = {}, interruttori = ['scatola', 'aiuto'], conValore = ['livelli', 'partite', 'giocatore', 'gradi', 'difesa', 'graffio', 'senza', 'intera', 'da'];
   for (let i = 0; i < argomenti.length; i++) {
     const nome = argomenti[i].replace(/^--/, '');
     if (interruttori.includes(nome)) o[nome] = true;
@@ -43,7 +42,7 @@ function leggi(argomenti) {
     livelli, partite: intero('partite', o.partite || 40, 1, 100000), da: intero('da', o.da || 0, 0, 1e6),
     gioco: {
       giocatore: fra('giocatore', o.giocatore || 'pronto', Object.keys(G.GIOCATORI)), gradi,
-      difesa: casella('difesa'), graffio: casella('graffio'), scatola: !!o.scatola, cadute: !!o.cadute,
+      difesa: casella('difesa'), graffio: casella('graffio'), scatola: !!o.scatola,
       senza: o.senza ? o.senza.split(',').map((s) => fra('senza', s, ['ante', 'oblo', 'pozze', 'letti', 'robot', 'vento'])) : [],
       crescita: o.intera && (o.intera === 'nessuno' ? [null] : o.intera.split(',').map((k) => fra('intera', k, Object.keys(L.STATISTICHE)))),
     },

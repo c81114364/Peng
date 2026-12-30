@@ -26,10 +26,8 @@ function seme(a) {
   };
 }
 
-const senzaCaso = (st) => { st.caso = () => 0.99; st.vuoti = -Infinity; return st; }; // nessun oggetto cade più a caso
-
 // Copia su cui immaginare il futuro: non sa quali oggetti cadranno.
-const copia = (st) => senzaCaso({
+const copia = (st) => ({
   ...st, eventi: [], segni: [], oggetti: [],
   gatto: { ...st.gatto }, caselle: { ...st.caselle },
   gomitoli: st.gomitoli.map((g) => ({ ...g, dentro: null, sopra: [...g.sopra], sotto: [...g.sotto] })), graffi: st.graffi.map((a) => ({ ...a })),
@@ -125,11 +123,10 @@ function decidi(vista, oggetti, margine) {
 }
 
 // Gioca un livello con una vita sola. Opzioni: livello (da 0), giocatore, gradi, difesa, graffio, scatola,
-// senza (lista fra ante, oblo, pozze, letti, robot, vento), cadute (true = restano gli oggetti a caso).
+// senza (lista fra ante, oblo, pozze, letti, robot, vento).
 function gioca(o, numero) {
   const caso = seme(numero * 7919 + 17), { errore, reazione } = GIOCATORI[o.giocatore || 'pronto'], margine = errore * 1.5;
-  const st = L.nuovaPartita(seme(numero * 104729 + 5)), sbagli = new Map(), senza = o.senza || [];
-  if (!o.cadute) senzaCaso(st);
+  const st = L.nuovaPartita(), sbagli = new Map(), senza = o.senza || [];
   st.vite = 1;
   Object.assign(st.gradi, o.gradi);
   L.caricaLivello(st, o.livello);

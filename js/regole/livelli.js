@@ -27,9 +27,13 @@
     // ---- 1. Soggiorno
     { stanza: 0, gomitoli: [['L', 120, 150, -1, { sx: 'doppio', dx: { sx: 'erba' } }]], piattaforme: [] },
     // ---- 2. Soggiorno
-    { stanza: 0, gomitoli: [['L', 120, 130, -1], ['M', 340, 190, 1]], piattaforme: [] },
+    { stanza: 0, gomitoli: [['L', 120, 130, -1, { sx: { dx: 'doppio' } }], ['M', 340, 190, 1, 'scatto']], piattaforme: [] },
     // ---- 3. Soggiorno con libreria
-    { stanza: 1, gomitoli: [['L', 90, 110, 1], ['L', 370, 110, -1]], piattaforme: [mensola(36, 235, 140), cartone(284, 340, 140)] },
+    {
+      stanza: 1,
+      gomitoli: [['L', 90, 110, 1, { sx: 'artiglio', dx: { dx: 'erba' } }], ['L', 370, 110, -1, { dx: 'scatola' }]],
+      piattaforme: [mensola(36, 235, 140), cartone(284, 340, 140)], nascosti: [[354, 348, 'focus']],
+    },
     // ---- 4. Soggiorno con libreria
     { stanza: 1, gomitoli: [['L', 230, 90, 1], ['M', 70, 130, -1], ['M', 390, 130, 1]], piattaforme: [cartone(24, 330, 120), mensola(170, 220, 120), cartone(316, 330, 120)] },
     // ---- 5. Solaio
@@ -68,7 +72,7 @@
     // Tutti sopra i pensili, dove il varco scorre. Sotto due ante si alternano ogni 4,5 secondi, e a destra i piatti: rotti, lasciano un'uscita per sempre.
     {
       stanza: 5,
-      gomitoli: [['S', 200, 80, 1], ['S', 160, 40, 1], ['S', 300, 100, 1], ['S', 410, 40, -1], ['M', 390, 90, 1]],
+      gomitoli: [['S', 200, 80, 1], ['S', 160, 40, 1], ['S', 300, 100, -1], ['S', 410, 40, -1], ['M', 390, 90, -1]],
       piattaforme: [...ventaglio(2, 180), mensola(318, 180, 140), mensola(2, 375, 140), anta(148, 375, 102, false, 4.5, [4.5, 4.5]), anta(252, 375, 102, true, 4.5, [4.5, 4.5]), ...fila('piatto', 356, 375, 3, 34, 12)],
     },
     // ---- 12. Cucina

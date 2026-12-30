@@ -1,8 +1,8 @@
 /* Peng: i graffi: lancio, salita, che cosa succede quando colpiscono una piattaforma o un gomitolo. */
 (function (L) {
   'use strict';
-  const { STATISTICHE, CAMPO, ZAMPATA, STANZE, LIVELLI, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita, finiti,
-    forseOggetto, lasciaScelti, dividiContenuto, PUNTI, guadagna } = L;
+  const { STATISTICHE, CAMPO, ZAMPATA, STANZE, LIVELLI, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita,
+    lasciaScelti, dividiContenuto, PUNTI, guadagna } = L;
 
   const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato
   const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo);
@@ -76,7 +76,7 @@
     }
     evento(st, 'scoppio', { x: g.x, y: g.y, t: g.t, punti: PUNTI[g.t] });
     guadagna(st, PUNTI[g.t]);
-    if (dentro.qui.length) lasciaScelti(st, dentro.qui, g.x, g.y); else if (!finiti(st)) forseOggetto(st, g.x, g.y);
+    lasciaScelti(st, dentro.qui, g.x, g.y);
   }
 
   Object.assign(L, { GRAFFIO, velocitaGraffio, toccaFilo, spara, accorcia, muoviGraffio, scoppia });

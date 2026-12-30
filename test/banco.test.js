@@ -17,9 +17,8 @@ test('sa giocare: vince quasi sempre il primo livello, e arriva in fondo a una p
   L.LIVELLI.forEach((_, livello) => { const r = gioca({ livello }, 1); assert.ok(r.vinta !== !!r.da && !r.scaduta, `livello ${livello + 1}: ${JSON.stringify(r)}`); });
 });
 
-test('oggetti: spenti di solito, con le cadute li va a prendere', () => {
-  const presi = (cadute) => [1, 2, 3].reduce((s, i) => s + gioca({ livello: 7, cadute }, i).raccolti, 0);
-  assert.equal(presi(false), 0); assert.ok(presi(true) >= 6);
+test('oggetti: nei livelli che ne hanno li va a prendere', () => {
+  assert.ok([1, 2, 3].reduce((s, i) => s + gioca({ livello: 2 }, i).raccolti, 0) >= 3);
 });
 
 test('partita intera: tre vite più quelle date dai punti, si ferma quando finiscono', () => {

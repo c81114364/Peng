@@ -8,15 +8,14 @@
 
   const VITE_INIZIALI = 3;
 
-  function nuovaPartita(caso) {
+  function nuovaPartita() {
     const st = {
-      caso: caso || Math.random,
       livello: 0, vite: VITE_INIZIALI,
       gradi: { gatto: 0, graffio: 0, durata: 0 },
       caselle: { graffio: null, difesa: null },
       tempi: [],                   // focus ed erba attivi, in ordine di raccolta: { tipo, resto, pieno }
       scatola: false,              // addosso o no: si vede dal gatto, non dalle caselle
-      vuoti: 0, vitaCaduta: false, invulnerabile: false,
+      vitaCaduta: false, invulnerabile: false,
       mondo: 0,                    // orologio dei gomitoli e delle stanze: rallenta con l'erba gatta, si ferma con il focus
       tempoTotale: 0, lanci: 0, colpi: 0, morti: 0,
       punti: 0, viteExtra: 0,      // viteExtra = quante ne hanno già date i punti

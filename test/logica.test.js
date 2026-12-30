@@ -6,12 +6,9 @@ const P = L.CAMPO.pavimento, C = L.CAMPO.w / 2; // pavimento, e centro del campo
 
 const FERMO = { dir: 0, fuoco: false, difesa: false };
 const FUOCO = { dir: 0, fuoco: true, difesa: false };
-function seme(a) { // mulberry32
-  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
 function avanza(st, s, c = FERMO) { for (let i = 0; i < s / L.PASSO; i++) L.passo(st, c, L.PASSO); }
-function inGioco(livello = 0, caso = () => 0.99) {
-  const st = L.nuovaPartita(caso);
+function inGioco(livello = 0) {
+  const st = L.nuovaPartita();
   L.caricaLivello(st, livello);
   avanza(st, 1.2);
   assert.equal(st.fase, 'gioco');
@@ -117,13 +114,6 @@ test('il gesto della zampa parte solo quando parte davvero un graffio', () => {
     }
     assert.equal(gesti, st.lanci); assert.ok(st.lanci >= possibili * 2);
   }
-});
-
-test('il tiragraffi cade di rado, la clessidra non esiste più', () => {
-  const caso = seme(3), conta = {}; let tot = 0;
-  for (let i = 0; i < 4000; i++) { const st = inGioco(2, caso); svuota(st); for (const o of st.oggetti) { conta[o.tipo] = (conta[o.tipo] || 0) + 1; tot++; } }
-  console.log('frequenza degli oggetti:', Object.entries(conta).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${(100 * n / tot).toFixed(1)}%`).join(', '));
-  assert.equal(conta.clessidra, undefined); assert.ok(conta.tiragraffi / tot < 0.06); assert.ok(conta.erba / tot > 0.12);
 });
 
 test('piattaforme: la fissa ferma il colpo, la distruttibile si rompe', () => {
@@ -430,12 +420,12 @@ test('aspirapolvere: fermo con il focus, lento con l’erba gatta, spento a live
 test('corridoio: ogni graffio accorcia un filo, ogni sportello libera solo la sua colonna', () => {
   let st = inGioco(18); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; const filo = () => st.piattaforme.filter((p) => p.x === 104).length; st.gatto.x = 110;
   for (const resta of [12, 11]) { L.passo(st, { dir: 0, fuoco: true }, L.PASSO); avanza(st, 0.6); assert.equal(filo(), resta); } assert.equal(st.piattaforme.length, 74);
-  st = inGioco(19); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = st.gomitoli.filter((g) => g.t === 'XS'); st.gatto.x = 180; L.passo(st, { dir: 0, fuoco: true }, L.PASSO); st.graffi[0].x = 180; avanza(st, 0.6); st.gatto.x = 60; avanza(st, 6);
+  st = inGioco(19); st.invulnerabile = true; st.gomitoli = st.gomitoli.filter((g) => g.t === 'XS'); st.gatto.x = 180; L.passo(st, { dir: 0, fuoco: true }, L.PASSO); st.graffi[0].x = 180; avanza(st, 0.6); st.gatto.x = 60; avanza(st, 6);
   assert.equal(st.piattaforme.filter((p) => p.aspetto === 'sportello').length, 6); assert.equal(st.gomitoli.filter((g) => g.y > 325).length, 2); assert.equal(st.gomitoli.filter((g) => g.y < 305).length, 6);
 });
 
 // Vento da solo: un gomitolo in aria, lontano da tutto.
-function colVento(t, x, verso) { const st = inGioco(20); st.invulnerabile = true; st.vuoti = -1e9; st.piattaforme = []; st.gomitoli = [L.gomitolo(t, x, 200, verso)]; st.vento.t = 0; return st; }
+function colVento(t, x, verso) { const st = inGioco(20); st.invulnerabile = true; st.piattaforme = []; st.gomitoli = [L.gomitolo(t, x, 200, verso)]; st.vento.t = 0; return st; }
 const finoA = (st, t) => { while (st.vento.t < t - 1e-9) L.passo(st, FERMO, L.PASSO); };
 
 test('vento: calma, avviso, raffica, e la volta dopo dall’altra parte', () => {
@@ -467,7 +457,7 @@ test('vento: sposta gli oggetti che cadono e, meno, quelli appoggiati; fermi col
 
 test('vento: un oggetto fermo su una scatola che non si rompe viene buttato giù, e a terra dura quanto gli altri', () => {
   for (const n of [20, 21]) for (const p of L.LIVELLI[n].piattaforme.filter((q) => !q.colpi)) {
-    const st = inGioco(n); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = [L.gomitolo('XS', 12, 590, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = p.x > C ? 20 : 440; st.vento.dir = p.x > C ? -1 : 1; finoA(st, L.VENTO.calma + L.VENTO.avviso);
+    const st = inGioco(n); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 12, 590, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = p.x > C ? 20 : 440; st.vento.dir = p.x > C ? -1 : 1; finoA(st, L.VENTO.calma + L.VENTO.avviso);
     L.lasciaOggetto(st, 'scatto', p.x + p.w / 2, p.y - L.OGGETTO.r); const o = st.oggetti[0]; avanza(st, 0.1); assert.ok(o.su && o.perso); st.piattaforme = st.piattaforme.filter((q) => q.x === p.x && q.y === p.y);
     avanza(st, 2.2); assert.ok(!o.su && o.y > p.y, `livello ${n + 1}, scatola a ${p.x},${p.y}`); assert.ok(o.resta > 5.9);
   }
@@ -481,7 +471,7 @@ test('tetto: le casette e le tegole si rompono, le scatole e l’ardesia no', ()
 test('tettoia: durante la raffica i gomitoli scendono il più delle volte dalla parte del vento', () => {
   let con = 0, contro = 0;
   for (const t of ['M', 'S', 'XS']) for (let i = 0; i < 120; i++) {
-    const st = inGioco(21), g = L.gomitolo(t, 100 + (i * 37) % 260, 90 + (i * 13) % 60, i % 2 ? 1 : -1); st.invulnerabile = true; st.vuoti = -1e9; st.gomitoli = [g]; st.vento.t = (i * 0.37) % 7.4; st.vento.dir = i % 4 < 2 ? 1 : -1;
+    const st = inGioco(21), g = L.gomitolo(t, 100 + (i * 37) % 260, 90 + (i * 13) % 60, i % 2 ? 1 : -1); st.invulnerabile = true; st.gomitoli = [g]; st.vento.t = (i * 0.37) % 7.4; st.vento.dir = i % 4 < 2 ? 1 : -1;
     for (let k = 0; k < 20 / L.PASSO; k++) { L.passo(st, FERMO, L.PASSO); if (g.y > 340) { if (st.vento.soffio > 0.5) { if (Math.sign(g.x - C) === st.vento.dir) con++; else contro++; } break; } }
   }
   assert.ok(con > 1.7 * contro && con + contro > 100, `${con} con il vento, ${contro} contro`);
@@ -520,7 +510,7 @@ test('soffitto e pareti: nessun gomitolo esce dal campo, e il soffitto sta appen
   // Nemmeno un XL diviso nel punto più alto del rimbalzo tocca il soffitto, e un gomitolo sul letto si ferma prima.
   const { r, rimbalzo } = L.GOMITOLI.XL, cima = rimbalzo + r + 225 ** 2 / 1040 + L.GOMITOLI.L.r; assert.ok(cima < P - 5 && cima > P - 30, `${cima}`);
   for (let n = 0; n < L.LIVELLI.length; n++) {
-    const st = inGioco(n); st.invulnerabile = true; st.vuoti = -1e9;
+    const st = inGioco(n); st.invulnerabile = true;
     for (const p of st.piattaforme) assert.ok(p.x >= 0 && p.x + p.w <= L.CAMPO.w, `livello ${n + 1}`);
     for (let i = 0; i < 2400; i++) { L.passo(st, i % 90 ? FERMO : FUOCO, L.PASSO); for (const g of st.gomitoli) assert.ok(g.x >= g.r - 1 && g.x <= L.CAMPO.w - g.r + 1 && g.y >= g.r - 1 && g.y <= P, `livello ${n + 1}`); }
   }
@@ -529,7 +519,7 @@ test('soffitto e pareti: nessun gomitolo esce dal campo, e il soffitto sta appen
 });
 
 test('inizio livello: restando fermi passano almeno quattro secondi prima di essere toccati', () => {
-  for (let n = 0; n < L.LIVELLI.length; n++) { const st = inGioco(n); st.vuoti = -1e9; avanza(st, 4); assert.equal(st.fase, 'gioco', `livello ${n + 1}`); }
+  for (let n = 0; n < L.LIVELLI.length; n++) { const st = inGioco(n); avanza(st, 4); assert.equal(st.fase, 'gioco', `livello ${n + 1}`); }
 });
 
 test('passo lento: 40% della corsa, anche in festa; sulle pozze ci arriva scivolando', () => {
@@ -716,11 +706,6 @@ test('scatola e scatto convivono, in qualsiasi ordine; usare lo scatto rompe la 
   }
 });
 
-test('la scatola non cade se la si ha già', () => {
-  const st = inGioco(2, seme(5));
-  for (let i = 0; i < 300; i++) { L.caricaLivello(st, 3); L.raccogli(st, 'scatola'); svuota(st); assert.ok(!st.oggetti.some((o) => o.tipo === 'scatola')); }
-});
-
 test('di livello in livello passa solo la Difesa; i miglioramenti restano', () => {
   for (const difesa of ['scatto', 'pancia', 'soffio']) for (const graffio of ['doppio', 'artiglio', 'tiragraffi']) {
     const st = inGioco(0); st.gradi.graffio = 2;
@@ -882,17 +867,29 @@ test('una scatola che cade durante pancia o soffio aspetta che il gatto si rialz
 });
 
 // Un livello inventato, solo per la prova che lo usa.
-function conLivello(l, prova) { L.LIVELLI.push({ stanza: 0, piattaforme: [], ...l }); try { const st = inGioco(L.LIVELLI.length - 1, () => 0.99); st.vuoti = -1e9; st.invulnerabile = true; prova(st); } finally { L.LIVELLI.pop(); } }
+function conLivello(l, prova) { L.LIVELLI.push({ stanza: 0, piattaforme: [], ...l }); try { const st = inGioco(L.LIVELLI.length - 1); st.invulnerabile = true; prova(st); } finally { L.LIVELLI.pop(); } }
 const presi = (st) => st.oggetti.splice(0).map((o) => o.tipo), scoppiane = (st, t, lato, tira) => { const g = st.gomitoli.filter((q) => q.t === t).sort((a, b) => a.x - b.x); L.scoppia(st, g[lato < 0 ? 0 : g.length - 1], tira); return presi(st); };
 
-test('oggetti fissi, livello 1: doppio graffio dall’M di sinistra, erba gatta da un S di quello di destra', () => {
-  const st = inGioco(0, () => 0.99); st.vuoti = -1e9; const [l] = st.gomitoli; L.scoppia(st, l); assert.deepEqual(presi(st), []);
-  const [sinistra, destra] = st.gomitoli; assert.ok(sinistra.x < destra.x && sinistra.vx < 0 && destra.vx > 0);
-  L.scoppia(st, destra); assert.deepEqual(presi(st), []); const [s1, s2] = st.gomitoli.filter((g) => g.t === 'S'); L.scoppia(st, s1); assert.deepEqual(presi(st), ['erba']); L.scoppia(st, s2); assert.deepEqual(presi(st), []);
-  L.scoppia(st, sinistra); assert.equal(st.oggetti[0].x, sinistra.x); assert.deepEqual(presi(st), ['doppio']); svuota(st); assert.deepEqual(presi(st), []);
+// Che cosa lascia davvero ogni gomitolo, colpendoli tutti: 1 = il primo del livello, sx e dx = i due in cui si divide.
+function cadono(n) {
+  const st = inGioco(n), nome = new Map(st.gomitoli.map((g, i) => [g, String(i + 1)])), r = [];
+  while (st.gomitoli.length) {
+    const g = st.gomitoli[0], prima = new Set(st.gomitoli); L.scoppia(st, g); r.push(...presi(st).map((o) => `${nome.get(g)}: ${o}`));
+    st.gomitoli.filter((q) => !prima.has(q)).forEach((q) => nome.set(q, `${nome.get(g)} ${q.vx < 0 ? 'sx' : 'dx'}`));
+  }
+  return r.sort();
+}
+test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
+  const attesi = {
+    1: ['1 dx sx: erba', '1 sx: doppio'],
+    2: ['1 sx dx: doppio', '2: scatto'],
+    3: ['1 dx dx: erba', '1 sx: artiglio', '2 dx: scatola'],
+  };
+  L.LIVELLI.forEach((_, n) => assert.deepEqual(cadono(n), attesi[n + 1] || [], `livello ${n + 1}`));
+  const st = inGioco(2); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 300; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.8); assert.deepEqual(presi(st), ['focus']);
 });
 
-test('oggetti fissi: con il Tiragraffi, che salta una taglia, non se ne perde nessuno', () => {
+test('oggetti: con il Tiragraffi, che salta una taglia, non se ne perde nessuno', () => {
   conLivello({ gomitoli: [['L', C, 200, 1, { qui: 'scatola', sx: { qui: 'doppio', sx: 'erba', dx: { dx: 'focus' } }, dx: { dx: { sx: 'scatto' } } }]] }, (st) => {
     assert.deepEqual(scoppiane(st, 'L', 0, true), ['scatola', 'doppio']); assert.deepEqual(st.gomitoli.map((g) => g.t), ['S', 'S']);
     assert.deepEqual(scoppiane(st, 'S', -1), ['erba']); assert.deepEqual(scoppiane(st, 'S', 1), []); assert.deepEqual(st.gomitoli.map((g) => g.dentro), [null, 'focus', 'scatto', null]);
@@ -901,21 +898,21 @@ test('oggetti fissi: con il Tiragraffi, che salta una taglia, non se ne perde ne
   conLivello({ gomitoli: [['S', C, 200, 1, { dx: 'scatto' }]] }, (st) => { assert.deepEqual(scoppiane(st, 'S', 0, true), []); assert.deepEqual(scoppiane(st, 'XS', -1), []); assert.deepEqual(scoppiane(st, 'XS', 1), ['scatto']); });
 });
 
-test('oggetti fissi: prendono il posto di quello a caso, e l’ottava vita resta una per livello anche riprovando', () => {
+test('oggetti: l’ottava vita resta una per livello anche riprovando', () => {
   conLivello({ gomitoli: [['M', C, 200, 1, 'vita']] }, (st) => {
-    st.vuoti = 7; assert.deepEqual(scoppiane(st, 'M', 0), ['vita']); assert.equal(st.vuoti, 0);
-    L.caricaLivello(st, st.livello); st.vuoti = -1e9; assert.deepEqual(scoppiane(st, 'M', 0), []);
+    assert.deepEqual(scoppiane(st, 'M', 0), ['vita']);
+    L.caricaLivello(st, st.livello); assert.deepEqual(scoppiane(st, 'M', 0), []);
   });
 });
 
-test('oggetti fissi: quello nascosto in una piattaforma cade quando si rompe, le altre sono vuote', () => {
+test('oggetti: quello nascosto in una piattaforma cade quando si rompe, le altre sono vuote', () => {
   conLivello({ gomitoli: [['XS', 451, 500, 1]], piattaforme: L.fila('piatto', 100, 300, 3, 34, 12), nascosti: [[150, 305, 'scatola']] }, (st) => {
     st.gomitoli[0].vx = 0; const spara = (x) => { st.gatto.x = x; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.8); return st.oggetti.map((o) => o.tipo); };
     assert.deepEqual(spara(117), []); assert.deepEqual(spara(151), ['scatola']); assert.equal(st.piattaforme.length, 1);
   });
 });
 
-test('oggetti fissi: in ogni livello esistono, stanno in gomitoli che possono averli e in piattaforme che si rompono', () => {
+test('oggetti: in ogni livello esistono, stanno in gomitoli che possono averli e in piattaforme che si rompono', () => {
   const guarda = (dentro, i, dove) => {
     if (typeof dentro === 'string') { assert.ok(L.OGGETTI[dentro], `${dove}: ${dentro}`); return; }
     for (const [k, v] of Object.entries(dentro)) { if (k === 'qui') guarda(v, i, dove); else { assert.ok(['sx', 'dx'].includes(k) && i > 0, `${dove}: ${k}`); guarda(v, i - 1, dove); } }
@@ -924,20 +921,6 @@ test('oggetti fissi: in ogni livello esistono, stanno in gomitoli che possono av
     for (const [t, , , , dentro] of l.gomitoli) if (dentro) guarda(dentro, L.TAGLIE.indexOf(t), `livello ${n + 1}`);
     for (const [x, y, o] of l.nascosti || []) { assert.ok(L.OGGETTI[o]); assert.ok(l.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h).colpi, `livello ${n + 1}: ${x}, ${y}`); }
   });
-});
-
-test('caduta: garantito dopo 7 colpi a vuoto, medie vicine a quelle previste', () => {
-  const st = inGioco(2, () => 0.99); let n = 0;
-  while (!st.oggetti.length) { L.scoppia(st, st.gomitoli[0]); n++; }
-  assert.equal(n, 8);
-  const medie = L.LIVELLI.map((_, l) => {
-    const caso = seme(7 + l); let tot = 0, viteMax = 0;
-    for (let i = 0; i < 1500; i++) { const s = inGioco(l, caso); s.vuoti = 0; svuota(s); tot += s.oggetti.length; viteMax = Math.max(viteMax, s.oggetti.filter((o) => o.tipo === 'vita').length); }
-    assert.ok(viteMax <= 1);
-    return tot / 1500;
-  });
-  console.log('oggetti medi per livello:', medie.map((m) => m.toFixed(1)).join(' / '));
-  assert.ok(medie[0] > 3 && medie[0] < 5 && medie[2] > 5 && medie[2] < 7);
 });
 
 test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () => {

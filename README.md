@@ -19,7 +19,7 @@ Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sit
 
 ## Oggetti e miglioramenti
 
-Gli oggetti cadono dai gomitoli colpiti: alcuni li scegliamo noi, livello per livello, gli altri a caso. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella. Prima della scelta il gatto festeggia per due secondi e intanto si può muovere, anche per raccogliere una vita o una Difesa rimaste in giro.
+Gli oggetti escono dai gomitoli colpiti e dalle piattaforme rotte: li scegliamo noi, livello per livello, e non ne cadono a caso. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella. Prima della scelta il gatto festeggia per due secondi e intanto si può muovere, anche per raccogliere una vita o una Difesa rimaste in giro.
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
 I miglioramenti scelti a fine livello restano fino a fine partita.
 
@@ -69,13 +69,13 @@ Nel vicolo i muri scuri hanno fessure. Un gomitolo passa se è più piccolo dell
 Le piattaforme di colore chiaro si possono rompere, quelle scure sono fisse (`PEZZI` e `FISSO`, dentro `js/disegno/piattaforme.js`). Basta un graffio, tranne per fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`) e dopo il primo si vedono rovinati.
 Gli oggetti che cadono si fermano sulle piattaforme. Su quelle che si rompono aspettano finché non cede quello che li regge; su quelle fisse scadono come a terra, e sono persi (`cade`, dentro `js/regole/oggetti.js`).
 
-Gli oggetti scelti da noi si scrivono in `LIVELLI`, accanto al gomitolo che li ha dentro. Nel primo livello, per esempio, l'L si divide in un M di sinistra (`sx`) che lascia un doppio graffio e in uno di destra (`dx`) che ha un S con l'erba gatta:
+Gli oggetti si scrivono in `LIVELLI`, accanto al gomitolo che li ha dentro. Nel primo livello, per esempio, l'L si divide in un M di sinistra (`sx`) che lascia un doppio graffio e in uno di destra (`dx`) che ha un S con l'erba gatta:
 
 ```js
 ['L', 120, 150, -1, { sx: 'doppio', dx: { sx: 'erba' } }]
 ```
 
-Con `qui` un gomitolo lascia un oggetto suo e ne passa altri ai due in cui si divide. `nascosti: [[x, y, 'scatola']]` ne mette uno nella piattaforma che si rompe in quel punto. Un oggetto scelto prende il posto di quello a caso; con il Tiragraffi, che salta una taglia, non se ne perde nessuno.
+Con `qui` un gomitolo lascia un oggetto suo e ne passa altri ai due in cui si divide. `nascosti: [[x, y, 'scatola']]` ne mette uno nella piattaforma che si rompe in quel punto. Con il Tiragraffi, che salta una taglia, non se ne perde nessuno.
 
 Per aggiungere un livello basta una voce in `LIVELLI`, dentro `js/regole/livelli.js`. Per un ambiente nuovo servono anche:
 
@@ -94,7 +94,7 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 |---|---|
 | `livelli.js` | **la disposizione dei livelli** e i nomi delle stanze |
 | `pezzi.js` | i pezzi con cui si compongono le piattaforme: mensole, scatoloni, vasi, tende… |
-| `oggetti.js` | quali oggetti esistono, quanto spesso cadono, dove si fermano, che effetto fanno |
+| `oggetti.js` | quali oggetti esistono, da dove escono, dove si fermano, che effetto fanno |
 | `gatto.js` | velocità, Difesa (scatto, pancia, soffio), scatola addosso |
 | `graffi.js` | lancio e salita dei graffi, che cosa succede quando colpiscono |
 | `gomitoli.js` | taglie, velocità e rimbalzi |
@@ -158,7 +158,7 @@ node strumenti/banco.js --intera gatto,graffio
 
 `--aiuto` elenca tutte le opzioni. Per leggere bene i risultati:
 
-- Gioca con una vita sola. Gli oggetti che cadono a caso sono spenti, salvo con `--cadute`; quelli che trova va a prenderli.
+- Gioca con una vita sola. Gli oggetti del livello va a prenderli.
 - Fra parentesi c'è il margine: se due margini si sovrappongono molto, la differenza può essere un caso. Più partite lo stringono.
 - Serve a confrontare livelli e meccaniche fra loro, non a prevedere come andrà a una persona: stima male le posizioni, ma non si distrae e non si fa sorprendere.
 
