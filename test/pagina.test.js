@@ -16,7 +16,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
   // Apre la pagina, esegue la prova e controlla che non ci siano stati errori.
   // Al primo avvio si aprono le istruzioni: qui, tranne con nuovo, si finge che siano già state lette.
   // Senza scrivere nella memoria: a pagina appena aperta il browser può non avervi ancora messo quello che c'era prima di ricaricare.
-  const LETTE = () => { const vera = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return k === 'peng.istruzioni' ? '1' : vera.call(this, k); }; };
+  const LETTE = () => { const vera = window.Storage.prototype.getItem; window.Storage.prototype.getItem = function (k) { return k === 'peng.istruzioni' ? '1' : vera.call(this, k); }; };
   async function conPagina(opzioni, prova) {
     const { prima, dati, nuovo, ...contesto } = { viewport: { width: 1280, height: 800 }, ...opzioni };
     const ctx = await browser.newContext(contesto), p = await ctx.newPage(), errori = [];
@@ -428,7 +428,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
   }));
 
   test('primo avvio: da tastiera Invio chiude le istruzioni, e tenuto premuto non fa partire il gioco', () => conPagina({ nuovo: true }, async (p) => {
-    assert.equal(await vista(p), 'guida'); await pannelloPronto(p); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await p.waitForTimeout(60); assert.equal(await vista(p), 'titolo'); await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco');
+    const bordo = () => p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle); assert.equal(await vista(p), 'guida'); await pannelloPronto(p); assert.equal(await bordo(), 'none'); await p.keyboard.press('ArrowRight'); assert.equal(await bordo(), 'solid'); await p.keyboard.press('ArrowLeft'); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await p.waitForTimeout(60); assert.equal(await vista(p), 'titolo'); await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco');
   }));
 
   test('menu principale: gioca il computer, in silenzio e senza toccare la partita; con un pannello aperto si ferma', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } }, async (p) => {

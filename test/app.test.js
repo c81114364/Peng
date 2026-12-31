@@ -18,7 +18,7 @@ test('sw.js elenca tutti i file che servono alla pagina', () => {
 
 describe('installata', { skip: chromium ? false : 'Playwright non installato' }, () => {
   const TIPI = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
-  const LETTE = () => { const vera = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return k === 'peng.istruzioni' ? '1' : vera.call(this, k); }; }; // o al primo avvio si aprirebbero le istruzioni
+  const LETTE = () => { const vera = window.Storage.prototype.getItem; window.Storage.prototype.getItem = function (k) { return k === 'peng.istruzioni' ? '1' : vera.call(this, k); }; }; // o al primo avvio si aprirebbero le istruzioni
   // Il sito in una sottocartella, come su GitHub Pages. cambia(nome, testo) finge un aggiornamento.
   async function sito(prova) {
     let nuovi = {}, acceso = true;

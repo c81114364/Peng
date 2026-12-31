@@ -182,6 +182,7 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #pannello button:not(.forte) { background: #ead7b2; color: var(--nero); padding: 8px 14px; }
 #pannello button:not(.forte):hover { background: #e2c994; }
 #pannello button:focus-visible { outline-color: #a3222b; }
+#pannello.primo button:focus-visible { outline: none; }
 #pannello button:disabled { opacity: .5; cursor: default; }
 #pannello .voci { margin-top: 12px; }
 #pannello .voce { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: center; margin: 14px 0 20px; }

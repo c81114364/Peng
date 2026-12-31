@@ -138,7 +138,8 @@
   $('bGuida').onclick = apriGuida;
   // Al primo avvio "Come si gioca" si apre da solo, finché non lo si chiude. Chi ha già giocato non ne ha bisogno.
   const istruzioniLette = () => ['istruzioni', 'partita', 'record', 'recordPanico'].some((k) => Memoria.leggi(k));
-  function primoAvvio() { if (!istruzioniLette()) apriGuida(); }
+  // Il bordo del pulsante scelto serve a chi usa la tastiera: aprendosi da solo, compare dal primo tasto premuto.
+  function primoAvvio() { if (istruzioniLette()) return; apriGuida(); pannello.classList.add('primo'); addEventListener('keydown', () => pannello.classList.remove('primo'), { once: true }); }
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
   $('bNuova').onclick = () => { S.sveglia(); AZIONI.conferma(); };
   $('bPanico').onclick = () => { S.sveglia(); tornaA = 'titolo'; mostra('panico'); };
