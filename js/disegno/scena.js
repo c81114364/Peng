@@ -139,7 +139,7 @@
     }
     if (fx) fx(c);
     if (st.fase === 'pronti') cartello(c, st.tFase < 0.75 ? 'Pronti…' : 'Via!');
-    if (st.fase === 'ripulito') cartello(c, st.panico ? 'Niente panico!' : STANZE[n].finale);
+    if (st.fase === 'ripulito') cartello(c, st.panico ? 'Gattastrofe evitata!' : STANZE[n].finale);
     if (st.panico) barraPanico(c, st.panico.barra / PANICO.scoppi);
     c.restore();
   }
@@ -150,7 +150,9 @@
     const w = (W - 6) * Math.min(1, piena); c.fillStyle = g; c.fillRect(3, 3, w, 9); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(3, 4, w, 2.5);
   }
   function cartello(c, testo) {
-    c.save(); c.font = '46px "Lilita One", "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const carattere = (corpo) => { c.font = `${corpo}px "Lilita One", "Arial Rounded MT Bold", sans-serif`; };
+    c.save(); carattere(46); const largo = c.measureText(testo).width; if (largo > W - 40) carattere(46 * (W - 40) / largo); // i più lunghi si rimpiccioliscono
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     c.lineWidth = 10; c.strokeStyle = NERO; c.strokeText(testo, W / 2, H * 0.582); c.fillStyle = '#fff4dc'; c.fillText(testo, W / 2, H * 0.582); c.restore();
   }
 

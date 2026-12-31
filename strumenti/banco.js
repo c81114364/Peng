@@ -17,7 +17,7 @@ const AIUTO = `Uso: node strumenti/banco.js [opzioni]
   --scatola             parte con la scatola addosso
   --senza pozze         toglie ante, oblo, pozze, letti, robot o vento (anche più d'una, con la virgola)
   --intera gatto,graffio  partite intere, scegliendo quei miglioramenti a rotazione; "nessuno" per non sceglierne
-  --panico              partite di Panico, dal primo livello finché durano le vite
+  --panico              partite di Gattastrofe, dal primo livello finché durano le vite
   --da 1000             usa altre partite: serve a ricontrollare un risultato`;
 
 function errore(testo) { console.error(`${testo}\n\n${AIUTO}`); process.exit(1); }
@@ -74,7 +74,7 @@ function rigaLivello(nome, r) {
 function riassumi(o, risultati) {
   if (o.gioco.panico) {
     const r = risultati.flat(), arrivi = r.map((x) => x.livello).sort((a, b) => a - b), punti = r.map((x) => x.punti).sort((a, b) => a - b), perse = r.flatMap((x) => x.morti);
-    console.log(`Partite di Panico finite: ${quota(r.filter((x) => x.vinta).length, r.length).trim()}`);
+    console.log(`Partite di Gattastrofe finite: ${quota(r.filter((x) => x.vinta).length, r.length).trim()}`);
     console.log(`Livello di arrivo: di solito ${arrivi[arrivi.length >> 1]}, da ${arrivi[0]} a ${arrivi[arrivi.length - 1]}`);
     console.log(`Punti: di solito ${punti[punti.length >> 1]}, da ${punti[0]} a ${punti[punti.length - 1]}; durata media ${(media(r.map((x) => x.durata)) / 60).toFixed(1)} minuti`);
     console.log(`Vite perse ogni dieci livelli: ${conta(perse.sort((a, b) => a - b).map((n) => `${Math.floor((n - 1) / 10) * 10 + 1}-${Math.min(99, Math.floor((n - 1) / 10) * 10 + 10)}:`))}`);

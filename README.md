@@ -39,9 +39,9 @@ La partita si salva sul dispositivo a ogni livello cominciato o finito e a ogni 
 I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 169.000 punti.
 Il record resta sul dispositivo (`js/pagina/record.js`): si aggiorna a ogni pannello, anche in pausa. Le partite in cui si è usato il menu di prova non contano.
 
-## Panico
+## Gattastrofe
 
-Una partita a parte, dal menu principale: campo vuoto, doppio graffio, 3 vite, niente miglioramenti e nessun oggetto tranne quelli dei gomitoli speciali. I gomitoli scendono dal soffitto appesi a un filo e poi si staccano. Le regole stanno in `js/regole/panico.js`.
+Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuoto, doppio graffio, 3 vite, niente miglioramenti e nessun oggetto tranne quelli dei gomitoli speciali. I gomitoli scendono dal soffitto appesi a un filo e poi si staccano. Le regole stanno in `js/regole/panico.js`.
 
 - Ogni scoppio riempie la barra in cima al campo; dopo 12 si sale di livello, fino al 99. Riempita l'ultima barra non arriva più niente e resta da svuotare il campo.
 - Salendo, i gomitoli sono più grandi, più veloci, più numerosi e più fitti (`taglia`, `velocitaPanico`, `limite`, `intervallo`). Chi non colpisce niente per qualche secondo se ne trova di più, e più in fretta (`OZIO`).
@@ -49,7 +49,7 @@ Una partita a parte, dal menu principale: campo vuoto, doppio graffio, 3 vite, n
 - La Difesa resta finché non si perde una vita o se ne prende un'altra. La ricarica del Soffio, che si allunga a ogni uso, torna quella iniziale quando cambia la stanza.
 - Dopo ogni 10 livelli cambia la stanza (`VUOTE`, in fondo a `js/regole/livelli.js`), senza fermare il gioco: quella nuova si disegna un pezzo alla volta durante il livello prima (`preparaDopo`, in `js/disegno/scena.js`) e al cambio l'altra sfuma.
 - Persa una vita il campo si svuota e la barra torna a zero; livello e punti restano. Le vite extra arrivano alle stesse soglie della partita normale.
-- Il record è separato. Una partita di Panico non si riprende: uscendo finisce. Quella normale resta dov'era.
+- Il record è separato. Una partita di Gattastrofe non si riprende: uscendo finisce. Quella normale resta dov'era.
 
 ## Livelli
 
@@ -118,14 +118,14 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `ostacoli.js` | ante, ceste, cuscini che cadono, lavatrici, aspirapolvere |
 | `punti.js` | quanto vale ogni gomitolo, premi di fine livello, soglie delle vite extra |
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
-| `panico.js` | la partita di Panico: arrivi, difficoltà, gomitoli speciali, e il suo nome (`PANICO.nome`) |
+| `panico.js` | Gattastrofe: arrivi, difficoltà, gomitoli speciali, e il suo nome (`PANICO.nome`) |
 | `partita.js` | vite, passaggio da un livello all'altro, ordine delle cose a ogni passo |
 | `lezioni.js` | le scenette di "Come si gioca": testi, gomitoli e copione del gatto |
 | `base.js` | misure del campo, durata delle fasi, attrezzi comuni |
 
 **Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `titolo.js`; un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
 
-**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma).
+**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma), `carico.js` (solo dal menu di prova: aggiunge 25 gomitoli per volta e conta i fotogrammi al secondo, per vedere quanti ne regge un dispositivo).
 
 **Altro**
 

@@ -1,4 +1,4 @@
-/* Peng: Panico, la partita senza piattaforme in cui i gomitoli continuano ad arrivare dal soffitto.
+/* Peng: Gattastrofe, che nel codice si chiama Panico: la partita senza piattaforme in cui i gomitoli continuano ad arrivare dal soffitto.
    Ogni scoppio riempie la barra; piena, si sale di livello, fino al 99. Da lì non arriva più niente: resta da svuotare il campo.
    st.livello conta i livelli da 0, come nella partita normale; st.panico tiene il resto e altrove è null. */
 (function (L) {
@@ -7,7 +7,7 @@
 
   // nome = come si chiama dappertutto, scoppi = quanti ne servono per un livello, stanza = ogni quanti livelli si cambia stanza,
   // premio = punti di un gomitolo speciale
-  const PANICO = { nome: 'Panico', livelli: 99, scoppi: 12, stanza: 10, premio: 1000 };
+  const PANICO = { nome: 'Gattastrofe', livelli: 99, scoppi: 12, stanza: 10, premio: 1000 };
   // I gomitoli speciali: ogni quanti livelli arrivano e che cosa mostrano, a turno, a ogni rimbalzo. Colpiti, danno quello che mostrano.
   const SPECIALI = [{ ogni: 10, giro: ['focus', 'forbici'] }, { ogni: 15, giro: ['scatto', 'pancia', 'soffio'] }];
   // Quanti scoppi restano da fare in un gomitolo, contando quelli in cui si divide.
