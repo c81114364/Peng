@@ -249,17 +249,30 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.tap('#bPanico'); assert.equal(await vista(p), 'panico'); await premi('[data-f="indietro"]'); assert.deepEqual([await vista(p), await partita()], ['titolo', [11, 9000, false]]);
     await p.tap('#bPanico'); await premi('[data-f="iniziaPanico"]'); assert.deepEqual(await partita(), [0, 0, true]); await quando(p, () => document.getElementById('nomeStanza').textContent === 'Panico');
     await p.evaluate(() => { const s = Peng.stato; s.fase = 'gioco'; s.invulnerabile = true; s.punti = 12000; s.livello = 7; }); await p.tap('#bPausa'); assert.match(await p.textContent('#pannello'), /Livello 8, Panico/);
-    await premi('[data-f="conferma"][data-v="menu"]'); assert.match(await p.textContent('#pannello'), /Uscire da Panico\?.*livello 8, 12\.000 punti/); await premi('[data-f="indietro"]'); assert.equal(await vista(p), 'pausa');
+    await premi('[data-f="conferma"][data-v="menu"]'); assert.match(await p.textContent('#pannello'), /Uscire da .+\?.*livello 8, 12\.000 punti/); await premi('[data-f="indietro"]'); assert.equal(await vista(p), 'pausa');
     await p.evaluate(() => { Peng.stato.invulnerabile = false; }); await premi('[data-f="conferma"]:not([data-v])'); await premi('[data-f="nuova"]'); assert.deepEqual(await partita(), [0, 0, true], 'ricominciando si resta in Panico');
     await p.evaluate(() => { const s = Peng.stato; s.punti = 7000; s.vite = 0; s.fase = 'finita'; }); await quando(p, () => Peng.vista === 'finita'); assert.match(await p.textContent('.punteggio'), /7\.000 puntiRecord 12\.000, livello 8/); assert.equal(await p.locator('[data-f="nuova"]').count(), 1);
     await premi('[data-f="menu"]'); assert.deepEqual([await vista(p), await partita(), await p.textContent('#bGioca'), await p.textContent('#record')], ['titolo', [11, 9000, false], 'Continua dal livello 12', 'Record 9.000, livello 12Panico 12.000, livello 8']);
     await p.tap('#bPanico'); await premi('[data-f="iniziaPanico"]'); await p.waitForTimeout(60); await p.reload(); assert.deepEqual([await partita(), await p.textContent('#bGioca')], [[11, 9000, false], 'Continua dal livello 12'], 'chiudendo il gioco la partita normale non si perde');
   }));
 
-  test('panico: si disegna in ogni stanza, con il gomitolo d’oro, la barra e la vittoria', () => conPagina({}, async (p) => {
+  test('panico: si disegna in ogni stanza, con i gomitoli speciali, la barra e la vittoria', () => conPagina({}, async (p) => {
     await p.click('#bPanico'); await pannelloPronto(p); await p.click('[data-f="iniziaPanico"]');
-    for (let n = 9; n < 100; n += 10) { await p.evaluate((l) => { const s = Peng.stato; s.invulnerabile = true; Logica.caricaLivello(s, Math.min(98, l)); s.fase = 'gioco'; s.panico.oro = true; s.panico.barra = 11; s.colpi++; }, n); await p.waitForTimeout(120); await p.keyboard.press('Space'); }
+    for (let n = 9; n < 100; n += 10) { await p.evaluate((l) => { const s = Peng.stato; s.invulnerabile = true; Logica.caricaLivello(s, Math.min(98, l)); s.fase = 'gioco'; s.panico.attesi = [['focus', 'forbici'], ['scatto', 'pancia', 'soffio']]; s.panico.barra = 11; s.colpi++; }, n); await p.waitForTimeout(120); await p.keyboard.press('Space'); }
     assert.equal(await p.evaluate(() => Peng.stato.livello), 98); await p.evaluate(() => { Peng.stato.panico.chiuso = true; Peng.stato.gomitoli = []; }); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('#pannello'), /Niente panico!.*99 livelli su 99/);
+  }));
+
+  test('panico: la stanza dopo, preparata a pezzi, è uguale a quella disegnata in una volta, e la vecchia sfuma', () => conPagina({}, async (p) => {
+    const diversi = await p.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 460; c.height = 638; const k = c.getContext('2d', { willReadFrequently: true });
+      const foto = (st, t) => { Disegno.scena(k, st, 1, t, null, null); return k.getImageData(0, 20, 460, 400).data; }, diversi = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 32) n++; return n; }, r = []; // 32 su 255: lungo le giunture i bordi sfumati cambiano di poco
+      for (let n = 9; n < 98; n += 10) {
+        const st = Logica.nuovoPanico(1), alTermine = Logica.nuovoPanico(1); Logica.caricaLivello(st, n); st.fase = 'gioco'; for (let i = 0; i < 12; i++) foto(st, 1); const vecchia = foto(st, 1);
+        st.livello++; st.segni = []; const subito = foto(st, 1), meta = foto(st, 1.4), dopo = foto(st, 3); Logica.caricaLivello(alTermine, n + 1); alTermine.fase = 'gioco'; r.push([n + 1, diversi(subito, vecchia), diversi(meta, vecchia) > 1000 && diversi(meta, dopo) > 1000, diversi(dopo, foto(alTermine, 3))]);
+      }
+      return r;
+    });
+    for (const [n, subito, meta, dopo] of diversi) assert.deepEqual([subito, meta, dopo], [0, true, 0], `dopo il livello ${n}`);
   }));
 
   test('partita interrotta: dal menu e riaprendo il gioco il livello ricomincia dall’inizio; la pausa invece riprende da dove si era', () => conPagina({}, async (p) => {

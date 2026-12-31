@@ -4,7 +4,7 @@
   const { LIVELLI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
-    bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriOro } = L;
+    bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale } = L;
 
   const VITE_INIZIALI = 3;
 
@@ -153,7 +153,6 @@
       return;
     }
     if (st.fase !== 'gioco') return;
-    if (st.panico && st.panico.sosta > 0) { st.panico.sosta -= dt; return; } // cambia la stanza: si ferma tutto
 
     st.tempoTotale += dt;
     st.tempoLivello += dt;
@@ -188,12 +187,13 @@
     filtraGraffi(st, (a) => {
       const g = st.gomitoli.find((x) => toccaFilo(x, a));
       if (!g) return true;
-      if (g.oro) apriOro(st, g); else scoppia(st, g, a.tipo === 'tiragraffi');
+      if (g.giro) apriSpeciale(st, g); else scoppia(st, g, a.tipo === 'tiragraffi');
       return false;
     });
     if (st.gatto.pancia > 0) for (const g of st.gomitoli.filter((x) => x.scampo <= 0 && toccaZampe(st, x))) {
+      if (!st.gomitoli.includes(g)) continue; // spariti con le forbici di uno speciale colpito prima
       st.lanci++; // così la precisione a fine partita resta onesta
-      scoppia(st, g, false);
+      if (g.giro) apriSpeciale(st, g); else scoppia(st, g, false);
     }
     if (st.taglio !== null && (st.taglio -= dt) <= 0) taglia(st);
     muoviOggetti(st, dt);

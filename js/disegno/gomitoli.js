@@ -1,7 +1,7 @@
 /* Peng: i gomitoli. */
 (function (L, D) {
   'use strict';
-  const { GOMITOLI, TAGLIE } = L;
+  const { GOMITOLI, TAGLIE, OGGETTI } = L;
   const { TAU, NERO, tela, tratto, disco } = D;
 
   // base, ombra, luce
@@ -12,7 +12,10 @@
     S: ['#a3cf4a', '#6f9a2a', '#d3ee97'],
     XS: ['#f28bb1', '#c15680', '#ffc6d9'],
   };
-  const ORO = ['#ffe9a3', '#cf9320', '#fffbe6']; // il gomitolo d'oro di Panico, grande come un M
+  // I gomitoli speciali di Panico, grandi come un M: d'oro quello con occhio e forbici, d'argento quello con la Difesa. raggi e alone sono la luce attorno.
+  const ORO = { lana: ['#ffe9a3', '#cf9320', '#fffbe6'], raggi: 'rgba(255,226,122,.55)', alone: 'rgba(255,240,180,.6)' };
+  const ARGENTO = { lana: ['#dfe9f2', '#7f94aa', '#ffffff'], raggi: 'rgba(196,226,255,.6)', alone: 'rgba(222,240,255,.6)' };
+  const quale = (g) => (OGGETTI[g.giro[0]].casella === 'difesa' ? ARGENTO : ORO);
 
   // La lana gira, luce e ombra restano ferme: due immagini distinte.
   function preparaGomitolo(t, k, lana3 = LANA[t]) {
@@ -53,18 +56,18 @@
     if (k === scalaSprite) return;
     scalaSprite = k; sprite = {};
     for (const t of TAGLIE) sprite[t] = preparaGomitolo(t, k);
-    sprite.oro = preparaGomitolo('M', k, ORO);
+    for (const s of [ORO, ARGENTO]) s.sprite = preparaGomitolo('M', k, s.lana);
   }
 
-  function aureola(c, g, t) {
-    c.save(); c.translate(g.x, g.y); c.rotate(t * 0.7); c.fillStyle = 'rgba(255,226,122,.55)';
+  function aureola(c, g, t, { raggi, alone }) {
+    c.save(); c.translate(g.x, g.y); c.rotate(t * 0.7); c.fillStyle = raggi;
     for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(-6, -g.r); c.lineTo(0, -g.r - 13 - Math.sin(t * 5 + i * 2) * 3); c.lineTo(6, -g.r); c.fill(); }
-    c.restore(); disco(c, g.x, g.y, g.r + 4, g.r + 4, 'rgba(255,240,180,.6)');
+    c.restore(); disco(c, g.x, g.y, g.r + 4, g.r + 4, alone);
   }
   function gomitolo(c, g, t, fermo) {
-    const s = sprite[g.oro ? 'oro' : g.t], q = s.raggio, col = g.oro ? ORO : LANA[g.t];
+    const speciale = g.giro && quale(g), s = speciale ? speciale.sprite : sprite[g.t], q = s.raggio, col = speciale ? speciale.lana : LANA[g.t];
     if (g.arriva) { const filo = () => { c.moveTo(g.x, 0); c.lineTo(g.x, Math.max(0, g.y - g.r)); }; tratto(c, NERO, 4, filo); tratto(c, col[0], 2, filo); } // cala dal soffitto
-    if (g.oro) aureola(c, g, t);
+    if (speciale) aureola(c, g, t, speciale);
     // Il capo sciolto resta indietro rispetto al movimento.
     const d = g.vx > 0 ? -1 : 1, onda = fermo ? 0 : Math.sin(t * 7 + g.id) * g.r * 0.16;
     const coda = () => { c.moveTo(g.x + d * g.r * 0.7, g.y + g.r * 0.55); c.bezierCurveTo(g.x + d * g.r * 1.35, g.y + g.r * 0.95 + onda, g.x + d * g.r * 1.3, g.y + g.r * 0.2 - onda, g.x + d * g.r * 1.85, g.y + g.r * 0.5 + onda); };

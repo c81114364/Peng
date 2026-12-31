@@ -41,12 +41,13 @@ Il record resta sul dispositivo (`js/pagina/record.js`): si aggiorna a ogni pann
 
 ## Panico
 
-Una partita a parte, dal menu principale: campo vuoto, doppio graffio, 3 vite, niente oggetti né miglioramenti. I gomitoli scendono dal soffitto appesi a un filo e poi si staccano. Le regole stanno in `js/regole/panico.js`.
+Una partita a parte, dal menu principale: campo vuoto, doppio graffio, 3 vite, niente miglioramenti e nessun oggetto tranne quelli dei gomitoli speciali. I gomitoli scendono dal soffitto appesi a un filo e poi si staccano. Le regole stanno in `js/regole/panico.js`.
 
 - Ogni scoppio riempie la barra in cima al campo; dopo 12 si sale di livello, fino al 99. Riempita l'ultima barra non arriva più niente e resta da svuotare il campo.
 - Salendo, i gomitoli sono più grandi, più veloci, più numerosi e più fitti (`taglia`, `velocitaPanico`, `limite`, `intervallo`). Chi non colpisce niente per qualche secondo se ne trova di più, e più in fretta (`OZIO`).
-- Ai livelli 10, 20, 30… arriva un gomitolo d'oro, che non si divide e cambia a ogni rimbalzo: colpito quando ha l'occhio ferma tutto come il focus, quando ha le forbici fa sparire tutti i gomitoli. Vale 1.000 punti.
-- Dopo ogni 10 livelli cambia la stanza (`VUOTE`, in fondo a `js/regole/livelli.js`).
+- I gomitoli speciali non si dividono, cambiano a ogni rimbalzo e danno subito quello che mostrano quando li si colpisce (`SPECIALI`). Valgono 1.000 punti. Ogni 10 livelli arriva quello d'oro: l'occhio ferma tutto come il focus, le forbici fanno sparire tutti i gomitoli. Ogni 15 quello d'argento, con una mossa di Difesa: scatto, pancia o soffio.
+- La Difesa resta finché non si perde una vita o se ne prende un'altra. La ricarica del Soffio, che si allunga a ogni uso, torna quella iniziale quando cambia la stanza.
+- Dopo ogni 10 livelli cambia la stanza (`VUOTE`, in fondo a `js/regole/livelli.js`), senza fermare il gioco: quella nuova si disegna un pezzo alla volta durante il livello prima (`preparaDopo`, in `js/disegno/scena.js`) e al cambio l'altra sfuma.
 - Persa una vita il campo si svuota e la barra torna a zero; livello e punti restano. Le vite extra arrivano alle stesse soglie della partita normale.
 - Il record è separato. Una partita di Panico non si riprende: uscendo finisce. Quella normale resta dov'era.
 
@@ -117,7 +118,7 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `ostacoli.js` | ante, ceste, cuscini che cadono, lavatrici, aspirapolvere |
 | `punti.js` | quanto vale ogni gomitolo, premi di fine livello, soglie delle vite extra |
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
-| `panico.js` | la partita di Panico: arrivi, difficoltà, gomitolo d'oro |
+| `panico.js` | la partita di Panico: arrivi, difficoltà, gomitoli speciali, e il suo nome (`PANICO.nome`) |
 | `partita.js` | vite, passaggio da un livello all'altro, ordine delle cose a ogni passo |
 | `lezioni.js` | le scenette di "Come si gioca": testi, gomitoli e copione del gatto |
 | `base.js` | misure del campo, durata delle fasi, attrezzi comuni |

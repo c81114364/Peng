@@ -18,16 +18,39 @@
   let contorno = null, chiaveContorno = '';
   // In Panico la stanza resta la stessa per dieci livelli: a ogni livello i graffi vecchi sbiadiscono, o coprirebbero il muro.
   let pulito = null, sbiaditoA = 0;
-  function incornicia(k, q) {
+  function incornicia(k, q, muro) {
     const t = tela(q.w, q.h), c = t.getContext('2d'), lw = W * k;
-    for (let i = 1; i < 2 + q.x / lw; i++) for (const x of [q.x - i * lw, q.x + i * lw]) { c.save(); c.translate(i % 2 ? x + lw : x, q.y); c.scale(i % 2 ? -1 : 1, 1); c.drawImage(fondo, 0, 0, lw, H * k); c.restore(); } // ai fianchi la stanza continua a specchio
-    c.drawImage(fondo, q.x, q.y, lw, H * k);
+    for (let i = 1; i < 2 + q.x / lw; i++) for (const x of [q.x - i * lw, q.x + i * lw]) { c.save(); c.translate(i % 2 ? x + lw : x, q.y); c.scale(i % 2 ? -1 : 1, 1); c.drawImage(muro, 0, 0, lw, H * k); c.restore(); } // ai fianchi la stanza continua a specchio
+    c.drawImage(muro, q.x, q.y, lw, H * k);
     if (q.y > 0) c.drawImage(t, 0, q.y + 1, q.w, 1, 0, 0, q.w, q.y);
     const giu = q.y + H * k; if (giu < q.h) c.drawImage(t, 0, Math.floor(giu) - 2, q.w, 1, 0, Math.floor(giu) - 1, q.w, q.h - giu + 2);
     c.fillStyle = 'rgba(22,10,22,.62)'; c.fillRect(0, 0, q.w, q.h);
     c.translate(q.x, q.y); c.scale(k, k); c.lineJoin = 'round';
     for (const [col, lw2] of [[NERO, 13], ['#6b3a24', 9], ['#8a5034', 4]]) { c.strokeStyle = col; c.lineWidth = lw2; c.strokeRect(-1, -1, W + 2, H + 2); }
     return t;
+  }
+  // In Panico la stanza cambia mentre si gioca. Quella dopo si prepara durante l'ultimo livello di questa, un pezzo per fotogramma, perché
+  // disegnarla tutta insieme farebbe uno scatto. Al cambio la vecchia (uscente) sfuma nella nuova in SFUMA secondi.
+  const SFUMA = 0.8, FASCE = 4;
+  let pronta = null, uscente = null, ultima = null; // ultima = la partita dell'ultimo fotogramma: fra due partite diverse non si sfuma
+  const chiaveQuadro = (luogo, k, q) => [luogo, k, q.x, q.y, q.w, q.h].join(':');
+  function preparaDopo(st, k, quadro) {
+    if (st.livello % PANICO.stanza !== PANICO.stanza - 1 || st.livello + 1 >= PANICO.livelli) return;
+    const dopo = scenario({ panico: st.panico, livello: st.livello + 1 }), chiave = 'p' + dopo.stanza + ':' + k, chiaveQ = quadro ? chiaveQuadro('p' + dopo.stanza, k, quadro) : '';
+    if (!pronta || pronta.chiave !== chiave || pronta.chiaveQ !== chiaveQ) { pronta = { chiave, chiaveQ, fondo: tela(W * k, H * k), pulito: null, contorno: null, fasce: 0 }; return; }
+    const alto = Math.ceil(pronta.fondo.height / FASCE);
+    if (pronta.fasce < FASCE) { const f = pronta.fondo.getContext('2d'); f.save(); f.beginPath(); f.rect(0, alto * pronta.fasce++, pronta.fondo.width, alto); f.clip(); f.scale(k, k); arreda(f, dopo); f.restore(); }
+    else if (!pronta.pulito) pronta.pulito = copia(pronta.fondo);
+    else if (quadro && !pronta.contorno) pronta.contorno = incornicia(k, quadro, pronta.fondo);
+  }
+  const copia = (da) => { const t = tela(da.width, da.height); t.getContext('2d').drawImage(da, 0, 0); return t; };
+  // La stanza vuota, con quello che sta appeso al muro.
+  function arreda(f, livello, ante = [], lavatrici = []) {
+    const n = livello.stanza, quale = livello.quale ?? 0, ora = AMBIENTI[n].ore[quale];
+    stanza(f, n, quale);
+    for (const p of ante) pensile(f, p, ora);
+    for (let i = 0; i < lavatrici.length; i += 2) lavatrice(f, lavatrici[i], lavatrici[i + 1], ora);
+    if (AMBIENTI[n].attrezzi) AMBIENTI[n].attrezzi(f, livello, ora);
   }
   // quadro: { x, y, w, h } in pixel della tela, cioè dove comincia il campo e quanto è grande la tela. Senza, la tela è il campo.
   function scena(c, st, k, t, fx, quadro) {
@@ -36,18 +59,20 @@
     const luogo = st.panico ? 'p' + n : st.livello, chiave = luogo + ':' + k, ambiente = AMBIENTI[n], ora = ambiente.ore[quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
     // Lo sfondo si disegna una volta sola: poi ci si aggiungono i segni dei graffi, finché non cambia livello o misura.
     if (chiave !== chiaveFondo || segniFatti !== st.segni) {
-      fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k);
-      stanza(f, n, quale);
-      for (const p of ante) pensile(f, p, ora);
-      for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora);
-      if (ambiente.attrezzi) ambiente.attrezzi(f, livello, ora);
+      uscente = st.panico && ultima === st && chiave !== chiaveFondo ? { fondo, contorno, da: t } : null;
+      const fatta = pronta && pronta.chiave === chiave && pronta.fasce === FASCE ? pronta : null; pronta = null;
+      if (fatta) fondo = fatta.fondo; else { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); arreda(f, { ...livello, quale }, ante, st.oblo); }
+      if (fatta && fatta.contorno) { contorno = fatta.contorno; chiaveContorno = fatta.chiaveQ; }
       chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0;
-      pulito = null; if (st.panico) { pulito = tela(W * k, H * k); pulito.getContext('2d').drawImage(fondo, 0, 0); sbiaditoA = st.livello; }
+      pulito = null; if (st.panico) { pulito = (fatta && fatta.pulito) || copia(fondo); sbiaditoA = st.livello; }
     }
+    ultima = st;
+    if (st.panico) preparaDopo(st, k, quadro); else pronta = null;
+    const vecchia = uscente ? 1 - (t - uscente.da) / SFUMA : 0; if (!(vecchia > 0 && vecchia <= 1)) uscente = null;
     if (pulito && sbiaditoA !== st.livello) { const f = fondo.getContext('2d'); f.save(); f.setTransform(1, 0, 0, 1, 0, 0); f.globalAlpha = 0.45; f.drawImage(pulito, 0, 0); f.restore(); sbiaditoA = st.livello; }
     // il contorno si fa dallo sfondo pulito, prima dei segni
-    const chiaveQ = quadro ? [luogo, k, quadro.x, quadro.y, quadro.w, quadro.h].join(':') : '';
-    if (quadro && chiaveQ !== chiaveContorno) { contorno = incornicia(k, quadro); chiaveContorno = chiaveQ; }
+    const chiaveQ = quadro ? chiaveQuadro(luogo, k, quadro) : '';
+    if (quadro && chiaveQ !== chiaveContorno) { contorno = incornicia(k, quadro, fondo); chiaveContorno = chiaveQ; }
     if (quantiSegni < st.segni.length) {
       const f = fondo.getContext('2d'); f.save(); if (ambiente.cielo) { f.beginPath(); f.rect(0, ambiente.cielo, W, H); f.clip(); } // nel cielo non restano segni
       while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++], STANZE[n].materiale);
@@ -56,11 +81,15 @@
     if (quadro) {
       const q = quadro, a = Math.floor(q.x + W * k), giu = Math.floor(q.y + H * k);
       c.setTransform(1, 0, 0, 1, 0, 0);
-      for (const [x, y, w, h] of [[0, 0, q.x, q.h], [a, 0, q.w - a, q.h], [q.x, 0, a - q.x, q.y], [q.x, giu, a - q.x, q.h - giu]]) if (w > 0 && h > 0) c.drawImage(contorno, x, y, w, h, x, y, w, h);
+      for (const [x, y, w, h] of [[0, 0, q.x, q.h], [a, 0, q.w - a, q.h], [q.x, 0, a - q.x, q.y], [q.x, giu, a - q.x, q.h - giu]]) if (w > 0 && h > 0) {
+        c.drawImage(contorno, x, y, w, h, x, y, w, h);
+        if (uscente && uscente.contorno) { c.globalAlpha = vecchia; c.drawImage(uscente.contorno, x, y, w, h, x, y, w, h); c.globalAlpha = 1; }
+      }
     }
     c.save(); c.setTransform(k, 0, 0, k, quadro ? quadro.x : 0, quadro ? quadro.y : 0);
     if (quadro) { c.beginPath(); c.rect(0, 0, W, H); c.clip(); }
     c.drawImage(fondo, 0, 0, W, H);
+    if (uscente) { c.globalAlpha = vecchia; c.drawImage(uscente.fondo, 0, 0, W, H); c.globalAlpha = 1; }
     const gk = st.gatto, focus = effetto(st, 'focus'), erba = !!effetto(st, 'erba'), fermo = !!focus;
     // A livello finito la stanza si spegne: pozze asciutte e lavatrici ferme.
     const finito = ['ripulito', 'scelta', 'vittoria'].includes(st.fase), resta = !finito ? 1 : st.fase === 'ripulito' ? Math.max(0, 1 - st.tFase / 0.6) : 0;
@@ -84,7 +113,7 @@
     // Fermi e innocui: semitrasparenti, e lampeggiano quando il tempo sta per ripartire.
     const innocui = fermo && !(focus.resto < 1.2 && Math.sin(t * 22) > 0);
     if (innocui) c.globalAlpha = 0.55;
-    for (const g of st.gomitoli) { gomitolo(c, g, t, fermo); if (g.oro) { c.save(); c.translate(g.x, g.y); gettone(c, g.oro, 36); c.restore(); } }
+    for (const g of st.gomitoli) { gomitolo(c, g, t, fermo); if (g.giro) { c.save(); c.translate(g.x, g.y); gettone(c, g.giro[0], 36); c.restore(); } }
     inViaggio(c, st, t, false);
     c.globalAlpha = 1;
     for (const q of st.cuscini) { c.save(); c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(Math.sin(q.vy * 0.016) * 0.13); c.translate(-q.w / 2, -q.h / 2); cuscino(c, q.w, q.h); c.restore(); }
@@ -111,7 +140,7 @@
     if (fx) fx(c);
     if (st.fase === 'pronti') cartello(c, st.tFase < 0.75 ? 'Pronti…' : 'Via!');
     if (st.fase === 'ripulito') cartello(c, st.panico ? 'Niente panico!' : STANZE[n].finale);
-    if (st.panico) { if (st.panico.sosta > 0) cartello(c, STANZE[n].nome); barraPanico(c, st.panico.barra / PANICO.scoppi); }
+    if (st.panico) barraPanico(c, st.panico.barra / PANICO.scoppi);
     c.restore();
   }
   // La barra di Panico, in cima al campo: un colore per taglia, piena si sale di livello.

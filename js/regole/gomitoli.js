@@ -18,7 +18,7 @@
   const CALATA = 80;       // in Panico, velocità con cui un gomitolo scende dal soffitto appeso al filo
   const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
   function gomitolo(t, x, y, verso, vy) {
-    return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, dentro: null, arriva: false, oro: null, sopra: [-1, -1], sotto: [-1, -1], fessura: {} };
+    return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, dentro: null, arriva: false, giro: null, sopra: [-1, -1], sotto: [-1, -1], fessura: {} };
   }
 
   // Un cuscino in caduta conta: ha dentro due gomitoli.
@@ -74,7 +74,7 @@
     // Sul pavimento l'altezza del rimbalzo dipende solo dalla taglia, e dal letto se c'è.
     if (g.y > CAMPO.pavimento - r) {
       g.y = CAMPO.pavimento - r; g.vy = -vr;
-      if (g.oro) g.oro = g.oro === 'focus' ? 'forbici' : 'focus';
+      if (g.giro) g.giro = [...g.giro.slice(1), g.giro[0]]; // uno speciale di Panico: a ogni rimbalzo mostra un'altra cosa
       if (pozza(st, g.x)) evento(st, 'schizzo', { x: g.x, r });
       const l = qui(st.letti, g.x);
       if (l) {

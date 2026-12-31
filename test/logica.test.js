@@ -1108,7 +1108,7 @@ test('punti: a fine livello premia la velocità e chi non è mai stato toccato',
 // Panico. sale = porta la barra a un passo dalla fine e la chiude con uno scoppio.
 function inPanico(seme = 5, livello = 0) { const st = L.nuovoPanico(seme); if (livello) L.caricaLivello(st, livello); st.invulnerabile = true; avanza(st, 1.2); assert.equal(st.fase, 'gioco'); return st; }
 const passa = (st) => L.passo(st, FERMO, L.PASSO), sale = (st) => { st.colpi += L.PANICO.scoppi; passa(st); };
-const pesoDi = (st) => st.gomitoli.reduce((s, g) => s + (g.oro ? 0 : L.PESO[g.t]), 0);
+const pesoDi = (st) => st.gomitoli.reduce((s, g) => s + (g.giro ? 0 : L.PESO[g.t]), 0);
 
 test('panico: campo vuoto e doppio graffio; i gomitoli calano dal soffitto, e con lo stesso seme sono gli stessi', () => {
   const corsa = (seme) => { const st = inPanico(seme), visti = []; for (let i = 0; i < 20 / L.PASSO; i++) { passa(st); for (const g of st.gomitoli) if (!visti.some((v) => v.g === g)) { visti.push({ g, da: [g.t, Math.round(g.x), g.vx, i] }); assert.ok(g.arriva && g.y < 0, 'nasce sopra il soffitto'); } } return visti.map((v) => v.da); };
@@ -1123,30 +1123,43 @@ test('panico: ogni livello chiede gli stessi scoppi, e quelli in più valgono pe
 });
 
 test('panico: salendo i gomitoli sono più grandi e veloci, e in campo non ce ne stanno mai troppi', () => {
-  const misura = (livello) => { const st = inPanico(3, livello), taglie = []; let max = 0; st.panico.oro = false; for (let i = 0; i < 40 / L.PASSO; i++) { passa(st); st.panico.ozio = 0; max = Math.max(max, pesoDi(st)); if (i % 240 === 0 && st.gomitoli.length) { taglie.push(L.PESO[st.gomitoli[0].t]); st.gomitoli.shift(); } } return { max, media: taglie.reduce((a, b) => a + b, 0) / taglie.length, v: L.velocitaPanico(st) }; };
+  const misura = (livello) => { const st = inPanico(3, livello), taglie = []; let max = 0; st.panico.attesi = []; for (let i = 0; i < 40 / L.PASSO; i++) { passa(st); st.panico.ozio = 0; max = Math.max(max, pesoDi(st)); if (i % 240 === 0 && st.gomitoli.length) { taglie.push(L.PESO[st.gomitoli[0].t]); st.gomitoli.shift(); } } return { max, media: taglie.reduce((a, b) => a + b, 0) / taglie.length, v: L.velocitaPanico(st) }; };
   const a = misura(0), b = misura(45), c = misura(98); assert.ok(a.media < b.media && b.media < c.media, JSON.stringify([a, b, c])); assert.ok(a.max <= 12 && b.max <= 45 && c.max <= 56, JSON.stringify([a, b, c])); assert.ok(a.v < b.v && b.v < c.v);
 });
 
 test('panico: chi non colpisce niente si trova più gomitoli addosso', () => {
-  const quanti = (pigro) => { const st = inPanico(9, 30); st.panico.oro = false; for (let i = 0; i < 40 / L.PASSO; i++) { if (!pigro) st.panico.ozio = 0; passa(st); } return pesoDi(st); };
+  const quanti = (pigro) => { const st = inPanico(9, 30); st.panico.attesi = []; for (let i = 0; i < 40 / L.PASSO; i++) { if (!pigro) st.panico.ozio = 0; passa(st); } return pesoDi(st); };
   assert.ok(quanti(true) > quanti(false));
 });
 
-test('panico: il gomitolo d’oro arriva ogni dieci livelli, cambia a ogni rimbalzo e non si divide', () => {
-  const st = inPanico(4, 8); assert.equal(st.gomitoli.some((g) => g.oro), false); sale(st); assert.equal(st.livello, 9); const g = st.gomitoli.find((x) => x.oro); assert.equal(g.oro, 'focus');
-  st.gomitoli = [g]; const visti = [g.oro]; for (let i = 0; i < 9 / L.PASSO; i++) { passa(st); if (g.oro !== visti.at(-1)) visti.push(g.oro); } assert.deepEqual(visti.slice(0, 4), ['focus', 'forbici', 'focus', 'forbici']);
-  assert.equal(st.gomitoli.filter((x) => x.oro).length, 1, 'uno alla volta');
-  g.oro = 'focus'; st.gomitoli = [g, L.gomitolo('XL', 200, 200, 1)]; let punti = st.punti; L.apriOro(st, g); assert.deepEqual([st.gomitoli.map((x) => x.t), !!L.effetto(st, 'focus'), st.punti - punti], [['XL'], true, L.PANICO.oro]);
-  const fermo = { ...st.gomitoli[0] }, n = st.gomitoli.length; avanza(st, 2); assert.deepEqual([st.gomitoli[0].x, st.gomitoli[0].y, st.gomitoli.length], [fermo.x, fermo.y, n], 'col focus non arriva nessuno');
-  const o = Object.assign(L.gomitolo('M', 100, 200, 1), { oro: 'forbici' }); st.gomitoli.push(o, L.gomitolo('S', 50, 300, 1)); punti = st.punti; const colpi = st.colpi; L.apriOro(st, o); assert.deepEqual([st.gomitoli.length, st.punti - punti, st.colpi - colpi], [0, L.PANICO.oro + L.PUNTI.XL + L.PUNTI.S, 3]);
+const ORO = ['focus', 'forbici'], ARGENTO = ['scatto', 'pancia', 'soffio'], conGiro = (x, y, giro) => Object.assign(L.gomitolo('M', x, y, 1), { giro });
+test('panico: i gomitoli speciali arrivano ai livelli giusti, uno per volta, e a ogni rimbalzo mostrano la cosa dopo', () => {
+  const quali = (livello) => { const st = inPanico(4, livello), visti = []; for (let i = 0; i < 6 / L.PASSO; i++) { passa(st); st.panico.ozio = 0; assert.ok(st.gomitoli.filter((g) => g.giro && g.arriva).length <= 1); for (const g of st.gomitoli) if (g.giro && !visti.includes(g)) visti.push(g); } return visti.map((g) => [...g.giro].sort().join()); };
+  const oro = [...ORO].sort().join(), argento = [...ARGENTO].sort().join(); for (const [n, attesi] of [[9, []], [10, [oro]], [15, [argento]], [20, [oro]], [30, [oro, argento]], [45, [argento]], [99, []]]) assert.deepEqual(quali(n - 1), attesi, `livello ${n}`);
+  for (const giro of [ORO, ARGENTO]) { const st = inPanico(); st.panico.attesa = 1e9; const g = conGiro(200, 200, giro), visti = [giro[0]]; st.gomitoli = [g]; for (let i = 0; i < 12 / L.PASSO; i++) { st.panico.attesa = 1e9; passa(st); if (g.giro[0] !== visti.at(-1)) visti.push(g.giro[0]); } assert.deepEqual(visti.slice(0, 4), [0, 1, 2, 3].map((i) => giro[i % giro.length])); }
+  const st = inPanico(4, 9); avanza(st, 2); st.panico.attesi = [ORO]; avanza(st, 2); assert.equal(st.gomitoli.filter((g) => g.giro).length, 1, 'uno uguale aspetta che il primo sia colpito');
 });
 
-test('panico: il graffio colpisce il gomitolo d’oro come gli altri', () => {
-  const st = inPanico(); st.gomitoli = [Object.assign(L.gomitolo('M', C, 200, 1), { oro: 'forbici', vx: 0 }), L.gomitolo('L', 40, 100, 1)]; st.panico.attesa = 99; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.8); assert.ok(!st.gomitoli.some((g) => g.oro || g.t === 'L'));
+test('panico: colpiti, danno subito quello che mostrano e non si dividono', () => {
+  const st = inPanico(); st.panico.attesa = 1e9; const apri = (giro, altri = []) => { const g = conGiro(100, 200, giro), punti = st.punti, colpi = st.colpi; st.gomitoli = [g, ...altri]; L.apriSpeciale(st, g); return [st.gomitoli.map((x) => x.t).join(), st.punti - punti, st.colpi - colpi]; };
+  const P1 = L.PANICO.premio; for (const d of ARGENTO) { assert.deepEqual(apri([d, 'x'], [L.gomitolo('L', 50, 100, 1)]), ['L', P1, 1]); assert.equal(st.caselle.difesa, d); }
+  assert.deepEqual(apri(['forbici'], [L.gomitolo('XL', 200, 200, 1), L.gomitolo('S', 50, 300, 1)]), ['', P1 + L.PUNTI.XL + L.PUNTI.S, 3]);
+  assert.deepEqual(apri(['focus'], [L.gomitolo('XL', 200, 200, 1)]), ['XL', P1, 1]); assert.ok(L.effetto(st, 'focus')); const { x, y } = st.gomitoli[0]; avanza(st, 2); assert.deepEqual([st.gomitoli.length, st.gomitoli[0].x, st.gomitoli[0].y], [1, x, y], 'col focus non arriva nessuno');
 });
 
-test('panico: ogni dieci livelli cambia la stanza e per un attimo si ferma tutto', () => {
-  const st = inPanico(4, 9), prima = L.scenario(st).stanza; avanza(st, 2); st.graffi = []; sale(st); assert.notEqual(L.scenario(st).stanza, prima); const g = st.gomitoli[0], y = g.y; avanza(st, 0.5); assert.equal(g.y, y); avanza(st, 1); assert.notEqual(g.y, y);
+test('panico: gli speciali si colpiscono col graffio e con la pancia all’aria', () => {
+  const st = inPanico(); st.gomitoli = [Object.assign(conGiro(C, 200, ['forbici']), { vx: 0 }), L.gomitolo('L', 40, 100, 1)]; st.panico.attesa = 99; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.8); assert.ok(!st.gomitoli.some((g) => g.giro || g.t === 'L'));
+  const due = inPanico(); due.panico.attesa = 99; due.caselle.difesa = 'pancia'; const vicino = (g) => Object.assign(g, { vx: 0, vy: 0 }); due.gomitoli = [vicino(conGiro(C, P - 60, ['forbici'])), vicino(L.gomitolo('S', C + 5, P - 50, 1)), vicino(L.gomitolo('XL', 60, 120, 1))]; L.passo(due, { ...FERMO, difesa: true }, L.PASSO); avanza(due, 0.2); assert.equal(due.gomitoli.length, 0, 'le forbici li tolgono tutti, senza inciampare in quelli già spariti');
+});
+
+test('panico: la Difesa resta salendo di livello e si perde con la vita; il Soffio torna veloce a ogni stanza', () => {
+  const st = inPanico(3, 8); st.caselle.difesa = 'soffio'; st.gatto.soffi = 3; sale(st); assert.deepEqual([st.livello, st.caselle.difesa, st.gatto.soffi], [9, 'soffio', 3]); sale(st); assert.deepEqual([st.livello, st.caselle.difesa, st.gatto.soffi], [10, 'soffio', 0]);
+  avanza(st, 1); st.invulnerabile = false; st.gomitoli = [L.gomitolo('L', st.gatto.x, P - 40, 1)]; passa(st); assert.deepEqual([st.fase, st.caselle.difesa], ['colpito', null]);
+});
+
+test('panico: ogni dieci livelli cambia la stanza, e intanto si continua a giocare', () => {
+  const st = inPanico(4, 9), prima = L.scenario(st).stanza; avanza(st, 2); st.graffi = []; const g = st.gomitoli.find((x) => !x.arriva), y = g.y; L.passo(st, FUOCO, L.PASSO); const lanciati = st.graffi.length; assert.ok(lanciati); st.eventi.length = 0;
+  sale(st); assert.notEqual(L.scenario(st).stanza, prima); assert.equal(st.eventi.find((e) => e.tipo === 'stanza').stanza, L.scenario(st).stanza); assert.equal(st.graffi.length, lanciati, 'i graffi in volo restano'); passa(st); assert.notEqual(g.y, y, 'nessuna sosta');
   const stanze = new Set(); for (let n = 0; n < L.PANICO.livelli; n++) stanze.add(L.scenario({ panico: {}, livello: n }).stanza); assert.equal(stanze.size, 10);
 });
 

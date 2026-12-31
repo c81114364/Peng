@@ -3,11 +3,13 @@
    st.livello conta i livelli da 0, come nella partita normale; st.panico tiene il resto e altrove è null. */
 (function (L) {
   'use strict';
-  const { CAMPO, TAGLIE, GOMITOLI, PUNTI, gomitolo, limita, evento, guadagna, raccogli, effetto } = L;
+  const { CAMPO, TAGLIE, GOMITOLI, PUNTI, gomitolo, limita, evento, guadagna, raccogli, effetto, scenario } = L;
 
-  // scoppi = quanti ne servono per un livello, stanza = ogni quanti livelli si cambia stanza e arriva il gomitolo d'oro,
-  // sosta = secondi in cui tutto si ferma quando la stanza cambia, oro = punti del gomitolo d'oro
-  const PANICO = { livelli: 99, scoppi: 12, stanza: 10, sosta: 0.9, oro: 1000 };
+  // nome = come si chiama dappertutto, scoppi = quanti ne servono per un livello, stanza = ogni quanti livelli si cambia stanza,
+  // premio = punti di un gomitolo speciale
+  const PANICO = { nome: 'Panico', livelli: 99, scoppi: 12, stanza: 10, premio: 1000 };
+  // I gomitoli speciali: ogni quanti livelli arrivano e che cosa mostrano, a turno, a ogni rimbalzo. Colpiti, danno quello che mostrano.
+  const SPECIALI = [{ ogni: 10, giro: ['focus', 'forbici'] }, { ogni: 15, giro: ['scatto', 'pancia', 'soffio'] }];
   // Quanti scoppi restano da fare in un gomitolo, contando quelli in cui si divide.
   const PESO = { XS: 1, S: 3, M: 7, L: 15, XL: 31 };
 
@@ -31,43 +33,45 @@
 
   // All'inizio e dopo ogni vita persa: campo vuoto, barra a zero, doppio graffio.
   function preparaPanico(st) {
-    Object.assign(st.panico, { barra: 0, visti: st.colpi, attesa: 0, ozio: 0, sosta: 0, chiuso: false, oro: tocca(st) });
+    Object.assign(st.panico, { barra: 0, visti: st.colpi, attesa: 0, ozio: 0, chiuso: false, attesi: speciali(st) });
     st.panico.prossimo = taglia(st, caso(st.panico)); st.caselle.graffio = 'doppio';
   }
-  const tocca = (st) => (st.livello + 1) % PANICO.stanza === 0; // ai livelli 10, 20, 30…
-  const peso = (st) => st.gomitoli.reduce((s, g) => s + (g.oro ? 0 : PESO[g.t]), 0);
+  const speciali = (st) => SPECIALI.filter((s) => (st.livello + 1) % s.ogni === 0).map((s) => s.giro); // ai livelli 10, 20, 30… e 15, 30, 45…
+  const peso = (st) => st.gomitoli.reduce((s, g) => s + (g.giro ? 0 : PESO[g.t]), 0);
 
   // Il gomitolo scende dal soffitto appeso a un filo, poi si stacca (arriva, in gomitoli.js).
-  function cala(st, t, oro) {
+  function cala(st, t, giro = null) {
     const p = st.panico, r = GOMITOLI[t].r, g = gomitolo(t, r + 8 + caso(p) * (CAMPO.w - 2 * r - 16), -r, caso(p) < 0.5 ? -1 : 1);
-    g.arriva = true; g.oro = oro || null; st.gomitoli.push(g);
+    g.arriva = true; g.giro = giro; st.gomitoli.push(g);
   }
 
   function sali(st) {
     st.livello++; evento(st, 'livelloSu', { livello: st.livello });
-    if (tocca(st)) st.panico.oro = true;
-    if (st.livello % PANICO.stanza === 0) { st.panico.sosta = PANICO.sosta; st.graffi = []; st.segni = []; evento(st, 'stanza'); }
+    st.panico.attesi = [...st.panico.attesi, ...speciali(st)];
+    if (st.livello % PANICO.stanza === 0) { st.segni = []; st.gatto.soffi = 0; evento(st, 'stanza', { stanza: scenario(st).stanza }); } // si continua a giocare: la stanza sfuma nell'altra
   }
 
   function muoviPanico(st, dt) {
     const p = st.panico, nuovi = st.colpi - p.visti, fermo = effetto(st, 'focus');
     p.visti = st.colpi; if (!p.chiuso) p.barra += nuovi; p.ozio = nuovi ? 0 : fermo ? p.ozio : p.ozio + dt;
     while (!p.chiuso && p.barra >= PANICO.scoppi) if (st.livello < PANICO.livelli - 1) { p.barra -= PANICO.scoppi; sali(st); } else { p.barra = PANICO.scoppi; p.chiuso = true; }
-    if (p.chiuso || fermo || p.sosta > 0) return;
-    if (p.oro && !st.gomitoli.some((g) => g.oro)) { p.oro = false; cala(st, 'M', 'focus'); }
+    if (p.chiuso || fermo) return;
+    // Gli speciali calano uno per volta, e dello stesso tipo ce n'è al massimo uno in campo.
+    const pronto = p.attesi.findIndex((giro) => !st.gomitoli.some((g) => g.giro && (g.arriva || giro.includes(g.giro[0]))));
+    if (pronto >= 0) { cala(st, 'M', p.attesi[pronto]); p.attesi = p.attesi.filter((_, i) => i !== pronto); }
     p.attesa -= dt; if (!st.gomitoli.length) p.attesa = Math.min(p.attesa, 0.25);
     if (p.attesa > 0 || peso(st) + PESO[p.prossimo] > Math.max(PESO[p.prossimo], limite(st) * (1 + OZIO.limite * ozio(st)))) return;
     cala(st, p.prossimo); p.prossimo = taglia(st, caso(p)); p.attesa = intervallo(st) * (1 - OZIO.fretta * ozio(st));
   }
 
-  // Il gomitolo d'oro non si divide. A ogni rimbalzo cambia: con l'occhio ferma tutto, con le forbici fa sparire tutti i gomitoli.
-  function apriOro(st, g) {
+  // Uno speciale non si divide: dà subito quello che mostra. Qui le forbici non riducono i gomitoli a XS, li fanno sparire tutti.
+  function apriSpeciale(st, g) {
     const via = (x, punti) => { st.colpi++; evento(st, 'scoppio', { x: x.x, y: x.y, t: x.t, punti }); guadagna(st, punti); };
-    st.gomitoli.splice(st.gomitoli.indexOf(g), 1); via(g, PANICO.oro);
-    if (g.oro === 'focus') { raccogli(st, 'focus'); return; }
+    st.gomitoli.splice(st.gomitoli.indexOf(g), 1); via(g, PANICO.premio);
+    if (g.giro[0] !== 'forbici') { raccogli(st, g.giro[0]); return; }
     for (const x of st.gomitoli.splice(0)) { st.lanci++; via(x, PUNTI[x.t]); }
     evento(st, 'raccolto', { oggetto: 'forbici', x: st.gatto.x });
   }
 
-  Object.assign(L, { PANICO, PESO, velocitaPanico, preparaPanico, muoviPanico, apriOro });
+  Object.assign(L, { PANICO, PESO, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale });
 })(globalThis.Logica = globalThis.Logica || {});
