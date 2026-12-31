@@ -61,6 +61,7 @@
     pronta: () => { nota(700, 700, 0.08, 'triangle', 0.12); nota(1050, 1050, 0.12, 'triangle', 0.12, 0.08); },
     zampate: () => fruscio(0.09, 1300 + Math.random() * 900, 0.32, 3400),
     colpito: () => { nota(760, 300, 0.18, 'sawtooth', 0.09); nota(520, 110, 0.5, 'triangle', 0.24, 0.12); },
+    risveglio: () => { nota(300, 880, 0.16, 'triangle', 0.16); [523, 440, 349, 262].forEach((f, i) => nota(f, f * 0.99, 0.34, 'sine', 0.13, 0.75 + i * 0.26)); }, // un sobbalzo, poi torna la calma
     ripulito: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, f, 0.2, 'triangle', 0.16, i * 0.11)),
     livelloSu: () => [659, 988].forEach((f, i) => nota(f, f, 0.09, 'triangle', 0.13, i * 0.07)),
     vitaExtra: () => [784, 988, 1175, 1568].forEach((f, i) => nota(f, f, i === 3 ? 0.32 : 0.1, 'triangle', 0.17, 0.12 + i * 0.09)),

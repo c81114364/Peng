@@ -11,7 +11,7 @@
   const PASSO = 1 / 120;
   const SPINTA = 225;      // saltino dei due gomitoli appena divisi
 
-  const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 2 };
+  const FASI = { pronti: 1.1, colpito: 1.3, ripulito: 2, risveglio: 3.2 };
   const limita = (v, a, b) => Math.max(a, Math.min(b, v));
 
   let contatore = 0;

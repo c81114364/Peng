@@ -1,7 +1,7 @@
 /* Peng: il giro di ogni fotogramma e la partenza. */
 (function (L, D, S, P) {
   'use strict';
-  const { campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, salvaPartita, tappa, partitaSalvata, muoviGuida, contaFotogrammi } = P;
+  const { campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, salvaPartita, tappa, partitaSalvata, muoviGuida, contaFotogrammi, comandaIlComputer } = P;
 
   const c = campo.getContext('2d');
   let prima = 0, resto = 0, orologio = 0;
@@ -14,7 +14,7 @@
       // Al passo più vicino, non per difetto: a 60 Hz sono sempre 2 per fotogramma, invece di 1, 2 o 3 a caso.
       while (resto >= L.PASSO / 2) {
         resto -= L.PASSO;
-        leggiDirezione();
+        leggiDirezione(); comandaIlComputer();
         L.passo(P.stato, comandi, L.PASSO);
         comandi.fuoco = comandi.difesa = false;
       }

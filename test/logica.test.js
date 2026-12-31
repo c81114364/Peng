@@ -1124,7 +1124,7 @@ test('panico: ogni livello chiede gli stessi scoppi, e quelli in più valgono pe
 
 test('panico: salendo i gomitoli sono più grandi e veloci, e in campo non ce ne stanno mai troppi', () => {
   const misura = (livello) => { const st = inPanico(3, livello), taglie = []; let max = 0; st.panico.attesi = []; for (let i = 0; i < 40 / L.PASSO; i++) { passa(st); st.panico.ozio = 0; max = Math.max(max, pesoDi(st)); if (i % 240 === 0 && st.gomitoli.length) { taglie.push(L.PESO[st.gomitoli[0].t]); st.gomitoli.shift(); } } return { max, media: taglie.reduce((a, b) => a + b, 0) / taglie.length, v: L.velocitaPanico(st) }; };
-  const a = misura(0), b = misura(45), c = misura(98); assert.ok(a.media < b.media && b.media < c.media, JSON.stringify([a, b, c])); assert.ok(a.max <= 12 && b.max <= 45 && c.max <= 56, JSON.stringify([a, b, c])); assert.ok(a.v < b.v && b.v < c.v);
+  const a = misura(0), b = misura(45), c = misura(L.PANICO.livelli - 2); assert.ok(a.media < b.media && b.media < c.media, JSON.stringify([a, b, c])); assert.ok(a.max <= 12 && b.max <= 45 && c.max <= 56, JSON.stringify([a, b, c])); assert.ok(a.v < b.v && b.v < c.v);
 });
 
 test('panico: chi non colpisce niente si trova più gomitoli addosso', () => {
@@ -1184,9 +1184,21 @@ test('panico: persa una vita il campo si svuota e la barra torna a zero, livello
   }
 });
 
-test('panico: al 99 piena la barra non arriva più niente, e svuotato il campo si vince', () => {
-  const st = inPanico(2, 98); avanza(st, 3); sale(st); assert.deepEqual([st.livello, st.panico.chiuso, st.fase], [98, true, 'gioco']); const n = st.gomitoli.length; assert.ok(n); avanza(st, 8); assert.equal(st.gomitoli.length, n); st.colpi++; passa(st); assert.equal(st.panico.barra, L.PANICO.scoppi);
-  st.gomitoli = []; const punti = st.punti; passa(st); assert.equal(st.fase, 'ripulito'); assert.equal(st.punti, punti, 'nessun premio di fine livello'); avanza(st, 2.1); assert.deepEqual([st.fase, st.tappa], ['vittoria', null]);
+test('panico: il 99 è un incubo che non si può vincere, e la prima morte sveglia il gatto', () => {
+  const st = inPanico(2, 97); sale(st); assert.deepEqual([st.livello, L.inIncubo(st), st.panico.barra], [98, true, L.PANICO.scoppi]);
+  // svuotare il campo non serve a niente, e gli scoppi non accorciano la ricarica
+  avanza(st, 5); st.gatto.ricarica = 3; st.gomitoli = []; sale(st); sale(st); assert.deepEqual([st.livello, st.fase, st.panico.barra], [98, 'gioco', L.PANICO.scoppi]); assert.ok(st.gatto.ricarica > 2.9);
+  const quanti = [10, 10, 10].map((s) => { avanza(st, s); return st.gomitoli.length; }); assert.ok(quanti[0] > 10 && quanti[1] > quanti[0] * 1.5 && quanti[2] > quanti[1] * 1.5, `sempre più fitti: ${quanti}`);
+  avanza(st, 15); assert.equal(st.gomitoli.length, L.INCUBO.massimo); assert.ok(st.gomitoli.every((g) => g.x >= g.r - 1 && g.x <= L.CAMPO.w - g.r + 1 && g.y <= P - g.r + 1));
+  // basta una morte, qualunque sia il numero di vite
+  st.vite = 7; st.invulnerabile = false; for (let i = 0; i < 600 && st.fase === 'gioco'; i++) passa(st);
+  assert.deepEqual([st.fase, st.vite], ['colpito', 7]); avanza(st, L.INCUBO.durata + 0.1); assert.deepEqual([st.fase, st.gomitoli.length, st.panico.sveglio, st.letti.length], ['risveglio', 0, true, 1]); assert.equal(L.STANZE[L.scenario(st).stanza].nome, 'Camera da letto');
+  const punti = st.punti; avanza(st, L.FASI.risveglio + 0.1); assert.deepEqual([st.fase, st.punti, st.tappa], ['vittoria', punti, null]);
+});
+
+test('panico: preso il gatto, nell’incubo i gomitoli cadono a valanga', () => {
+  const st = inPanico(3, 98); avanza(st, 2); const prima = st.gomitoli.length; st.invulnerabile = false; st.gomitoli.push(L.gomitolo('S', st.gatto.x, P - 30, 1)); passa(st); assert.equal(st.fase, 'colpito');
+  avanza(st, L.INCUBO.durata - 0.1); assert.ok(st.gomitoli.length > prima + 100); assert.ok(st.gomitoli.filter((g) => g.y > P / 2).length > 30, 'arrivano fino in basso');
 });
 
 test('panico: colpito mentre entra dal soffitto, si divide dentro il campo', () => {

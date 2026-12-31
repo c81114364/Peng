@@ -257,10 +257,10 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.tap('#bPanico'); await premi('[data-f="iniziaPanico"]'); await p.waitForTimeout(60); await p.reload(); assert.deepEqual([await partita(), await p.textContent('#bGioca')], [[11, 9000, false], 'Continua dal livello 12'], 'chiudendo il gioco la partita normale non si perde');
   }));
 
-  test('panico: si disegna in ogni stanza, con i gomitoli speciali, la barra e la vittoria', () => conPagina({}, async (p) => {
+  test('panico: si disegna in ogni stanza, con i gomitoli speciali, la barra e il risveglio', () => conPagina({}, async (p) => {
     await p.click('#bPanico'); await pannelloPronto(p); await p.click('[data-f="iniziaPanico"]');
     for (let n = 9; n < 100; n += 10) { await p.evaluate((l) => { const s = Peng.stato; s.invulnerabile = true; Logica.caricaLivello(s, Math.min(98, l)); s.fase = 'gioco'; s.panico.attesi = [['focus', 'forbici'], ['scatto', 'pancia', 'soffio']]; s.panico.barra = 11; s.colpi++; }, n); await p.waitForTimeout(120); await p.keyboard.press('Space'); }
-    assert.equal(await p.evaluate(() => Peng.stato.livello), 98); await p.evaluate(() => { Peng.stato.panico.chiuso = true; Peng.stato.gomitoli = []; }); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('#pannello'), /Gattastrofe evitata!.*99 livelli su 99/);
+    assert.equal(await p.evaluate(() => Peng.stato.livello), 98); await p.evaluate(() => { const s = Peng.stato; s.invulnerabile = false; s.gomitoli = [Logica.gomitolo('L', s.gatto.x, 560, 1)]; }); await quando(p, () => Peng.stato.fase === 'risveglio'); await quando(p, () => document.getElementById('app').dataset.stanza === '8'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('#pannello'), /Era solo un incubo!/);
   }));
 
   test('panico: la stanza dopo, preparata a pezzi, è uguale a quella disegnata in una volta, e la vecchia sfuma', () => conPagina({}, async (p) => {
@@ -284,6 +284,16 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.deepEqual(await p.evaluate(() => [Peng.stato.prova, Peng.stato.invulnerabile, Peng.stato.gomitoli.every((g) => g.x >= g.r - 1 && g.x <= 461 - g.r)]), [true, true, true]);
     await p.evaluate(() => { Peng.stato = Logica.nuovaPartita(6); Peng.stato.fase = 'gioco'; }); await quando(p, () => document.getElementById('carico').hidden);
     await prova(); await quando(p, () => !document.getElementById('carico').hidden); assert.ok(await p.evaluate(() => Peng.stato.gomitoli.length >= 25));
+  }));
+
+  test('menu di prova: il computer gioca da solo, la partita non vale per il record e un tocco restituisce i comandi', () => conPagina({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true }, async (p) => {
+    await p.tap('#bPanico'); await pannelloPronto(p); await p.tap('[data-f="iniziaPanico"]'); await p.evaluate(() => { Peng.stato.fase = 'gioco'; }); assert.equal(await p.evaluate(() => Peng.stato.prova), false);
+    await p.tap('#bPausa'); await pannelloPronto(p); await p.tap('[data-f="prova"]'); await pannelloPronto(p); await p.tap('[data-f="computer"]'); assert.deepEqual(await p.evaluate(() => [Peng.stato.prova, Peng.vista, document.getElementById('spettatore').hidden]), [true, 'gioco', false]);
+    await p.evaluate(() => { Peng.attesa = 0; }); await quando(p, () => Peng.stato.colpi >= 2);
+    // continua anche in una partita nuova, che non vale nemmeno lei
+    await p.evaluate(() => { Peng.stato = Logica.nuovaPartita(); Peng.stato.fase = 'gioco'; }); await quando(p, () => Peng.stato.lanci >= 1); assert.equal(await p.evaluate(() => Peng.stato.prova), true);
+    await p.tap('#spettatore'); assert.deepEqual(await p.evaluate(() => [Peng.giocaIlComputer(), document.getElementById('spettatore').hidden]), [false, true]); await p.waitForTimeout(100);
+    const x = () => p.evaluate(() => [Peng.stato.gatto.x, Peng.stato.lanci]), fermo = await x(); await p.waitForTimeout(400); assert.deepEqual(await x(), fermo);
   }));
 
   test('uscendo dalla pausa si riparte dopo 3 secondi, con tutto fermo e in vista', () => conPagina({}, async (p) => {

@@ -3,7 +3,7 @@
    st.livello conta i livelli da 0, come nella partita normale; st.panico tiene il resto e altrove è null. */
 (function (L) {
   'use strict';
-  const { CAMPO, TAGLIE, GOMITOLI, PUNTI, gomitolo, limita, evento, guadagna, raccogli, effetto, scenario, OGGETTI } = L;
+  const { CAMPO, TAGLIE, GOMITOLI, PUNTI, gomitolo, muoviGomitolo, limita, evento, guadagna, raccogli, effetto, scenario, OGGETTI } = L;
 
   // nome = come si chiama dappertutto, scoppi = quanti ne servono per un livello, stanza = ogni quanti livelli si cambia stanza,
   // premio = punti di un gomitolo speciale, ricarica = secondi di ricarica della Difesa risparmiati a ogni scoppio
@@ -25,6 +25,23 @@
   const OZIO = { da: 4, a: 12, limite: 0.5, fretta: 0.6 };
   const ozio = (st) => limita((st.panico.ozio - OZIO.da) / (OZIO.a - OZIO.da), 0, 1);
 
+  // L'ultimo livello è un incubo e non si può vincere: la barra non serve più, i gomitoli scendono di ogni taglia e sempre più fitti, finché
+  // uno non prende il gatto. Allora ci si sveglia (risveglia, in partita.js), qualunque sia il numero di vite.
+  // attesa = secondi fra i primi due gomitoli, calo = in quanti secondi l'attesa si riduce a un terzo, minima = la più breve, massimo = quanti in campo.
+  // Preso il gatto viene giù tutto (valanga): durata = secondi, fitta = secondi fra un gomitolo e l'altro, fretta = quante volte più veloci scendono dal soffitto.
+  const INCUBO = { attesa: 0.8, calo: 14, minima: 0.07, massimo: 240, durata: 2.8, fitta: 0.014, fretta: 7 };
+  const inIncubo = (st) => !!st.panico && st.panico.incubo !== null;
+  function grandina(st, dt) {
+    const p = st.panico; p.incubo += dt; p.attesa -= dt; if (p.attesa > 0 || st.gomitoli.length >= INCUBO.massimo) return;
+    cala(st, TAGLIE[Math.floor(caso(p) * TAGLIE.length)]); p.attesa = Math.max(INCUBO.minima, INCUBO.attesa * Math.exp(-p.incubo / INCUBO.calo));
+  }
+
+  function valanga(st, dt) {
+    const p = st.panico; p.fretta = INCUBO.fretta;
+    for (p.attesa = Math.min(p.attesa, INCUBO.fitta) - dt; p.attesa <= 0 && st.gomitoli.length < INCUBO.massimo; p.attesa += INCUBO.fitta) cala(st, TAGLIE[Math.floor(caso(p) * TAGLIE.length)]);
+    for (const g of st.gomitoli) muoviGomitolo(st, g, dt);
+  }
+
   // Numeri a caso ripetibili: con lo stesso seme arrivano gli stessi gomitoli.
   function caso(p) {
     const a = p.seme = (p.seme + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -34,9 +51,11 @@
   // All'inizio e dopo ogni vita persa: campo vuoto, barra a zero, doppio graffio e la propria mossa di Difesa (mossa).
   // La mossa si sceglie prima di cominciare e non si perde mai: la cambia solo il gomitolo d'argento.
   function preparaPanico(st) {
-    Object.assign(st.panico, { barra: 0, visti: st.colpi, attesa: 0, ozio: 0, chiuso: false, attesi: speciali(st) });
+    Object.assign(st.panico, { barra: 0, visti: st.colpi, attesa: 0, ozio: 0, attesi: speciali(st), incubo: null, sveglio: false, fretta: 1 }); // incubo = secondi da quando è cominciato, sveglio = è finito
+    comincia(st);
     st.panico.prossimo = taglia(st, caso(st.panico)); st.caselle.graffio = 'doppio'; st.caselle.difesa = st.panico.mossa;
   }
+  function comincia(st) { if (st.livello === PANICO.livelli - 1) Object.assign(st.panico, { incubo: 0, attesa: 0, barra: PANICO.scoppi }); }
   const speciali = (st) => SPECIALI.filter((s) => (st.livello + 1) % s.ogni === 0).map((s) => s.giro); // ai livelli 10, 20, 30… e 15, 30, 45…
   const peso = (st) => st.gomitoli.reduce((s, g) => s + (g.giro ? 0 : PESO[g.t]), 0);
 
@@ -50,14 +69,17 @@
     st.livello++; evento(st, 'livelloSu', { livello: st.livello });
     st.panico.attesi = [...st.panico.attesi, ...speciali(st)];
     if (st.livello % PANICO.stanza === 0) { st.segni = []; st.gatto.soffi = 0; evento(st, 'stanza', { stanza: scenario(st).stanza }); } // si continua a giocare: la stanza sfuma nell'altra
+    comincia(st);
   }
 
   function muoviPanico(st, dt) {
     const p = st.panico, nuovi = st.colpi - p.visti, fermo = effetto(st, 'focus');
+    p.visti = st.colpi;
+    if (inIncubo(st)) { if (!fermo) grandina(st, dt); return; } // qui gli scoppi non accorciano la ricarica: con la Pancia si resisterebbe per sempre
     if (nuovi && st.gatto.ricarica > 0) st.gatto.ricarica = Math.max(1e-6, st.gatto.ricarica - PANICO.ricarica * nuovi); // mai zero: a finirla è muoviGatto, che avvisa
-    p.visti = st.colpi; if (!p.chiuso) p.barra += nuovi; p.ozio = nuovi ? 0 : fermo ? p.ozio : p.ozio + dt;
-    while (!p.chiuso && p.barra >= PANICO.scoppi) if (st.livello < PANICO.livelli - 1) { p.barra -= PANICO.scoppi; sali(st); } else { p.barra = PANICO.scoppi; p.chiuso = true; }
-    if (p.chiuso || fermo) return;
+    p.barra += nuovi; p.ozio = nuovi ? 0 : fermo ? p.ozio : p.ozio + dt;
+    while (!inIncubo(st) && p.barra >= PANICO.scoppi) { p.barra -= PANICO.scoppi; sali(st); }
+    if (fermo || inIncubo(st)) return;
     // Gli speciali calano uno per volta, e dello stesso tipo ce n'è al massimo uno in campo.
     const pronto = p.attesi.findIndex((giro) => !st.gomitoli.some((g) => g.giro && (g.arriva || giro.includes(g.giro[0]))));
     if (pronto >= 0) { cala(st, 'M', p.attesi[pronto]); p.attesi = p.attesi.filter((_, i) => i !== pronto); }
@@ -76,5 +98,5 @@
     evento(st, 'raccolto', { oggetto: 'forbici', x: st.gatto.x });
   }
 
-  Object.assign(L, { PANICO, PESO, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale });
+  Object.assign(L, { PANICO, PESO, INCUBO, inIncubo, valanga, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale });
 })(globalThis.Logica = globalThis.Logica || {});

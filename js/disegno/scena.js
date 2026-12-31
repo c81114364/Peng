@@ -1,7 +1,7 @@
 /* Peng: mette insieme tutto quello che si vede durante il gioco. */
 (function (L, D) {
   'use strict';
-  const { LIVELLI, STANZE, PANICO, scenario, effetto, quotaCeste } = L;
+  const { LIVELLI, STANZE, PANICO, inIncubo, scenario, effetto, quotaCeste } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
     disegnaPozza, increspa, letto, aspirapolvere, vento, proietta, ombra, carrucole, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
     disco, gatto, LANA } = D;
@@ -13,6 +13,7 @@
     if (!a.aperta) { c.fillStyle = a.colori.zoccolo; c.fillRect(0, 0, W, 12); c.fillStyle = 'rgba(40,20,30,.28)'; c.fillRect(0, 9, W, 3); c.fillStyle = 'rgba(20,10,30,.14)'; c.fillRect(0, 12, W, 7); } // cornice del soffitto
   }
 
+  const ALTO_LETTO = 12; // quanto sta sopra il pavimento il gatto seduto sul letto
   let fondo = null, chiaveFondo = '', segniFatti = null, quantiSegni = 0;
   // Col tocco la tela copre lo schermo: attorno al campo la stanza continua, specchiata e in ombra, oltre una cornice di legno.
   let contorno = null, chiaveContorno = '';
@@ -35,8 +36,8 @@
   let pronta = null, uscente = null, ultima = null; // ultima = la partita dell'ultimo fotogramma: fra due partite diverse non si sfuma
   const chiaveQuadro = (luogo, k, q) => [luogo, k, q.x, q.y, q.w, q.h].join(':');
   function preparaDopo(st, k, quadro) {
-    if (st.livello % PANICO.stanza !== PANICO.stanza - 1 || st.livello + 1 >= PANICO.livelli) return;
-    const dopo = scenario({ panico: st.panico, livello: st.livello + 1 }), chiave = 'p' + dopo.stanza + ':' + k, chiaveQ = quadro ? chiaveQuadro('p' + dopo.stanza, k, quadro) : '';
+    const incubo = inIncubo(st); if (incubo ? st.panico.sveglio : st.livello % PANICO.stanza !== PANICO.stanza - 1) return; // dall'incubo ci si sveglia in camera
+    const dopo = scenario(incubo ? { panico: { sveglio: true } } : { panico: st.panico, livello: st.livello + 1 }), chiave = 'p' + dopo.stanza + ':' + k, chiaveQ = quadro ? chiaveQuadro('p' + dopo.stanza, k, quadro) : '';
     if (!pronta || pronta.chiave !== chiave || pronta.chiaveQ !== chiaveQ) { pronta = { chiave, chiaveQ, fondo: tela(W * k, H * k), pulito: null, contorno: null, fasce: 0 }; return; }
     const alto = Math.ceil(pronta.fondo.height / FASCE);
     if (pronta.fasce < FASCE) { const f = pronta.fondo.getContext('2d'); f.save(); f.beginPath(); f.rect(0, alto * pronta.fasce++, pronta.fondo.width, alto); f.clip(); f.scale(k, k); arreda(f, dopo); f.restore(); }
@@ -126,21 +127,24 @@
 
     // gatto
     const ko = st.fase === 'colpito' || st.fase === 'finita', furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
+    const sveglio = !!st.panico && st.panico.sveglio, spavento = sveglio && st.fase === 'risveglio' && st.tFase < 1.6; // sul letto, prima col pelo dritto e poi tranquillo
     if (!(st.fase === 'gioco' && gk.riparo && !furia && !soffio && !fermo && Math.sin(t * 40) > 0.3)) {
       let x = gk.x, y = PAV + 4, rot = 0;
+      if (sveglio) y -= ALTO_LETTO + (spavento ? 26 * Math.max(0, Math.sin(Math.min(1, st.tFase / 0.4) * Math.PI)) : 0);
       const muro = gk.dir > 0 ? gk.x > W - 32 : gk.x < 32;
       if (ko) { const q = st.fase === 'finita' ? 1.3 : st.tFase; x += gk.dir * -46 * Math.min(q, 0.9); y -= Math.max(0, 260 * q - 420 * q * q); rot = gk.dir * -Math.min(1, q / 0.62) * 1.45; }
-      disco(c, x, PAV + 5, furia || soffio ? 32 : 17, 4, 'rgba(30,12,24,.3)');
+      disco(c, x, PAV + 5 - (sveglio ? ALTO_LETTO : 0), furia || soffio || spavento ? 32 : 17, 4, 'rgba(30,12,24,.3)');
       if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t, inGioco: true, slancio: true }); c.restore(); } c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.rotate(rot);
-      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito, furia, soffio, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito && !sveglio, furia, soffio: soffio || spavento, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }
     if (fx) fx(c);
     if (st.fase === 'pronti') cartello(c, st.tFase < 0.75 ? 'Pronti…' : 'Via!');
-    if (st.fase === 'ripulito') cartello(c, st.panico ? 'Gattastrofe evitata!' : STANZE[n].finale);
-    if (st.panico) barraPanico(c, st.panico.barra / PANICO.scoppi);
+    if (st.fase === 'ripulito') cartello(c, STANZE[n].finale);
+    if (st.fase === 'risveglio' && st.tFase > 0.7) cartello(c, 'Era solo un incubo!');
+    if (st.panico && !st.panico.sveglio) barraPanico(c, st.panico.barra / PANICO.scoppi);
     c.restore();
   }
   // La barra di Panico, in cima al campo: un colore per taglia, piena si sale di livello.

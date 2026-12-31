@@ -16,7 +16,7 @@
   function salvaRecord() {
     const st = P.stato, q = quale();
     if (st.prova || st.punti <= ilRecord(q).punti) return;
-    record[q] = { punti: st.punti, livello: st.livello + 1, finito: st.fase === 'vittoria' };
+    record[q] = { punti: st.punti, livello: st.livello + 1, finito: st.fase === 'vittoria' || L.inIncubo(st) }; // in Panico arrivare all'incubo è già la fine
     Memoria.scrivi(CHIAVI[q], JSON.stringify(record[q]));
   }
   function nuovaSfida() { const q = quale(); daBattere[q] = ilRecord(q).punti; }

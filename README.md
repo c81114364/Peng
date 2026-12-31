@@ -45,7 +45,8 @@ Il record resta sul dispositivo (`js/pagina/record.js`): si aggiorna a ogni pann
 
 Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuoto, doppio graffio, 3 vite, niente miglioramenti e nessun oggetto tranne quelli dei gomitoli speciali e la propria mossa. I gomitoli scendono dal soffitto appesi a un filo e poi si staccano. Le regole stanno in `js/regole/panico.js`.
 
-- Ogni scoppio riempie la barra in cima al campo; dopo 12 si sale di livello, fino al 99. Riempita l'ultima barra non arriva più niente e resta da svuotare il campo.
+- Ogni scoppio riempie la barra in cima al campo; dopo 12 si sale di livello, fino al 99.
+- Il 99 è un incubo e non si può vincere (`INCUBO`): i gomitoli scendono sempre più fitti e la barra non serve più. Alla prima morte, qualunque sia il numero di vite, viene giù una valanga e il gatto si sveglia nel suo letto (`risveglia`, in `js/regole/partita.js`). Arrivare al 99 conta come partita finita.
 - Salendo, i gomitoli sono più grandi, più veloci, più numerosi e più fitti (`taglia`, `velocitaPanico`, `limite`, `intervallo`). Chi non colpisce niente per qualche secondo se ne trova di più, e più in fretta (`OZIO`).
 - I gomitoli speciali non si dividono, cambiano a ogni rimbalzo e danno subito quello che mostrano quando li si colpisce (`SPECIALI`). Valgono 1.000 punti. Ogni 10 livelli arriva quello d'oro: l'occhio ferma tutto come il focus, le forbici fanno sparire tutti i gomitoli. Ogni 15 quello d'argento, con una mossa di Difesa: scatto, pancia o soffio.
 - La mossa di Difesa (scatto, pancia o soffio) si sceglie prima di cominciare e non si perde mai, nemmeno con una vita: la cambia solo il gomitolo d'argento, che resta in campo finché non lo si scoppia. Ogni scoppio accorcia la ricarica di mezzo secondo (`PANICO.ricarica`). Quella del Soffio, che si allunga a ogni uso, torna quella iniziale quando cambia la stanza.
@@ -122,12 +123,13 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
 | `panico.js` | Gattastrofe: arrivi, difficoltà, gomitoli speciali, e il suo nome (`PANICO.nome`) |
 | `partita.js` | vite, passaggio da un livello all'altro, ordine delle cose a ogni passo |
+| `automa.js` | il giocatore automatico: come guarda, immagina e sceglie. Lo usano il banco di prova e il menu di prova |
 | `lezioni.js` | le scenette di "Come si gioca": testi, gomitoli e copione del gatto |
 | `base.js` | misure del campo, durata delle fasi, attrezzi comuni |
 
 **Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `titolo.js`; un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
 
-**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma), `carico.js` (solo dal menu di prova: aggiunge 25 gomitoli per volta e conta i fotogrammi al secondo, per vedere quanti ne regge un dispositivo).
+**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma), `carico.js` (solo dal menu di prova: aggiunge 25 gomitoli per volta e conta i fotogrammi al secondo, per vedere quanti ne regge un dispositivo), `spettatore.js` (solo dal menu di prova: gioca il computer).
 
 **Altro**
 
@@ -142,7 +144,7 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 - `test/app.test.js`: prove dell'app installata (senza rete, aggiornamento).
 - `test/file.test.js`: prove su come sono collegati i file.
 - `strumenti/regole.js`: carica le regole in Node, per le prove e per il banco.
-- `strumenti/banco.js` e `strumenti/giocatore.js`: banco di bilanciamento, vedi sotto. Il gioco non li usa.
+- `strumenti/banco.js` e `strumenti/giocatore.js`: banco di bilanciamento, vedi sotto. Il gioco non li usa, ma il giocatore automatico è lo stesso che si può guardare dal menu di prova (`js/pagina/spettatore.js`).
 
 Le prove si eseguono con `node --test` dalla cartella del progetto. Quelle della pagina usano Playwright con Chromium e, se non c'è, vengono saltate.
 

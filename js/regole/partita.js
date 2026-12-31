@@ -4,7 +4,7 @@
   const { LIVELLI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
-    bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale } = L;
+    bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO } = L;
 
   const VITE_INIZIALI = 3;
 
@@ -100,7 +100,7 @@
       k.riparo = true;
       return;
     }
-    st.vite--;
+    if (!inIncubo(st)) st.vite--; // l'incubo finisce alla prima, senza costare una vita
     st.morti++;
     posaOggetti(st); if (!st.panico) st.caselle.difesa = null; // le statistiche restano
     evento(st, 'colpito', { x: k.x });
@@ -108,9 +108,18 @@
     segna(st, () => (st.vite > 0 ? fotografa(st) : finita(st)));
   }
 
+  // La fine di Panico: era tutto un incubo. Camera da letto, niente gomitoli, il gatto sul letto con il pelo dritto.
+  function risveglia(st) {
+    const vuoti = ['gomitoli', 'piattaforme', 'graffi', 'segni', 'oggetti', 'tempi'];
+    for (const k of vuoti) st[k] = [];
+    st.panico.sveglio = true; st.letti = scenario(st).letti.map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
+    Object.assign(st.gatto, { x: CAMPO.w / 2, vx: 0, dir: 1, moto: 0, passo: 0, sparo: 0, scatto: 0, pancia: 0, soffio: 0 });
+    evento(st, 'risveglio'); fase(st, 'risveglio');
+  }
+
   // Livello finito: gli effetti si spengono e la stanza si ferma. Resta solo la Difesa, da portare al livello dopo.
   function concludi(st) {
-    const k = st.gatto, bonus = st.panico ? { veloce: 0, intatto: 0 } : bonusLivello(st);
+    const k = st.gatto, bonus = bonusLivello(st);
     filtraGraffi(st, () => false);
     evento(st, 'ripulito', { x: k.x, scatola: st.scatola, bonus });
     guadagna(st, bonus.veloce + bonus.intatto);
@@ -118,7 +127,7 @@
     Object.assign(k, { vx: 0, scivola: false, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, riparo: false, pancia: 0, soffio: 0 });
     st.attesaSparo = 0;
     fase(st, 'ripulito');
-    if (st.panico || st.livello < LIVELLI.length - 1) segna(st, () => fotografa(st, true));
+    if (st.livello < LIVELLI.length - 1) segna(st, () => fotografa(st, true));
   }
 
   // Il gatto festeggia e intanto lo si può muovere, anche per raccogliere quello che è rimasto. Niente graffi né Difesa.
@@ -139,15 +148,17 @@
       return;
     }
     if (st.fase === 'colpito') {
+      if (inIncubo(st)) { if (st.tFase < INCUBO.durata) valanga(st, dt); else risveglia(st); return; }
       if (st.tFase < FASI.colpito) return;
       if (st.vite > 0) caricaLivello(st, st.livello);
       else fase(st, 'finita');
       return;
     }
+    if (st.fase === 'risveglio') { if (st.tFase >= FASI.risveglio) fase(st, 'vittoria'); return; }
     if (st.fase === 'ripulito') {
       festeggia(st, comandi, dt);
       if (st.tFase >= FASI.ripulito) {
-        const ultimo = st.panico || st.livello === LIVELLI.length - 1; fase(st, ultimo ? 'vittoria' : 'scelta');
+        const ultimo = st.livello === LIVELLI.length - 1; fase(st, ultimo ? 'vittoria' : 'scelta');
         segna(st, () => (ultimo ? nuovaPartita().tappa : fotografa(st, true))); // con quello che si è raccolto festeggiando
       }
       return;
@@ -200,7 +211,7 @@
     if (st.robot && dtg > 0) muoviRobot(st, dtg);
 
     if (st.panico) muoviPanico(st, dt);
-    if (st.panico ? st.panico.chiuso && finiti(st) : finiti(st)) {
+    if (!st.panico && finiti(st)) {
       concludi(st);
       return;
     }

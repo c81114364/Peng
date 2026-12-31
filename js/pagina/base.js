@@ -17,7 +17,7 @@
   P.attesa = 0;                // secondi che mancano a ripartire, uscendo dalla pausa
   P.scala = 1;                 // pixel della tela per ogni unità del campo
   P.quadro = null;             // col tocco, dove sta il campo nella tela: { x, y, w, h, scala }
-  const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito'].includes(P.stato.fase);
+  const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito', 'risveglio'].includes(P.stato.fase);
 
   Object.assign(P, { $, app, campo, velo, pannello, calmo, PUBBLICA, inGioco });
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

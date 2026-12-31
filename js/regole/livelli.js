@@ -199,8 +199,9 @@
 
   // Panico (panico.js) si gioca in stanze vuote, una ogni dieci livelli: qui l'ordine, con i numeri di STANZE.
   const VUOTE = [0, 5, 3, 6, 2, 7, 8, 4, 10, 11].map((stanza) => ({ stanza, quale: 0, gomitoli: [], piattaforme: [] }));
+  const RISVEGLIO = { stanza: 8, quale: 1, gomitoli: [], piattaforme: [], letti: [[135, 190]] }; // la fine di Panico: il gatto si sveglia nel suo letto
   // Dove si sta giocando: chi vuole sapere com'è fatto il livello passa di qui, mai da LIVELLI[st.livello].
-  const scenario = (st) => (st.panico ? VUOTE[Math.floor(st.livello / 10)] : LIVELLI[st.livello]);
+  const scenario = (st) => (!st.panico ? LIVELLI[st.livello] : st.panico.sveglio ? RISVEGLIO : VUOTE[Math.floor(st.livello / 10)]);
 
   Object.assign(L, { STANZE, LIVELLI, scenario });
 })(globalThis.Logica = globalThis.Logica || {});

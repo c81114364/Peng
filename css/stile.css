@@ -223,5 +223,8 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 @media (max-width: 340px) { #app .menu button:not(.forte) { padding: 8px 11px; } #app .menu .forte { padding: 10px 20px; font-size: 22px; } #app.touch #conto { gap: 7px; } #app.touch #vite { gap: 2px; } #app.touch #vite svg { width: 22px; } #app.touch #punti { font-size: 18px; } }
 /* La riga della prova di carico (js/pagina/carico.js), in cima al campo. */
 #carico { position: absolute; z-index: 2; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); padding: 5px 12px; border-radius: 10px; background: rgba(42, 26, 28, .85); color: #ffd45c; font-size: 14px; white-space: nowrap; pointer-events: none; }
+/* Mentre gioca il computer (js/pagina/spettatore.js): in fondo alla pagina, dove copre al massimo il pavimento. */
+#spettatore { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); transform: translateX(-50%); padding: 8px 14px; border: 0; border-radius: 10px; background: rgba(42, 26, 28, .85); color: #fff4dc; font: inherit; font-size: 14px; white-space: nowrap; }
+@media (max-height: 420px) and (orientation: landscape) { #spettatore { left: calc(env(safe-area-inset-left, 0px) + 8px); padding: 6px 10px; transform: none; font-size: 12px; } }
 @media (max-height: 420px) and (orientation: landscape) { #pannello .mosse button { padding: 6px 8px; gap: 3px; } #pannello .mosse canvas { width: 38px; height: 38px; } }
 @media (max-width: 380px) { .speciali { font-size: 13px; gap: 6px 8px; } .speciali span { gap: 3px; } .speciali canvas { width: 27px; height: 27px; } #pannello .mosse button { padding: 9px 4px; } }
