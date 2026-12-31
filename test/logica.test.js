@@ -555,6 +555,37 @@ test('giocatore automatico: con il Focus si mette sotto i gomitoli fermi, invece
   assert.ok(colpiti >= 14, `${colpiti} su 16`);
 });
 
+// Un livello con un gomitolo solo, fermo e lontano: conta soltanto il tempo.
+function aTempo(n) { const st = inGioco(n); st.piattaforme = []; st.oggetti = []; st.gatto.x = 60; st.gomitoli = [L.gomitolo('XS', 451, 300, 1)]; st.gomitoli[0].vx = 0; return st; }
+test('cattura: dal livello 23 in poi, mai prima e mai in Gattastrofe', () => {
+  L.LIVELLI.forEach((_, n) => assert.equal(inGioco(n).cattura === null ? null : Math.ceil(inGioco(n).cattura), n < 22 ? null : 60, `livello ${n + 1}`));
+  const st = L.nuovoPanico(1); L.caricaLivello(st, 40); assert.equal(st.cattura, null);
+  const presto = aTempo(21); presto.invulnerabile = true; avanza(presto, 70); assert.equal(presto.morti, 0);
+});
+
+test('cattura: a zero si perde una vita, anche con la scatola addosso e la Difesa in corso; poi si riparte da 60', () => {
+  for (const difesa of [null, 'pancia', 'soffio']) {
+    const st = aTempo(23); st.gomitoli[0].y = 90; L.raccogli(st, 'scatola'); if (difesa) L.raccogli(st, difesa); st.cattura = 0.5; avanza(st, 0.3, { dir: 0, difesa: !!difesa }); assert.equal(st.fase, 'gioco');
+    const eventi = []; for (let i = 0; i < 0.3 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); eventi.push(...st.eventi.splice(0).map((e) => e.tipo)); }
+    assert.deepEqual([st.fase, st.catturato, st.vite, st.morti, st.scatola, st.caselle.difesa, st.intatto], ['colpito', true, 2, 1, false, null, false], String(difesa)); assert.ok(eventi.includes('catturato') && !eventi.includes('colpito'));
+    avanza(st, 1.6); assert.equal(st.fase, 'colpito', 'il tempo di leggere'); avanza(st, 0.7); assert.deepEqual([st.fase, st.livello, st.cattura, st.catturato, st.gomitoli.length], ['pronti', 23, 60, false, 2]);
+  }
+  const ultima = aTempo(24); ultima.vite = 1; ultima.cattura = 0.1; avanza(ultima, 3); assert.deepEqual([ultima.fase, ultima.vite, ultima.catturato], ['finita', 0, true]);
+  const salvo = aTempo(24); salvo.cattura = L.PASSO; salvo.gomitoli = []; avanza(salvo, 0.1); assert.equal(salvo.fase, 'ripulito', 'chi finisce all’ultimo istante ha finito');
+  const prova = aTempo(24); prova.invulnerabile = true; prova.cattura = 1; avanza(prova, 5); assert.deepEqual([prova.fase, prova.cattura], ['gioco', 0]);
+});
+
+test('cattura: il conto segue la stanza, fermo con il focus e lento con l’erba gatta, e ticchetta negli ultimi dieci secondi', () => {
+  const dopo = (tipo) => { const st = aTempo(23); if (tipo) L.raccogli(st, tipo); const da = st.cattura; avanza(st, 2); return +(da - st.cattura).toFixed(2); };
+  assert.deepEqual([dopo(null), dopo('erba'), dopo('focus')], [2, 0.8, 0]);
+  const st = aTempo(23), tic = []; st.cattura = 12; for (let i = 0; i < 11.9 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); tic.push(...st.eventi.splice(0).filter((e) => e.tipo === 'ticchettio').map((e) => e.resta)); } assert.deepEqual(tic, [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+});
+
+test('cattura: lo si dice una volta sola, la prima che succede, e di nuovo riprendendo la partita', () => {
+  const st = L.nuovaPartita(), avvisi = [21, 22, 22, 23, 24].map((n) => { L.caricaLivello(st, n); return st.avviso; }); assert.deepEqual(avvisi, [false, true, false, false, false]);
+  L.caricaLivello(st, 24); avanza(st, 20); const torna = L.riprendi(JSON.parse(JSON.stringify(st.tappa))); assert.deepEqual([torna.livello, torna.cattura, torna.avviso], [24, 60, true]);
+});
+
 test('strada: nessun gomitolo resta schiacciato o fermo fra i cartelli, i lampioni e le pareti', () => {
   for (const n of [24, 25]) for (const t of ['XL', 'L', 'M', 'S', 'XS']) for (let k = 0; k < 6; k++) {
     const st = inGioco(n), r = L.GOMITOLI[t].r; st.invulnerabile = true; const g = L.gomitolo(t, r + 1 + k * (458 - 2 * r) / 5, k % 2 ? 300 : 560 - r, k % 3 ? 1 : -1); st.gomitoli = [g];

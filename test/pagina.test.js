@@ -178,6 +178,18 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     }
   }));
 
+  test('cattura: il conto si vede dal livello 23, si legge sempre per intero e negli ultimi dieci secondi si accende', () => conPagina({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true }, async (p) => {
+    await inGioco(p, true); const vai = (n, resta) => p.evaluate(([l, r]) => { const s = Peng.stato; s.punti = 143250; s.invulnerabile = true; if (s.livello !== l) Logica.caricaLivello(s, l); s.fase = 'gioco'; if (r) s.cattura = r; }, [n, resta]);
+    const conto = () => p.evaluate(() => { const c = document.getElementById('cattura'); return c.hidden ? null : [c.textContent, c.classList.contains('allarme')]; });
+    await vai(21); await p.waitForTimeout(60); assert.equal(await conto(), null); await vai(22, 41.9); await quando(p, () => !document.getElementById('cattura').hidden); assert.deepEqual(await conto(), ['Cattura tra 42', false]);
+    for (const [width, height] of [[412, 915], [360, 640], [320, 640], [915, 412], [740, 360], [800, 1280]]) for (const resta of [58.9, 8.9]) {
+      await p.setViewportSize({ width, height }); await vai(22, resta); await p.waitForTimeout(70);
+      const [c, b, h, vite, tasti] = await p.evaluate(() => ['#cattura', '#cattura b', '#nomeLivello', '#conto', '#tasti'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })), dove = `${width}x${height}, ${resta}`;
+      assert.equal((await conto())[1], resta < 10, dove); assert.ok(b[2] <= c[2] + 1 && b[2] > b[0], `${dove}: numero tagliato`); for (const r of [h, vite, tasti]) assert.ok(c[2] <= r[0] + 1 || r[2] <= c[0] + 1 || c[3] <= r[1] + 6 || r[3] <= c[1] + 6, `${dove}: ${c} sopra ${r}`);
+    }
+    await p.evaluate(() => { Peng.stato.invulnerabile = false; Peng.stato.gatto.protetto = 9; Peng.stato.cattura = 0.05; }); await quando(p, () => Peng.stato.catturato && document.querySelector('#cattura b').textContent === '0'); await quando(p, () => Peng.stato.fase === 'pronti' && document.getElementById('cattura').hidden);
+  }));
+
   test('tocco: girando il telefono i comandi passano ai fianchi e tornano sotto, e la partita continua', () => conPagina({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true }, async (p) => {
     await inGioco(p, true); await p.evaluate(() => { Logica.caricaLivello(Peng.stato, 6); Peng.stato.fase = 'gioco'; }); const ai = () => p.evaluate(() => document.getElementById('app').classList.contains('fianchi'));
     assert.equal(await ai(), false); await p.setViewportSize({ width: 915, height: 412 }); await p.waitForTimeout(80); assert.equal(await ai(), true); await p.tap('#bGraffio'); await quando(p, () => Peng.stato.lanci === 1);

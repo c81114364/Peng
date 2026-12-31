@@ -1,10 +1,10 @@
 /* Peng: mette insieme tutto quello che si vede durante il gioco. */
 (function (L, D) {
   'use strict';
-  const { LIVELLI, STANZE, PANICO, inIncubo, scenario, effetto, quotaCeste } = L;
+  const { LIVELLI, STANZE, PANICO, CATTURA, inIncubo, scenario, effetto, quotaCeste } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
     disegnaPozza, increspa, letto, aspirapolvere, vento, proietta, ombra, carrucole, cavi, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
-    disco, gatto, LANA } = D;
+    disco, gatto, rete, LANA } = D;
 
   function stanza(c, n, quale) {
     const a = AMBIENTI[n], ora = a.ore[quale], w = 860; // w = larghezza della parete
@@ -126,22 +126,25 @@
     }
 
     // gatto
-    const ko = st.fase === 'colpito' || st.fase === 'finita', furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
+    const perso = st.fase === 'colpito' || st.fase === 'finita', preso = perso && st.catturato, ko = perso && !preso, furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
     const sveglio = !!st.panico && st.panico.sveglio, spavento = sveglio && st.fase === 'risveglio' && st.tFase < 1.6; // sul letto, prima col pelo dritto e poi tranquillo
     if (!(st.fase === 'gioco' && gk.riparo && !furia && !soffio && !fermo && Math.sin(t * 40) > 0.3)) {
       let x = gk.x, y = PAV + 4, rot = 0;
       if (sveglio) y -= ALTO_LETTO + (spavento ? 26 * Math.max(0, Math.sin(Math.min(1, st.tFase / 0.4) * Math.PI)) : 0);
       const muro = gk.dir > 0 ? gk.x > W - 32 : gk.x < 32;
       if (ko) { const q = st.fase === 'finita' ? 1.3 : st.tFase; x += gk.dir * -46 * Math.min(q, 0.9); y -= Math.max(0, 260 * q - 420 * q * q); rot = gk.dir * -Math.min(1, q / 0.62) * 1.45; }
-      disco(c, x, PAV + 5 - (sveglio ? ALTO_LETTO : 0), furia || soffio || spavento ? 32 : 17, 4, 'rgba(30,12,24,.3)');
+      disco(c, x, PAV + 5 - (sveglio ? ALTO_LETTO : 0), furia || soffio || spavento || preso ? 32 : 17, 4, 'rgba(30,12,24,.3)');
       if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t, inGioco: true, slancio: true }); c.restore(); } c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.rotate(rot);
-      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito && !sveglio, furia, soffio: soffio || spavento, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito && !sveglio, furia, soffio: soffio || spavento || preso, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }
+    if (preso) rete(c, gk.x, PAV + 8, st.fase === 'finita' ? 9 : st.tFase);
     if (fx) fx(c);
     if (st.fase === 'pronti') cartello(c, st.tFase < 0.75 ? 'Pronti…' : 'Via!');
+    if (preso && (st.fase === 'finita' || st.tFase > 0.3)) cartello(c, 'Catturato!');
+    if (st.avviso && (st.fase === 'pronti' || (st.fase === 'gioco' && st.tempoLivello < 1.8))) { cartello(c, `Hai ${CATTURA.tempo} secondi`, 418, 28); cartello(c, 'prima della cattura', 450, 28); }
     if (st.fase === 'ripulito') cartello(c, STANZE[n].finale);
     if (st.fase === 'risveglio' && st.tFase > 0.7) cartello(c, 'Era solo un incubo!');
     if (st.panico && !st.panico.sveglio) barraPanico(c, st.panico.barra / PANICO.scoppi);
@@ -153,11 +156,11 @@
     const g = c.createLinearGradient(0, 0, W, 0); ['XL', 'L', 'M', 'S', 'XS'].forEach((t, i) => g.addColorStop(i / 4, LANA[t][0]));
     const w = (W - 6) * Math.min(1, piena); c.fillStyle = g; c.fillRect(3, 3, w, 9); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(3, 4, w, 2.5);
   }
-  function cartello(c, testo) {
+  function cartello(c, testo, y = H * 0.582, alto = 46) {
     const carattere = (corpo) => { c.font = `${corpo}px "Lilita One", "Arial Rounded MT Bold", sans-serif`; };
-    c.save(); carattere(46); const largo = c.measureText(testo).width; if (largo > W - 40) carattere(46 * (W - 40) / largo); // i più lunghi si rimpiccioliscono
+    c.save(); carattere(alto); const largo = c.measureText(testo).width; if (largo > W - 40) carattere(alto * (W - 40) / largo); // i più lunghi si rimpiccioliscono
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    c.lineWidth = 10; c.strokeStyle = NERO; c.strokeText(testo, W / 2, H * 0.582); c.fillStyle = '#fff4dc'; c.fillText(testo, W / 2, H * 0.582); c.restore();
+    c.lineWidth = alto > 40 ? 10 : 7; c.strokeStyle = NERO; c.strokeText(testo, W / 2, y); c.fillStyle = '#fff4dc'; c.fillText(testo, W / 2, y); c.restore();
   }
 
   Object.assign(D, { scena });

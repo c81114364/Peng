@@ -34,13 +34,14 @@ function gioca(o, numero) {
     L.passo(st, automa(st), L.PASSO);
     for (const e of st.eventi.splice(0)) {
       if (e.tipo === 'raccolto') r.raccolti++;
-      if (e.tipo === 'colpito' && !L.inIncubo(st)) r.morti.push(st.livello + 1);
+      if ((e.tipo === 'colpito' && !L.inIncubo(st)) || e.tipo === 'catturato') r.morti.push(st.livello + 1);
       if (e.tipo === 'livelloSu') r.salite.push(st.tempoTotale);
       if (['scatto', 'pancia', 'soffio'].includes(e.tipo)) r.difese++;
     }
   }
   const morto = st.fase === 'colpito';
-  if (morto) {   // chi lo ha toccato: il gomitolo più vicino
+  if (st.catturato) r.da = 'tempo';
+  else if (morto) {   // chi lo ha toccato: il gomitolo più vicino
     const distanza = (g) => Math.hypot(Math.max(0, Math.abs(g.x - st.gatto.x) - 12), Math.max(0, L.CAMPO.pavimento - 45 - g.y)) - g.r;
     r.da = st.gomitoli.reduce((a, b) => (distanza(b) < distanza(a) ? b : a)).t;
   }

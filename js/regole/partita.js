@@ -7,6 +7,8 @@
     bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
 
   const VITE_INIZIALI = 3;
+  // Fuori casa c'è l'accalappiagatti: dal livello 23 si hanno 60 secondi, poi si perde una vita. allarme = quando il conto si fa sentire.
+  const CATTURA = { da: 22, tempo: 60, allarme: 10 };
 
   // Si può cominciare anche dal primo livello di una stanza: da zero, come dal primo.
   const inizioStanza = (n) => LIVELLI.findIndex((l) => l.stanza === LIVELLI[n].stanza);
@@ -38,6 +40,9 @@
     if (n !== st.livello) { st.vitaCaduta = false; st.intatto = true; }
     st.tempoLivello = 0;
     st.livello = n;
+    st.cattura = !st.panico && n >= CATTURA.da ? CATTURA.tempo : null; // secondi che restano; null = qui non c'è
+    st.avviso = st.cattura !== null && !st.avvisato; if (st.avviso) st.avvisato = true; // la prima volta lo si dice, in mezzo al campo
+    st.catturato = false;
     const l = scenario(st);
     st.gomitoli = l.gomitoli.map(([t, x, y, v, dentro]) => Object.assign(gomitolo(t, x, y, v), { dentro: dentro || null }));
     st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
@@ -101,12 +106,22 @@
       k.riparo = true;
       return;
     }
+    perdeVita(st, 'colpito');
+  }
+  function perdeVita(st, come) {
     if (!inIncubo(st)) st.vite--; // l'incubo finisce alla prima, senza costare una vita
     st.morti++;
     posaOggetti(st); if (!st.panico) st.caselle.difesa = null; // le statistiche restano
-    evento(st, 'colpito', { x: k.x });
+    evento(st, come, { x: st.gatto.x });
     fase(st, 'colpito');
     segna(st, () => (st.vite > 0 ? fotografa(st) : finita(st)));
+  }
+
+  // Il conto segue il tempo della stanza: lento con l'erba gatta, fermo con il focus. Né scatola né Difesa salvano: parano i gomitoli, non il tempo.
+  function scadeCattura(st, dt) {
+    const prima = Math.ceil(st.cattura); st.cattura = Math.max(0, st.cattura - dt); const resta = Math.ceil(st.cattura);
+    if (!st.cattura && !st.invulnerabile) { st.intatto = false; st.catturato = true; perdeVita(st, 'catturato'); }
+    else if (resta < prima && resta > 0 && resta <= CATTURA.allarme) evento(st, 'ticchettio', { resta });
   }
 
   // La fine di Panico: era tutto un incubo. Camera da letto, niente gomitoli, il gatto sul letto con il pelo dritto.
@@ -152,7 +167,7 @@
     }
     if (st.fase === 'colpito') {
       if (inIncubo(st)) { if (st.tFase < INCUBO.durata) valanga(st, dt); else risveglia(st); return; }
-      if (st.tFase < FASI.colpito) return;
+      if (st.tFase < (st.catturato ? FASI.cattura : FASI.colpito)) return;
       if (st.vite > 0) caricaLivello(st, st.livello);
       else fase(st, 'finita');
       return;
@@ -218,6 +233,7 @@
       concludi(st);
       return;
     }
+    if (st.cattura !== null) { scadeCattura(st, dtg); if (st.fase !== 'gioco') return; }
     const k = st.gatto;
     const toccato = st.gomitoli.some((g) => toccaGatto(st, g));
     // Con il focus i gomitoli fermi si attraversano. Se il tempo riparte mentre il gatto è
@@ -239,5 +255,5 @@
     return true;
   }
 
-  Object.assign(L, { VITE_INIZIALI, inizioStanza, nuovaPartita, nuovoPanico, riprendi, caricaLivello, passo, scegli });
+  Object.assign(L, { CATTURA, VITE_INIZIALI, inizioStanza, nuovaPartita, nuovoPanico, riprendi, caricaLivello, passo, scegli });
 })(globalThis.Logica = globalThis.Logica || {});

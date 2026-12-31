@@ -33,6 +33,13 @@ canvas { display: block; }
 #vite { display: flex; gap: 4px; align-items: center; height: 22px; font: 400 18px/1 "Lilita One", sans-serif; }
 #vite, #punti { white-space: nowrap; }
 #vite svg { width: 24px; height: 21px; }
+/* Il tempo alla cattura: discreto finché ce n'è, rosso negli ultimi dieci secondi. Dove lo spazio è poco prende il posto del nome della stanza. */
+#cattura b { display: inline-block; min-width: 1.2em; font: 400 1.12em/1 "Lilita One", sans-serif; font-variant-numeric: tabular-nums; }
+#stato #cattura { grid-row: 1; grid-column: 2; }
+#app:not(.largo, .fianchi) #stato:has(#cattura:not([hidden])) #nomeStanza { display: none; }
+#stato #cattura.allarme { opacity: 1; color: #fff; background: #c02a35; border-radius: 8px; padding: 0 7px; box-shadow: 0 0 0 2px var(--nero); animation: allarme 1s infinite; overflow: visible; }
+@keyframes allarme { 0% { transform: scale(1.12); } 45%, 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #stato #cattura.allarme { animation: none; } }
 #vite:empty { display: none; } /* al risveglio di Gattastrofe le vite sono diventate punti */
 #caselle { grid-area: caselle; display: flex; gap: 8px; justify-content: center; }
 .casella { position: relative; display: flex; align-items: center; gap: 8px; width: 158px; padding: 5px 8px 5px 5px; border-radius: 12px; background: var(--piano); font-size: 14px; line-height: 1.15; }
@@ -60,6 +67,8 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.largo #stato h2 { font-size: 32px; }
 #app.largo #stato p { font-size: 17px; }
 #app.largo #conto { flex-direction: column; align-items: flex-end; margin-top: 14px; }
+#app.largo #cattura { margin-top: 12px; }
+#app.largo #cattura.allarme { justify-self: end; display: inline-block; }
 #app.largo #punti { font-size: 32px; }
 #app.largo #vite { height: 28px; font-size: 22px; }
 #app.largo #vite svg { width: 30px; height: 27px; }
@@ -81,6 +90,8 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.touch :is(#stato, #tasti, #caselle, #azioni, #leva) { z-index: 1; }
 #app.touch #stato { position: absolute; left: 22px; bottom: var(--riga); transform: translateY(50%); display: grid; grid-template-columns: auto minmax(0, auto); column-gap: 9px; align-items: baseline; justify-content: start; pointer-events: none; max-width: calc(100% - 156px); }
 #app.touch #stato:has(#vite:empty) { grid-template-columns: max-content minmax(0, auto); }
+#app.touch:not(.fianchi) #stato:has(#cattura:not([hidden])) { grid-template-columns: max-content minmax(max-content, 1fr); }
+#app.touch #stato #cattura { overflow: visible; } /* il numero non si taglia mai: fino ai pulsanti c'è posto */
 #app.touch #stato h2 { font-size: 21px; line-height: 1.1; white-space: nowrap; }
 #app.touch #stato p { font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app.touch #punti { font-size: 21px; }
@@ -120,6 +131,7 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.fianchi::after { display: none; }
 #app.fianchi #stato { left: var(--sinistra); top: 14px; bottom: auto; transform: none; display: block; width: calc(var(--fianco) - 14px - var(--sinistra)); max-width: none; }
 #app.fianchi #conto { flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
+#app.fianchi #cattura { margin-top: 8px; width: max-content; }
 #app.fianchi #tasti { top: 14px; right: var(--destra); bottom: auto; }
 #app.fianchi #caselle { top: 12px; bottom: auto; }
 #app.fianchi #azioni { right: clamp(12px, calc((var(--fianco) - var(--tasto) * 1.84 - 20px) / 2), 52px); }
