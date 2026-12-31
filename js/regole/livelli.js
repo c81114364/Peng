@@ -10,7 +10,7 @@
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, staffa, anta, assicella, telo, rotolo,
-    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione, colonna, treno, cabine, ramo, altalena, cancello } = L;
+    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione, colonna, treno, cabine, cancello } = L;
 
   // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
   const STANZE = [
@@ -237,32 +237,18 @@
       piattaforme: treno(215),
     },
     // ---- 29. Parco
-    // La ruota panoramica: sei cabine girano piano, una fissa e una che si rompe, e i varchi per colpire cambiano di continuo.
+    // La ruota panoramica: ogni cabina è una cesta che raccoglie i gomitoli in basso e li versa in cima. Un graffio la rovescia prima.
     {
       stanza: 14, quale: 0,
-      gomitoli: [['L', 60, 60, 1], ['L', 400, 80, -1], ['M', 230, 262, 1], ['S', 60, 330, 1]],
-      piattaforme: cabine('fcfcfc'),
+      gomitoli: [['L', 230, 60, 1], ['M', 60, 120, 1], ['M', 400, 120, -1], ['S', 310, 400, -1]],
+      piattaforme: cabine(6),
     },
     // ---- 30. Parco
-    // L'accalappiagatti: ogni 8 secondi una rete cala dove si vede l'ombra. I gomitoli che ci finiscono dentro restano fermi finché è giù.
-    {
-      stanza: 14, quale: 1, retino: true,
-      gomitoli: [['L', 60, 150, 1], ['L', 402, 140, -1], ['M', 236, 120, 1]],
-      piattaforme: [ramo(0, 260, 110), ramo(350, 260, 110)],
-    },
-    // ---- 31. Parco
-    // Tre zampilli a turno spingono in alto i gomitoli. In mezzo c'è un'altalena da rompere.
-    {
-      stanza: 14, quale: 0, zampilli: [80, 230, 380],
-      gomitoli: [['XL', 100, 90, 1], ['M', 230, 262, 1]],
-      piattaforme: [ramo(0, 250, 120), ramo(340, 250, 120), ...altalena(158, 170, 4)],
-    },
-    // ---- 32. Parco
-    // Il cancello: tre L chiusi dietro tre lucchetti. Chi gioca decide quando liberarli.
+    // Il cancello: celle una sopra l'altra. Per arrivare ai gomitoli in alto bisogna prima aprire sotto, e chi gioca decide quando.
     {
       stanza: 14, quale: 1,
-      gomitoli: [['L', 80, 80, 1], ['L', 230, 100, -1], ['L', 380, 80, 1], ['S', 92, 345, 1], ['S', 366, 355, -1]],
-      piattaforme: cancello(176, 3, 28),
+      gomitoli: [['M', 80, 30, 1], ['S', 80, 105, 1], ['S', 80, 180, 1], ['L', 230, 55, -1], ['S', 230, 150, 1], ['M', 380, 30, -1], ['S', 380, 105, -1], ['S', 380, 180, -1]],
+      piattaforme: cancello([[75, 145, 215], [105, 180], [75, 145, 215]], 28),
     },
   ];
 

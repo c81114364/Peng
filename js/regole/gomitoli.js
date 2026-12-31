@@ -1,7 +1,7 @@
 /* Peng: le taglie dei gomitoli e come rimbalzano. */
 (function (L) {
   'use strict';
-  const { GRAVITA, VENTO, CAMPO, LETTO, nuovoId, limita, pozza, evento, qui, spintaLetto } = L;
+  const { GRAVITA, VENTO, CAMPO, LETTO, nuovoId, limita, pozza, evento, qui, spintaLetto, sale } = L;
 
   const VX = 105;          // velocità orizzontale, uguale per tutte le taglie
 
@@ -19,7 +19,7 @@
   const URTO = { su: 430, giu: 260 }; // il treno che arriva addosso a un gomitolo lo fa saltare sopra il tetto o tuffare sotto, dalla parte più vicina
   const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
   function gomitolo(t, x, y, verso, vy) {
-    return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, dentro: null, arriva: false, giro: null, sopra: [-1, -1], sotto: [-1, -1], fessura: {} };
+    return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, dentro: null, arriva: false, giro: null, sopra: [-1, -1], sotto: [-1, -1], fessura: {}, cabina: null, versato: false };
   }
 
   // Un cuscino in caduta conta: ha dentro due gomitoli.
@@ -43,6 +43,7 @@
         g.x = cx + nx * r; g.y = cy + ny * r;
       } else g.y = ny < 0 ? p.y - r : p.y + p.h + r;
       if (Math.abs(ny) >= Math.abs(nx)) {
+        if (p.angolo !== undefined && ny < 0 && sale(st, g, p)) return;
         // Sopra la piattaforma il gomitolo conserva l'energia che ha, misurata rispetto a lei: su una cesta che scende non prende la rincorsa.
         if (ny < 0 && g.vy > (p.vy || 0)) g.vy = (p.vy || 0) - limita(g.vy - (p.vy || 0), VR_MIN, vr);
         else if (ny > 0 && g.vy < 0) g.vy = -g.vy;
@@ -65,6 +66,7 @@
   }
 
   function muoviGomitolo(st, g, dt) {
+    if (g.cabina !== null) return; // lo porta la ruota panoramica
     const r = g.r, vr = GOMITOLI[g.t].vr;
     if (g.arriva) { g.y += CALATA * (st.panico ? st.panico.fretta : 1) * dt; g.arriva = g.y < r + 10; return; } // in Panico e nel menu: appeso al filo, non è ancora in gioco
     if (st.vento) g.x += st.vento.dir * st.vento.soffio * st.vento.forza * VENTO.leggero[g.t] * dt;
@@ -79,7 +81,7 @@
     if (g.y < r) { g.y = r; g.vy = Math.abs(g.vy); }
     // Sul pavimento l'altezza del rimbalzo dipende solo dalla taglia, e dal letto se c'è.
     if (g.y > CAMPO.pavimento - r) {
-      g.y = CAMPO.pavimento - r; g.vy = -vr;
+      g.y = CAMPO.pavimento - r; g.vy = -vr; g.versato = false;
       if (g.giro) g.giro = [...g.giro.slice(1), g.giro[0]]; // uno speciale di Panico: a ogni rimbalzo mostra un'altra cosa
       if (pozza(st, g.x)) evento(st, 'schizzo', { x: g.x, r });
       const l = qui(st.letti, g.x);

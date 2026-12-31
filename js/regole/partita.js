@@ -4,7 +4,7 @@
   const { LIVELLI, PARTI, parteDi, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
-    preparaParco, muoviParco, muoviRetino, rialza, impigliato, bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
+    preparaParco, muoviParco, bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
 
   const VITE_INIZIALI = 3;
   // Fuori casa c'è l'accalappiagatti: dal livello 23 si hanno 60 secondi, poi si perde una vita. allarme = quando il conto si fa sentire.
@@ -57,7 +57,7 @@
     st.vento = l.vento ? { forza: l.vento, dir: 1, t: 0, soffio: 0, giro: 0, vel: 0 } : null; // t = a che punto è il ciclo; soffio = da 0 a 1; giro e vel = la girandola
     st.treno = l.treno ? { fase: 'via', t: l.treno, topi: [], seme: Math.floor(Math.random() * 2 ** 31) } : null; // treno = secondi già passati: il primo arriva prima degli altri. seme: da lì vengono i topolini
     st.tappeti = (l.tappeti || []).map(([x, w, v]) => ({ x, w, v, giro: 0 }));
-    preparaParco(st, l);
+    preparaParco(st);
     st.corda = 0;                  // secondi di corsa delle ceste appese
     st.cuscini = [];               // cuscini che stanno cadendo
     st.bucato = [];                // gomitoli in viaggio fra due oblò: nessuno li può toccare
@@ -105,7 +105,7 @@
   const ripreso = (st) => !st.panico && st.livello === PARTI[1].da - 1;
   function riportaACasa(st) {
     for (const k of ['gomitoli', 'piattaforme', 'fondi', 'cavi', 'graffi', 'segni', 'oggetti', 'cuscini', 'bucato', 'oblo', 'pozze', 'letti', 'tappeti']) st[k] = [];
-    st.robot = st.vento = st.treno = st.zampilli = st.retino = null; st.inCasa = true;
+    st.robot = st.vento = st.treno = null; st.inCasa = true;
     Object.assign(st.gatto, { x: CAMPO.w / 2, vx: 0, dir: 1, moto: 0, passo: 0, sparo: 0 });
   }
   // Il titolo della parte, prima di «Pronti…». Lo chiede la pagina: le regole e le prove non ne hanno bisogno.
@@ -124,13 +124,6 @@
       return;
     }
     perdeVita(st, 'colpito');
-  }
-  const scoperto = (st) => { const k = st.gatto; return !st.invulnerabile && !k.riparo && !bloccato(k) && k.scatto <= 0 && k.protetto <= 0; };
-  // La rete è calata sul gatto. Lo salva quello che lo salva da un gomitolo: allora si rialza subito, e la scatola si rompe.
-  function acchiappa(st) {
-    if (!scoperto(st)) rialza(st.retino);
-    else if (st.scatola) { colpisciGatto(st); rialza(st.retino); }
-    else { st.intatto = false; st.catturato = st.retino.preso = true; perdeVita(st, 'catturato'); }
   }
   function perdeVita(st, come) {
     if (!inIncubo(st)) st.vite--; // l'incubo finisce alla prima, senza costare una vita
@@ -235,8 +228,7 @@
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     for (const l of st.letti) l.colpo = Math.max(0, l.colpo - dtg);
     if (dtg > 0 && st.vento) muoviVento(st, dtg);
-    if (dtg > 0 && st.retino && muoviRetino(st, dtg)) { acchiappa(st); if (st.fase !== 'gioco') return; }
-    if (dtg > 0) for (const g of st.gomitoli) if (!impigliato(st, g)) muoviGomitolo(st, g, dtg);
+    if (dtg > 0) for (const g of st.gomitoli) muoviGomitolo(st, g, dtg);
     if (st.cuscini.length) muoviCuscini(st, dtg);
     if (dtg > 0 && st.oblo.length) { muoviBucato(st, dtg); st.gomitoli = st.gomitoli.filter((g) => !aspirato(st, g)); }
     for (const g of st.gomitoli) {
@@ -273,7 +265,7 @@
     if (toccato && effetto(st, 'focus')) k.riparo = true;
     // Lo stesso vale quando si perde la scatola: la protezione non scade a contatto.
     if (k.riparo && k.protetto <= 0 && !toccato) k.riparo = false;
-    if (toccato && scoperto(st)) colpisciGatto(st);
+    if (toccato && !st.invulnerabile && !k.riparo && !bloccato(k) && k.scatto <= 0 && k.protetto <= 0) colpisciGatto(st);
   }
 
   // Quando non c'è più niente da migliorare si passa al livello dopo senza scegliere.

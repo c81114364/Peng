@@ -15,7 +15,7 @@ const AIUTO = `Uso: node strumenti/banco.js [opzioni]
   --difesa scatto       parte con scatto, pancia o soffio
   --graffio doppio      parte con doppio, artiglio o tiragraffi
   --scatola             parte con la scatola addosso
-  --senza pozze         toglie ante, oblo, pozze, letti, robot, vento, tappeti, treno, zampilli o retino (anche più d'una, con la virgola)
+  --senza pozze         toglie ante, oblo, pozze, letti, robot, vento, tappeti o treno (anche più d'una, con la virgola)
   --intera gatto,graffio  partite intere, scegliendo quei miglioramenti a rotazione; "nessuno" per non sceglierne
   --panico              partite di Gattastrofe, dal primo livello finché durano le vite
   --da 1000             usa altre partite: serve a ricontrollare un risultato`;
@@ -44,7 +44,7 @@ function leggi(argomenti) {
     gioco: {
       giocatore: fra('giocatore', o.giocatore || 'pronto', Object.keys(G.GIOCATORI)), gradi,
       difesa: casella('difesa'), graffio: casella('graffio'), scatola: !!o.scatola, panico: !!o.panico,
-      senza: o.senza ? o.senza.split(',').map((s) => fra('senza', s, ['ante', 'oblo', 'pozze', 'letti', 'robot', 'vento', 'tappeti', 'treno', 'zampilli', 'retino'])) : [],
+      senza: o.senza ? o.senza.split(',').map((s) => fra('senza', s, ['ante', 'oblo', 'pozze', 'letti', 'robot', 'vento', 'tappeti', 'treno'])) : [],
       crescita: o.intera && (o.intera === 'nessuno' ? [null] : o.intera.split(',').map((k) => fra('intera', k, Object.keys(L.STATISTICHE)))),
     },
   };

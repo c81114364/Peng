@@ -98,7 +98,7 @@
     const k = st.gatto, cy = CAMPO.pavimento - SOFFIO.centro;
     for (const g of st.gomitoli) {
       const dx = g.x - k.x, dy = g.y - cy, d = Math.hypot(dx, dy), limite = SOFFIO.raggio + g.r;
-      if (d >= limite) continue;
+      if (d >= limite || g.cabina !== null) continue;
       const verso = Math.sign(dx) || k.dir, inverte = g.vx * verso < 0, basso = dy >= 0; // verso il pavimento non c'è spazio: solo di lato
       const nx = basso ? verso : dx / d, ny = basso ? 0 : dy / d, salta = -ny > 0.5 && g.vy > 0;
       if (inverte) g.vx = -g.vx;

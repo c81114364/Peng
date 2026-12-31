@@ -5,9 +5,9 @@
   const { NERO, disco, tratto } = D;
 
   const LARGA = 52, ALTA = 94; // mezza larghezza in basso e altezza della rete posata
-  // Cade, si schiaccia un attimo e resta lì. q = secondi da quando comincia a cadere, x e terra = dove si posa, su = di quanto è rialzata.
-  function rete(c, x, terra, q, su = 0) {
-    const giu = Math.min(1, q / 0.28), y = terra - su - 620 * (1 - giu * giu), dopo = Math.max(0, q - 0.28), molla = Math.sin(dopo * 26) * Math.exp(-dopo * 9) * 0.14;
+  // Cade sul gatto, si schiaccia un attimo e resta lì. q = secondi da quando è scaduto il tempo, x e terra = dove sta il gatto.
+  function rete(c, x, terra, q) {
+    const giu = Math.min(1, q / 0.28), y = terra - 620 * (1 - giu * giu), dopo = Math.max(0, q - 0.28), molla = Math.sin(dopo * 26) * Math.exp(-dopo * 9) * 0.14;
     c.save(); c.translate(x, y); c.scale(1 + molla, 1 - molla); c.lineJoin = 'round';
     const sagoma = () => { c.beginPath(); c.moveTo(-LARGA, 0); c.bezierCurveTo(-LARGA - 2, -ALTA * 0.62, -30, -ALTA, 0, -ALTA); c.bezierCurveTo(30, -ALTA, LARGA + 2, -ALTA * 0.62, LARGA, 0); c.closePath(); };
     // il manico, con cui qualcuno la tiene da fuori campo

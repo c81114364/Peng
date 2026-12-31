@@ -21,7 +21,7 @@
     gatto: { ...st.gatto }, caselle: { ...st.caselle },
     gomitoli: st.gomitoli.map((g) => ({ ...g, dentro: null, sopra: [...g.sopra], sotto: [...g.sotto] })), graffi: st.graffi.map((a) => ({ ...a })),
     tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })), letti: st.letti.map((l) => ({ ...l })), cuscini: st.cuscini.map((q) => ({ ...q })),
-    robot: st.robot && { ...st.robot }, vento: st.vento && { ...st.vento }, treno: st.treno && { ...st.treno }, zampilli: st.zampilli && { ...st.zampilli }, retino: st.retino && { ...st.retino },
+    robot: st.robot && { ...st.robot }, vento: st.vento && { ...st.vento }, treno: st.treno && { ...st.treno },
     piattaforme: st.piattaforme.map((p) => ({ ...p, nascosto: null })), bucato: st.bucato.map((b) => ({ ...b, g: { ...b.g, dentro: null } })),
   });
 
