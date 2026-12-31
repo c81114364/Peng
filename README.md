@@ -59,7 +59,7 @@ Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuo
 
 La storia è in tre parti (`PARTI`, dentro `js/regole/livelli.js`): "Verso la libertà" (1-10), "Di nuovo in casa" (11-20), "La grande fuga" (dal 21). Il titolo compare quando ne comincia una e riprendendo una partita. Finito il livello 10 Peng viene ripreso con la rete e riportato in casa (`RIPRESA`, dentro `js/regole/partita.js`): non costa vite. Titoli e scena si saltano graffiando.
 
-Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto, vicolo buio, strada, metropolitana. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
+Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto, vicolo buio, strada, metropolitana, parco (per ora quattro: ne resteranno due). Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
 Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 
 - 5: tre scatoloni senza coperchio (`aperto`); dopo una ventina di secondi gli S scavalcano da soli, l'M no
@@ -81,6 +81,10 @@ Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 - 26: quattro lampioni con un S dentro, che esce solo quando se ne rompe il vetro in fondo, e una fila di cartelli che copre il tiro (`lampione`)
 - 27: due colonne che fanno tre corsie, e ai lati due tappeti mobili che portano il gatto verso il centro (`colonna`, `tappeti`)
 - 28: un treno arriva, si ferma con le porte aperte e riparte; finché è lì XL e L restano sopra (`treno`)
+- 29: una ruota panoramica con sei cabine che girano, tre fisse e tre che si rompono (`cabine`)
+- 30: una rete cala ogni 8 secondi dove si vede l'ombra (`retino`)
+- 31: tre zampilli a turno spingono in alto i gomitoli, e in mezzo c'è un'altalena da rompere (`zampilli`, `altalena`)
+- 32: tre L chiusi dietro tre lucchetti (`cancello`)
 
 Il soffitto sta appena sopra il punto più alto che un gomitolo può raggiungere rimbalzando da terra (`CAMPO`, dentro `js/regole/base.js`). Restando fermi, in ogni livello passano almeno quattro secondi prima di essere toccati: lo controlla una prova.
 
@@ -94,6 +98,7 @@ Nel primo livello del tetto i blocchetti sono appesi a dei cavi (`cavo`): le cas
 Nel vicolo i muri scuri hanno fessure. Un gomitolo passa se è più piccolo della fessura e ci arriva quasi in cima al rimbalzo, quando sale e scende piano: per questo ogni taglia ha la sua, all'altezza a cui rimbalza da terra. Chi è troppo grande torna indietro (`fessura`, dentro `js/regole/gomitoli.js`).
 Nella strada i cartelli scorrono su un cavo: usciti da un lato rientrano dall'altro, vanno più piano dei gomitoli e portano con sé gli oggetti che ci cadono sopra (`muoviCartelli`, dentro `js/regole/ostacoli.js`). L'artiglio appeso invece resta dov'è: lo strappo è sul muro, non sul cartello.
 Nella metropolitana i tappeti mobili portano il gatto e gli oggetti a terra, non i gomitoli (`muoviTappeti`, dentro `js/regole/ambiente.js`). Il treno ripete sempre lo stesso giro: avviso, arrivo, porte aperte per 5 secondi, partenza (`TRENO`, dentro `js/regole/ostacoli.js`). Il gomitolo che si trova davanti salta sul tetto o si tuffa sotto (`URTO`, dentro `js/regole/gomitoli.js`), e le porte aspettano chi ci sta passando. A ogni fermata da ogni porta escono da 0 a 3 topolini (`TRENO.topi`): sono gli unici oggetti che arrivano a caso.
+Nel parco le cabine fanno un giro in 20 secondi e portano con sé gli oggetti (`RUOTA`). L'ombra della rete segna dov'era il gatto; un secondo e mezzo dopo la rete cala lì e chi c'è sotto perde una vita. Salva quello che salva dai gomitoli, e la scatola si rompe. I gomitoli che ci finiscono dentro restano fermi per 1,6 secondi (`RETINO`). Gli zampilli ribollono prima di partire, si fermano sotto i rami e non toccano il gatto (`ZAMPILLO`). Rotto un lucchetto si aprono le due sbarre della sua cella. Tutto dentro `js/regole/parco.js`; il disegno è in `js/disegno/parco.js`.
 Dal livello 23 c'è l'accalappiagatti: 60 secondi, poi si perde una vita (`CATTURA`, dentro `js/regole/partita.js`; la rete è in `js/disegno/cattura.js`). Il conto si ferma con il focus e in pausa, rallenta con l'erba gatta e ticchetta negli ultimi dieci secondi. Scatola e Difesa non salvano. In Gattastrofe non c'è.
 Le piattaforme di colore chiaro si possono rompere, quelle scure sono fisse (`PEZZI` e `FISSO`, dentro `js/disegno/piattaforme.js`). Basta un graffio, tranne per fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`) e dopo il primo si vedono rovinati.
 Gli oggetti che cadono si fermano sulle piattaforme e, come a terra, dopo 6 secondi spariscono. Se prima cede quello che li regge, tornano a cadere e il conto riparte (`cade`, dentro `js/regole/oggetti.js`).
@@ -129,6 +134,7 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `gomitoli.js` | taglie, velocità e rimbalzi |
 | `ambiente.js` | vento, pozze, letti a molle, tappeti mobili |
 | `ostacoli.js` | ante, ceste, cuscini che cadono, lavatrici, aspirapolvere, treno |
+| `parco.js` | ruota panoramica, accalappiagatti, zampilli, cancello: pezzi e movimenti |
 | `punti.js` | quanto vale ogni gomitolo, premi di fine livello, soglie delle vite extra |
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
 | `panico.js` | Gattastrofe: arrivi, difficoltà, gomitoli speciali, e il suo nome (`PANICO.nome`) |
@@ -138,7 +144,7 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `vetrina.js` | la partita che il computer gioca nel menu principale |
 | `base.js` | misure del campo, durata delle fasi, attrezzi comuni |
 
-**Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `cattura.js` (la rete), `titolo.js`, `storia.js`; un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
+**Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `cattura.js` (la rete), `parco.js` (ruota, zampilli, cancello), `titolo.js`, `storia.js`; un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
 
 **Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `vetrina.js` (il computer che gioca nel menu), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma), `carico.js` (solo dal menu di prova: aggiunge 25 gomitoli per volta e conta i fotogrammi al secondo, per vedere quanti ne regge un dispositivo), `spettatore.js` (solo dal menu di prova: gioca il computer).
 

@@ -15,7 +15,7 @@ function seme(a) {
 }
 
 // Gioca un livello con una vita sola. Opzioni: livello (da 0), giocatore, gradi, difesa, graffio, scatola,
-// senza (lista fra ante, oblo, pozze, letti, robot, vento, tappeti, treno). Con panico gioca una partita intera di Panico.
+// senza (lista fra ante, oblo, pozze, letti, robot, vento, tappeti, treno, zampilli, retino). Con panico gioca una partita intera di Panico.
 function gioca(o, numero) {
   const caso = seme(numero * 7919 + 17);
   const st = o.panico ? L.nuovoPanico(numero, o.difesa || undefined) : L.nuovaPartita(), senza = o.senza || [];
@@ -29,6 +29,8 @@ function gioca(o, numero) {
   if (senza.includes('robot')) st.robot = null;
   if (senza.includes('vento')) st.vento = null;
   if (senza.includes('tappeti')) st.tappeti = [];
+  if (senza.includes('zampilli')) st.zampilli = null;
+  if (senza.includes('retino')) st.retino = null;
   if (senza.includes('treno')) { st.treno = null; st.piattaforme = st.piattaforme.filter((p) => p.scarto === undefined); }
   if (!o.panico) { st.caselle.difesa = o.difesa || null; st.caselle.graffio = o.graffio || null; st.scatola = !!o.scatola; }
 
@@ -43,7 +45,7 @@ function gioca(o, numero) {
     }
   }
   const morto = st.fase === 'colpito';
-  if (st.catturato) r.da = 'tempo';
+  if (st.catturato) r.da = st.cattura ? 'rete' : 'tempo';
   else if (morto) {   // chi lo ha toccato: il gomitolo più vicino
     const distanza = (g) => Math.hypot(Math.max(0, Math.abs(g.x - st.gatto.x) - 12), Math.max(0, L.CAMPO.pavimento - 45 - g.y)) - g.r;
     r.da = st.gomitoli.reduce((a, b) => (distanza(b) < distanza(a) ? b : a)).t;

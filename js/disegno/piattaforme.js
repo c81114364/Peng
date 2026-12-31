@@ -1,7 +1,7 @@
 /* Peng: le piattaforme, intere e rovinate. */
 (function (L, D) {
   'use strict';
-  const { NERO, W, tratto, poli, disco, rett, scalaPronti, tela } = D;
+  const { NERO, W, tratto, poli, disco, rett, scalaPronti, tela, pezziParco } = D;
 
   /* ---------- pensili con l'anta a ribalta ----------
      Il mobile chiuso fa parte dello sfondo: niente contorno nero, perché non ferma niente.
@@ -157,7 +157,7 @@
       c.fillStyle = '#d8cfae'; c.fillRect(x, h - 22, l, 5); c.fillStyle = ombra; c.fillRect(x, h - 9, l, 9); const da = s < 0 ? l - w / 2 : x; rett(c, da + 6, 13, w / 2 - 12, 33, 4, VETRO); c.restore();
     }
   }
-  const NUOVI = { colonna, carrozza, porta };
+  const NUOVI = { colonna, carrozza, porta, ...pezziParco };
   function piattaforma(c, p) {
     if (NUOVI[p.aspetto]) { if (p.x + p.w > -30) { c.save(); c.translate(p.x, p.y); NUOVI[p.aspetto](c, p); c.restore(); } return; }
     c.save(); c.translate(p.x, p.y);

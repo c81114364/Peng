@@ -10,7 +10,7 @@
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, staffa, anta, assicella, telo, rotolo,
-    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione, colonna, treno } = L;
+    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione, colonna, treno, cabine, ramo, altalena, cancello } = L;
 
   // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
   const STANZE = [
@@ -28,6 +28,7 @@
     { nome: 'Vicolo buio', materiale: 'piastrelle', finale: 'Vicolo tranquillo!' },
     { nome: 'Strada', materiale: 'piastrelle', finale: 'Strada libera!' },
     { nome: 'Metropolitana', materiale: 'piastrelle', finale: 'Fine corsa!' },
+    { nome: 'Parco', materiale: 'legno', finale: 'Aria di libertà!' },
   ];
   const COPPIA = { sx: 'topolino', dx: 'lisca' }; // i due S di ogni M grande, nel livello 24
   const LAMPIONI = [[30, 150], [372, 150], [120, 80], [282, 80, 'doppio']]; // dove stanno nel livello 26, e che cosa ha dentro il loro S
@@ -234,6 +235,34 @@
       stanza: 13, treno: 1,
       gomitoli: [['XL', 90, 110, -1, { sx: { qui: 'tiragraffi', dx: 'erba' }, dx: { sx: 'pancia', dx: { dx: 'croccantini' } } }], ['M', 420, 150, 1, { sx: 'scatola' }]],
       piattaforme: treno(215),
+    },
+    // ---- 29. Parco
+    // La ruota panoramica: sei cabine girano piano, una fissa e una che si rompe, e i varchi per colpire cambiano di continuo.
+    {
+      stanza: 14, quale: 0,
+      gomitoli: [['L', 60, 60, 1], ['L', 400, 80, -1], ['M', 230, 262, 1], ['S', 60, 330, 1]],
+      piattaforme: cabine('fcfcfc'),
+    },
+    // ---- 30. Parco
+    // L'accalappiagatti: ogni 8 secondi una rete cala dove si vede l'ombra. I gomitoli che ci finiscono dentro restano fermi finché è giù.
+    {
+      stanza: 14, quale: 1, retino: true,
+      gomitoli: [['L', 60, 150, 1], ['L', 402, 140, -1], ['M', 236, 120, 1]],
+      piattaforme: [ramo(0, 260, 110), ramo(350, 260, 110)],
+    },
+    // ---- 31. Parco
+    // Tre zampilli a turno spingono in alto i gomitoli. In mezzo c'è un'altalena da rompere.
+    {
+      stanza: 14, quale: 0, zampilli: [80, 230, 380],
+      gomitoli: [['XL', 100, 90, 1], ['M', 230, 262, 1]],
+      piattaforme: [ramo(0, 250, 120), ramo(340, 250, 120), ...altalena(158, 170, 4)],
+    },
+    // ---- 32. Parco
+    // Il cancello: tre L chiusi dietro tre lucchetti. Chi gioca decide quando liberarli.
+    {
+      stanza: 14, quale: 1,
+      gomitoli: [['L', 80, 80, 1], ['L', 230, 100, -1], ['L', 380, 80, 1], ['S', 92, 345, 1], ['S', 366, 355, -1]],
+      piattaforme: cancello(176, 3, 28),
     },
   ];
 

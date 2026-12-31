@@ -25,6 +25,7 @@ canvas { display: block; }
 #app[data-stanza="11"] { --fondo: #302b52; --piano: #1e1a38; }
 #app[data-stanza="12"] { --fondo: #2f4254; --piano: #1c2938; }
 #app[data-stanza="13"] { --fondo: #4a3f3c; --piano: #2e2726; }
+#app[data-stanza="14"] { --fondo: #3b4f5c; --piano: #24333d; }
 
 #stato { grid-area: stato; display: grid; grid-template-columns: auto auto; column-gap: 12px; align-items: baseline; justify-content: start; }
 #stato h2 { font-size: 24px; }

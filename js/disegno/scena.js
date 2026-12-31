@@ -3,7 +3,7 @@
   'use strict';
   const { LIVELLI, STANZE, PARTI, PANICO, CATTURA, RIPRESA, FASI, inIncubo, scenario, effetto, quotaCeste } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
-    disegnaPozza, increspa, letto, tappeti, rotaia, aspirapolvere, vento, proietta, ombra, carrucole, cavi, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
+    disegnaPozza, increspa, letto, tappeti, rotaia, ruota, zampilli, ombraRete, retino, aspirapolvere, vento, proietta, ombra, carrucole, cavi, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
     disco, gatto, rete, sipario, LANA } = D;
 
   function stanza(c, n, quale) {
@@ -98,7 +98,7 @@
     if (st.oblo.length) { inViaggio(c, st, t, true); st.oblo.forEach((_, i) => oblo(c, st, i, k, t, fermo, finito, fondo)); }
     if (resta > 0) st.pozze.forEach((p, i) => { c.save(); c.translate(0, GIU); disegnaPozza(c, p, resta); increspa(c, p, i, st.mondo); c.restore(); });
     c.save(); c.translate(0, GIU); for (const l of st.letti) letto(c, l, gk.x, resta); c.restore();
-    if (st.tappeti.length) tappeti(c, st); if (st.robot) aspirapolvere(c, st, t, fermo, finito);
+    ruota(c, st); zampilli(c, st); if (st.tappeti.length) tappeti(c, st); if (st.robot) aspirapolvere(c, st, t, fermo, finito);
     if (st.vento) vento(c, st, finito);
     if (erba) { c.fillStyle = 'rgba(170,230,90,.13)'; c.fillRect(0, 0, W, H); }
     if (fermo) { c.fillStyle = 'rgba(150,215,255,.16)'; c.fillRect(0, 0, W, H); }
@@ -126,6 +126,7 @@
     }
 
     // gatto
+    if (!finito) ombraRete(c, st);
     const perso = st.fase === 'colpito' || st.fase === 'finita', ripresa = st.fase === 'ripresa' && !st.inCasa, preso = (perso && st.catturato) || ripresa, ko = perso && !preso, furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
     const sveglio = !!st.panico && st.panico.sveglio, spavento = sveglio && st.fase === 'risveglio' && st.tFase < 1.6; // sul letto, prima col pelo dritto e poi tranquillo
     if (!(st.fase === 'gioco' && gk.riparo && !furia && !soffio && !fermo && Math.sin(t * 40) > 0.3)) {
@@ -140,7 +141,8 @@
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }
-    if (preso) rete(c, gk.x, PAV + 8, st.fase === 'finita' ? 9 : st.tFase);
+    if (preso && !(st.retino && st.retino.preso)) rete(c, gk.x, PAV + 8, st.fase === 'finita' ? 9 : st.tFase);
+    retino(c, st, finito);
     if (fx) fx(c);
     if (st.fase === 'ripresa') { // la rete, il buio, la cucina
       const q = st.tFase - RIPRESA.buio; sipario(c, gk.x, PAV - 40, Math.min(1, Math.abs(q < 0 ? q : Math.max(0, q - 0.15)) / 0.7)); if (q > 0.7) cartello(c, 'Riportato a casa!');
