@@ -16,6 +16,8 @@ Non serve installare nulla: basta aprire `index.html`.
 
 "Come si gioca", nel menu principale, mostra gli stessi comandi con sei scenette che scorrono da sole.
 A riposo la levetta mostra dove appoggiare il pollice, nella barra sotto il campo, ma nasce ovunque lo si appoggi nella metà sinistra; distanze in `LEVA`, dentro `js/pagina/comandi.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/regole/gatto.js`.
+Uscendo dalla pausa si riparte dopo un conto alla rovescia di 3 secondi, con la scena ferma e in vista (`ATTESA`, dentro `js/pagina/pannelli.js`).
+
 Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sito pubblico questi tasti, il menu di prova e il pulsante che ferma l'immagine non ci sono (`PUBBLICA`, dentro `js/pagina/base.js`).
 
 ## Oggetti e miglioramenti
@@ -41,12 +43,12 @@ Il record resta sul dispositivo (`js/pagina/record.js`): si aggiorna a ogni pann
 
 ## Gattastrofe
 
-Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuoto, doppio graffio, 3 vite, niente miglioramenti e nessun oggetto tranne quelli dei gomitoli speciali. I gomitoli scendono dal soffitto appesi a un filo e poi si staccano. Le regole stanno in `js/regole/panico.js`.
+Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuoto, doppio graffio, 3 vite, niente miglioramenti e nessun oggetto tranne quelli dei gomitoli speciali e la propria mossa. I gomitoli scendono dal soffitto appesi a un filo e poi si staccano. Le regole stanno in `js/regole/panico.js`.
 
 - Ogni scoppio riempie la barra in cima al campo; dopo 12 si sale di livello, fino al 99. Riempita l'ultima barra non arriva più niente e resta da svuotare il campo.
 - Salendo, i gomitoli sono più grandi, più veloci, più numerosi e più fitti (`taglia`, `velocitaPanico`, `limite`, `intervallo`). Chi non colpisce niente per qualche secondo se ne trova di più, e più in fretta (`OZIO`).
 - I gomitoli speciali non si dividono, cambiano a ogni rimbalzo e danno subito quello che mostrano quando li si colpisce (`SPECIALI`). Valgono 1.000 punti. Ogni 10 livelli arriva quello d'oro: l'occhio ferma tutto come il focus, le forbici fanno sparire tutti i gomitoli. Ogni 15 quello d'argento, con una mossa di Difesa: scatto, pancia o soffio.
-- La Difesa resta finché non si perde una vita o se ne prende un'altra. La ricarica del Soffio, che si allunga a ogni uso, torna quella iniziale quando cambia la stanza.
+- La mossa di Difesa (scatto, pancia o soffio) si sceglie prima di cominciare e non si perde mai, nemmeno con una vita: la cambia solo il gomitolo d'argento, che resta in campo finché non lo si scoppia. Ogni scoppio accorcia la ricarica di mezzo secondo (`PANICO.ricarica`). Quella del Soffio, che si allunga a ogni uso, torna quella iniziale quando cambia la stanza.
 - Dopo ogni 10 livelli cambia la stanza (`VUOTE`, in fondo a `js/regole/livelli.js`), senza fermare il gioco: quella nuova si disegna un pezzo alla volta durante il livello prima (`preparaDopo`, in `js/disegno/scena.js`) e al cambio l'altra sfuma.
 - Persa una vita il campo si svuota e la barra torna a zero; livello e punti restano. Le vite extra arrivano alle stesse soglie della partita normale.
 - Il record è separato. Una partita di Gattastrofe non si riprende: uscendo finisce. Quella normale resta dov'era.
@@ -173,7 +175,7 @@ node strumenti/banco.js --livelli 11-16 --partite 120
 node strumenti/banco.js --livelli 8,12 --difesa scatto --gradi gatto=10
 node strumenti/banco.js --livelli 15,16 --senza pozze
 node strumenti/banco.js --intera gatto,graffio
-node strumenti/banco.js --panico --partite 24
+node strumenti/banco.js --panico --difesa pancia --partite 24
 ```
 
 `--aiuto` elenca tutte le opzioni. Per leggere bene i risultati:

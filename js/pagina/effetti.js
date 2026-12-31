@@ -64,6 +64,10 @@
     for (const s of scritte) { const x = Math.max(110, Math.min(CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
     for (const s of cifre) { k.globalAlpha = Math.min(1, s.vita * 4); k.font = `${s.corpo}px "Lilita One", sans-serif`; k.lineWidth = 5; k.strokeStyle = NERO; k.strokeText(s.testo, s.x, s.y); k.fillStyle = '#ffd45c'; k.fillText(s.testo, s.x, s.y); }
     k.globalAlpha = 1;
+    if (P.attesa > 0) { // il conto alla rovescia, alto e un po' trasparente: sotto si devono vedere i gomitoli
+      k.globalAlpha = 0.85; k.font = '84px "Lilita One", sans-serif'; k.textBaseline = 'middle'; k.lineWidth = 12; k.strokeStyle = NERO; k.strokeText(Math.ceil(P.attesa), CAMPO.w / 2, 250); k.fillStyle = '#fff4dc'; k.fillText(Math.ceil(P.attesa), CAMPO.w / 2, 250);
+      k.globalAlpha = 1; k.textBaseline = 'alphabetic';
+    }
   }
 
   Object.assign(P, { reagisci, muoviEffetti, disegnaEffetti, pulisciEffetti });

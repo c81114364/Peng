@@ -126,7 +126,7 @@ function decidi(vista, oggetti, margine) {
 // senza (lista fra ante, oblo, pozze, letti, robot, vento). Con panico gioca una partita intera di Panico.
 function gioca(o, numero) {
   const caso = seme(numero * 7919 + 17), { errore, reazione } = GIOCATORI[o.giocatore || 'pronto'], margine = errore * 1.5;
-  const st = o.panico ? L.nuovoPanico(numero) : L.nuovaPartita(), sbagli = new Map(), senza = o.senza || [];
+  const st = o.panico ? L.nuovoPanico(numero, o.difesa || undefined) : L.nuovaPartita(), sbagli = new Map(), senza = o.senza || [];
   if (!o.panico) { st.vite = 1; Object.assign(st.gradi, o.gradi); L.caricaLivello(st, o.livello); }
   for (const k of ['punti', 'viteExtra', 'vitaCaduta', 'intatto']) if (o[k] !== undefined) st[k] = o[k]; // continua una partita
   if (senza.includes('ante')) st.piattaforme = st.piattaforme.filter((p) => p.aspetto !== 'anta');

@@ -250,7 +250,8 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.tap('#bPanico'); await premi('[data-f="iniziaPanico"]'); assert.deepEqual(await partita(), [0, 0, true]); await quando(p, () => document.getElementById('nomeStanza').textContent === 'Gattastrofe');
     await p.evaluate(() => { const s = Peng.stato; s.fase = 'gioco'; s.invulnerabile = true; s.punti = 12000; s.livello = 7; }); await p.tap('#bPausa'); assert.match(await p.textContent('#pannello'), /Livello 8, Gattastrofe/);
     await premi('[data-f="conferma"][data-v="menu"]'); assert.match(await p.textContent('#pannello'), /Uscire da .+\?.*livello 8, 12\.000 punti/); await premi('[data-f="indietro"]'); assert.equal(await vista(p), 'pausa');
-    await p.evaluate(() => { Peng.stato.invulnerabile = false; }); await premi('[data-f="conferma"]:not([data-v])'); await premi('[data-f="nuova"]'); assert.deepEqual(await partita(), [0, 0, true], 'ricominciando si resta in Gattastrofe');
+    await p.evaluate(() => { Peng.stato.invulnerabile = false; }); await premi('[data-f="conferma"]:not([data-v])'); await premi('[data-f="nuova"]'); assert.equal(await vista(p), 'panico'); await premi('[data-f="indietro"]'); assert.deepEqual([await vista(p), await partita()], ['pausa', [7, 12000, true]], 'finché non si sceglie la mossa la partita resta');
+    await premi('[data-f="conferma"]:not([data-v])'); await premi('[data-f="nuova"]'); await premi('[data-f="iniziaPanico"][data-v="soffio"]'); assert.deepEqual([await partita(), await p.evaluate(() => Peng.stato.caselle.difesa)], [[0, 0, true], 'soffio'], 'ricominciando si resta in Gattastrofe e si sceglie di nuovo la mossa');
     await p.evaluate(() => { const s = Peng.stato; s.punti = 7000; s.vite = 0; s.fase = 'finita'; }); await quando(p, () => Peng.vista === 'finita'); assert.match(await p.textContent('.punteggio'), /7\.000 puntiRecord 12\.000, livello 8/); assert.equal(await p.locator('[data-f="nuova"]').count(), 1);
     await premi('[data-f="menu"]'); assert.deepEqual([await vista(p), await partita(), await p.textContent('#bGioca'), await p.textContent('#record')], ['titolo', [11, 9000, false], 'Continua dal livello 12', 'Record 9.000, livello 12Gattastrofe 12.000, livello 8']);
     await p.tap('#bPanico'); await premi('[data-f="iniziaPanico"]'); await p.waitForTimeout(60); await p.reload(); assert.deepEqual([await partita(), await p.textContent('#bGioca')], [[11, 9000, false], 'Continua dal livello 12'], 'chiudendo il gioco la partita normale non si perde');
@@ -283,6 +284,15 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.deepEqual(await p.evaluate(() => [Peng.stato.prova, Peng.stato.invulnerabile, Peng.stato.gomitoli.every((g) => g.x >= g.r - 1 && g.x <= 461 - g.r)]), [true, true, true]);
     await p.evaluate(() => { Peng.stato = Logica.nuovaPartita(6); Peng.stato.fase = 'gioco'; }); await quando(p, () => document.getElementById('carico').hidden);
     await prova(); await quando(p, () => !document.getElementById('carico').hidden); assert.ok(await p.evaluate(() => Peng.stato.gomitoli.length >= 25));
+  }));
+
+  test('uscendo dalla pausa si riparte dopo 3 secondi, con tutto fermo e in vista', () => conPagina({}, async (p) => {
+    await inGioco(p); await p.evaluate(() => { Peng.stato.invulnerabile = true; }); const dove = () => p.evaluate(() => [Peng.stato.tempoTotale, Peng.stato.graffi.length, Peng.vista, Peng.attesa > 0]);
+    await p.keyboard.press('KeyP'); await pannelloPronto(p); const [fermo] = await dove(); await p.click('[data-f="chiudi"]'); assert.ok(await p.evaluate(() => Peng.attesa > 2.5)); await p.waitForTimeout(700); await p.keyboard.press('Space'); await p.waitForTimeout(100);
+    assert.deepEqual(await dove(), [fermo, 0, 'gioco', true]); assert.ok(await p.evaluate(() => document.getElementById('velo').hidden));
+    await p.keyboard.press('KeyP'); assert.equal(await vista(p), 'pausa', 'si può rimettere in pausa'); await pannelloPronto(p); await p.click('[data-f="chiudi"]'); assert.ok(await p.evaluate(() => Peng.attesa > 2.5), 'e il conto riparte da capo');
+    await p.evaluate(() => { Peng.attesa = 0.2; }); await quando(p, () => Peng.stato.tempoTotale > 0 && Peng.attesa <= 0); await p.waitForTimeout(150); const [dopo, graffi] = await dove(); assert.ok(dopo > fermo); assert.equal(graffi, 0, 'il graffio premuto durante il conto non parte');
+    await p.keyboard.press('KeyP'); await pannelloPronto(p); await p.evaluate(() => { Peng.stato.fase = 'pronti'; Peng.stato.tFase = 0; }); await p.click('[data-f="chiudi"]'); assert.equal(await p.evaluate(() => Peng.attesa), 0, 'prima del via basta «Pronti…»');
   }));
 
   test('partita interrotta: dal menu e riaprendo il gioco il livello ricomincia dall’inizio; la pausa invece riprende da dove si era', () => conPagina({}, async (p) => {

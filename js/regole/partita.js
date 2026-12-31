@@ -32,7 +32,7 @@
   }
 
   // seme = da che cosa dipendono gli arrivi: lo stesso seme, gli stessi gomitoli
-  const nuovoPanico = (seme) => nuovaPartita(0, { seme });
+  const nuovoPanico = (seme, mossa = 'scatto') => nuovaPartita(0, { seme, mossa }); // mossa = la Difesa scelta
 
   function caricaLivello(st, n) {
     if (n !== st.livello) { st.vitaCaduta = false; st.intatto = true; }
@@ -102,7 +102,7 @@
     }
     st.vite--;
     st.morti++;
-    posaOggetti(st); st.caselle.difesa = null; // le statistiche restano
+    posaOggetti(st); if (!st.panico) st.caselle.difesa = null; // le statistiche restano
     evento(st, 'colpito', { x: k.x });
     fase(st, 'colpito');
     segna(st, () => (st.vite > 0 ? fotografa(st) : finita(st)));

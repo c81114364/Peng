@@ -3,11 +3,11 @@
    st.livello conta i livelli da 0, come nella partita normale; st.panico tiene il resto e altrove è null. */
 (function (L) {
   'use strict';
-  const { CAMPO, TAGLIE, GOMITOLI, PUNTI, gomitolo, limita, evento, guadagna, raccogli, effetto, scenario } = L;
+  const { CAMPO, TAGLIE, GOMITOLI, PUNTI, gomitolo, limita, evento, guadagna, raccogli, effetto, scenario, OGGETTI } = L;
 
   // nome = come si chiama dappertutto, scoppi = quanti ne servono per un livello, stanza = ogni quanti livelli si cambia stanza,
-  // premio = punti di un gomitolo speciale
-  const PANICO = { nome: 'Gattastrofe', livelli: 99, scoppi: 12, stanza: 10, premio: 1000 };
+  // premio = punti di un gomitolo speciale, ricarica = secondi di ricarica della Difesa risparmiati a ogni scoppio
+  const PANICO = { nome: 'Gattastrofe', livelli: 99, scoppi: 12, stanza: 10, premio: 1000, ricarica: 0.5 };
   // I gomitoli speciali: ogni quanti livelli arrivano e che cosa mostrano, a turno, a ogni rimbalzo. Colpiti, danno quello che mostrano.
   const SPECIALI = [{ ogni: 10, giro: ['focus', 'forbici'] }, { ogni: 15, giro: ['scatto', 'pancia', 'soffio'] }];
   // Quanti scoppi restano da fare in un gomitolo, contando quelli in cui si divide.
@@ -31,10 +31,11 @@
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
-  // All'inizio e dopo ogni vita persa: campo vuoto, barra a zero, doppio graffio.
+  // All'inizio e dopo ogni vita persa: campo vuoto, barra a zero, doppio graffio e la propria mossa di Difesa (mossa).
+  // La mossa si sceglie prima di cominciare e non si perde mai: la cambia solo il gomitolo d'argento.
   function preparaPanico(st) {
     Object.assign(st.panico, { barra: 0, visti: st.colpi, attesa: 0, ozio: 0, chiuso: false, attesi: speciali(st) });
-    st.panico.prossimo = taglia(st, caso(st.panico)); st.caselle.graffio = 'doppio';
+    st.panico.prossimo = taglia(st, caso(st.panico)); st.caselle.graffio = 'doppio'; st.caselle.difesa = st.panico.mossa;
   }
   const speciali = (st) => SPECIALI.filter((s) => (st.livello + 1) % s.ogni === 0).map((s) => s.giro); // ai livelli 10, 20, 30… e 15, 30, 45…
   const peso = (st) => st.gomitoli.reduce((s, g) => s + (g.giro ? 0 : PESO[g.t]), 0);
@@ -53,6 +54,7 @@
 
   function muoviPanico(st, dt) {
     const p = st.panico, nuovi = st.colpi - p.visti, fermo = effetto(st, 'focus');
+    if (nuovi && st.gatto.ricarica > 0) st.gatto.ricarica = Math.max(1e-6, st.gatto.ricarica - PANICO.ricarica * nuovi); // mai zero: a finirla è muoviGatto, che avvisa
     p.visti = st.colpi; if (!p.chiuso) p.barra += nuovi; p.ozio = nuovi ? 0 : fermo ? p.ozio : p.ozio + dt;
     while (!p.chiuso && p.barra >= PANICO.scoppi) if (st.livello < PANICO.livelli - 1) { p.barra -= PANICO.scoppi; sali(st); } else { p.barra = PANICO.scoppi; p.chiuso = true; }
     if (p.chiuso || fermo) return;
@@ -68,6 +70,7 @@
   function apriSpeciale(st, g) {
     const via = (x, punti) => { st.colpi++; evento(st, 'scoppio', { x: x.x, y: x.y, t: x.t, punti }); guadagna(st, punti); };
     st.gomitoli.splice(st.gomitoli.indexOf(g), 1); via(g, PANICO.premio);
+    if (OGGETTI[g.giro[0]].casella === 'difesa') st.panico.mossa = g.giro[0];
     if (g.giro[0] !== 'forbici') { raccogli(st, g.giro[0]); return; }
     for (const x of st.gomitoli.splice(0)) { st.lanci++; via(x, PUNTI[x.t]); }
     evento(st, 'raccolto', { oggetto: 'forbici', x: st.gatto.x });

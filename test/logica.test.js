@@ -1152,9 +1152,22 @@ test('panico: gli speciali si colpiscono col graffio e con la pancia all’aria'
   const due = inPanico(); due.panico.attesa = 99; due.caselle.difesa = 'pancia'; const vicino = (g) => Object.assign(g, { vx: 0, vy: 0 }); due.gomitoli = [vicino(conGiro(C, P - 60, ['forbici'])), vicino(L.gomitolo('S', C + 5, P - 50, 1)), vicino(L.gomitolo('XL', 60, 120, 1))]; L.passo(due, { ...FERMO, difesa: true }, L.PASSO); avanza(due, 0.2); assert.equal(due.gomitoli.length, 0, 'le forbici li tolgono tutti, senza inciampare in quelli già spariti');
 });
 
-test('panico: la Difesa resta salendo di livello e si perde con la vita; il Soffio torna veloce a ogni stanza', () => {
-  const st = inPanico(3, 8); st.caselle.difesa = 'soffio'; st.gatto.soffi = 3; sale(st); assert.deepEqual([st.livello, st.caselle.difesa, st.gatto.soffi], [9, 'soffio', 3]); sale(st); assert.deepEqual([st.livello, st.caselle.difesa, st.gatto.soffi], [10, 'soffio', 0]);
-  avanza(st, 1); st.invulnerabile = false; st.gomitoli = [L.gomitolo('L', st.gatto.x, P - 40, 1)]; passa(st); assert.deepEqual([st.fase, st.caselle.difesa], ['colpito', null]);
+test('panico: la mossa scelta resta salendo di livello e perdendo una vita, e la cambia solo il gomitolo d’argento', () => {
+  assert.equal(L.nuovoPanico(1).caselle.difesa, 'scatto'); const st = L.nuovoPanico(3, 'soffio'); st.invulnerabile = true; avanza(st, 1.2); assert.equal(st.caselle.difesa, 'soffio');
+  L.caricaLivello(st, 8); st.fase = 'gioco'; st.gatto.soffi = 3; sale(st); assert.deepEqual([st.livello, st.caselle.difesa, st.gatto.soffi], [9, 'soffio', 3]); sale(st); assert.deepEqual([st.livello, st.caselle.difesa, st.gatto.soffi], [10, 'soffio', 0], 'il Soffio torna veloce a ogni stanza');
+  const muore = () => { st.invulnerabile = false; Object.assign(st.gatto, { protetto: 0, riparo: false, scatto: 0 }); st.gomitoli = [L.gomitolo('L', st.gatto.x, P - 40, 1)]; passa(st); assert.equal(st.fase, 'colpito'); const d = st.caselle.difesa; avanza(st, 2.5); st.invulnerabile = true; return [d, st.fase, st.caselle.difesa]; };
+  assert.deepEqual(muore(), ['soffio', 'gioco', 'soffio']);
+  const g = conGiro(100, 200, ['pancia', 'soffio', 'scatto']); st.gomitoli = [g]; L.apriSpeciale(st, g); assert.equal(st.caselle.difesa, 'pancia'); assert.deepEqual(muore(), ['pancia', 'gioco', 'pancia']);
+});
+
+test('panico: il gomitolo d’argento resta in campo finché non lo si scoppia', () => {
+  const st = inPanico(4, 14); st.panico.attesi = [ARGENTO]; for (let i = 0; i < 60 / L.PASSO; i++) { st.panico.attesa = 1e9; passa(st); } assert.equal(st.gomitoli.filter((g) => g.giro).length, 1);
+});
+
+test('panico: ogni scoppio accorcia la ricarica, e quando finisce il gioco avvisa', () => {
+  const st = inPanico(); st.caselle.difesa = 'pancia'; st.panico.attesa = 1e9; st.gatto.ricarica = st.gatto.ricaricaPiena = 15; st.colpi += 4; passa(st); assert.ok(Math.abs(st.gatto.ricarica - (15 - 4 * L.PANICO.ricarica)) < 0.02, st.gatto.ricarica);
+  st.eventi.length = 0; st.gatto.ricarica = 0.3; st.colpi++; passa(st); passa(st); assert.equal(st.gatto.ricarica, 0); assert.equal(st.eventi.filter((e) => e.tipo === 'pronta').length, 1);
+  const normale = L.nuovaPartita(); avanza(normale, 1.2); normale.gatto.ricarica = 15; normale.colpi += 4; passa(normale); assert.ok(normale.gatto.ricarica > 14.9, 'solo in Gattastrofe');
 });
 
 test('panico: ogni dieci livelli cambia la stanza, e intanto si continua a giocare', () => {

@@ -5,7 +5,7 @@
   const { $, app, velo, pannello, PUBBLICA, inGioco, comandi, lasciaLeva, misura, schermoPossibile, nomeSchermo, schermoIntero, pulisciEffetti, icona, aggiornaStato,
     salvaRecord, salvaPartita, nuovaSfida, eRecord, cifra, testoRecord, guida, avviaGuida, cambiaLezione, aggiungiGomitoli } = P;
 
-  let tornaA = 'titolo';       // da dove si sono aperte le impostazioni o la conferma: titolo o pausa
+  let tornaA = 'titolo';       // da dove si è aperto un pannello che ha «Indietro»: titolo, pausa o fine partita
   let apertoA = 0;             // quando si è aperto il pannello
   let uscita = false;          // la conferma riguarda l'uscita da Panico, non il ricominciare
   let sospesa = null;          // la partita normale, messa da parte mentre si gioca a Panico
@@ -17,13 +17,17 @@
   // Dalla prima stanza i due modi di ricominciare sono lo stesso: ne basta uno.
   const ricomincia = (da) => (da ? `<button class="forte" data-f="nuova" data-v="${da}">Riparti dal livello ${da + 1}</button><div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`
     : '<div class="fila"><button class="forte" data-f="nuova">Ricomincia</button><button data-f="menu">Menu principale</button></div>');
+  const secondi = (mossa) => String(mossa.ricarica).replace('.', ',') + ' s';
   const gettoni = (...tipi) => tipi.map((t) => `<canvas width="96" height="96" data-i="${t}"></canvas>`).join('');
+  // Le mosse di Gattastrofe: che cosa fanno e in quanti secondi si ricaricano.
+  const MOSSE = [['scatto', 'Attraversi i gomitoli', `ogni ${secondi(L.SCATTO)}`], ['pancia', 'Graffi chi si avvicina', `ogni ${secondi(L.PANCIA)}`], ['soffio', 'Respingi i gomitoli', `ogni ${L.SOFFIO.ricarica}+ s`]];
   const PANNELLI = {
     guida,
-    panico: () => `<h2>${PANICO.nome}</h2><p>Niente piattaforme e gomitoli senza fine, sempre più grandi e veloci. Riempi la barra in alto per salire di livello, fino al ${PANICO.livelli}.</p>
-      <div class="speciali"><b>Ogni 10 livelli</b><span>${gettoni('focus', 'forbici')}</span><i>ferma tutto o svuota il campo</i><b>Ogni 15 livelli</b><span>${gettoni('scatto', 'pancia', 'soffio')}</span><i>una mossa di Difesa</i></div>
-      <p>Questi gomitoli cambiano a ogni rimbalzo: scegli quando colpirli.</p>
-      ${testoRecord('panico') ? `<p><b>${testoRecord('panico')}</b></p>` : ''}<div class="fila"><button class="forte" data-f="iniziaPanico">Comincia</button><button data-f="indietro">Indietro</button></div>`,
+    panico: () => `<h2>${PANICO.nome}</h2><p>Gomitoli senza fine, fino al livello ${PANICO.livelli}.${testoRecord('panico') ? ` <b class="intero">${testoRecord('panico')}</b>` : ''}</p>
+      <h3>Scegli la tua mossa</h3><div class="scelte mosse">${MOSSE.map(([k, testo, ricarica]) => `<button data-f="iniziaPanico" data-v="${k}"><canvas width="104" height="104" data-i="${k}"></canvas><b>${OGGETTI[k].nome}</b><span>${testo}</span><strong>${ricarica}</strong></button>`).join('')}</div>
+      <p>Resta anche se perdi una vita, e ogni scoppio la ricarica prima.</p>
+      <div class="speciali"><b>Ogni 10 livelli</b><span>${gettoni('focus', 'forbici')}</span><i>ferma tutto o svuota il campo</i><b>Ogni 15 livelli</b><span>${gettoni('scatto', 'pancia', 'soffio')}</span><i>cambia la tua mossa</i></div>
+      <button data-f="indietro">Indietro</button>`,
     pausa: () => `<h2>Pausa</h2><p>Livello ${P.stato.livello + 1}, ${P.stato.panico ? PANICO.nome : STANZE[LIVELLI[P.stato.livello].stanza].nome.toLowerCase()}. Prossima vita a ${cifra(L.sogliaVita(P.stato.viteExtra))} punti.</p><button class="forte" data-f="chiudi">Riprendi</button>
       <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}${PUBBLICA ? '' : '<button data-f="prova">Menu di prova</button>'}</div>
       <div class="fila voci"><button data-f="conferma">Ricomincia da capo</button><button data-f="${P.stato.panico ? 'conferma' : 'menu'}" data-v="menu">Menu principale</button></div>`,
@@ -50,7 +54,8 @@
     pannello.innerHTML = PANNELLI[P.vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i));
     const b = a && a.f && pannello.querySelector(`[data-f="${a.f}"]${a.v ? `[data-v="${a.v}"]` : ''}`); if (b) b.focus({ preventScroll: true });
   }
-  function cambiaVista(v) { P.vista = v; if (!['impostazioni', 'guida', 'conferma', 'panico'].includes(v)) app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
+  function cambiaVista(v) { P.vista = v; if (!['impostazioni', 'guida', 'conferma', 'panico'].includes(v)) app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; P.attesa = 0; }
+  const ATTESA = 3; // secondi di conto alla rovescia uscendo dalla pausa, per non farsi sorprendere da un gomitolo
   // Pausa e menu di prova si aprono solo giocando.
   function apri(v) { if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (!['gioco', 'ferma'].includes(P.vista) || !inGioco()))) return; mostra(v); }
   // Per guardare la scena con calma: si ferma tutto e niente copre il campo. Si riparte con lo stesso pulsante.
@@ -63,6 +68,7 @@
   }
   function chiudi() {
     velo.hidden = true; cambiaVista('gioco'); if (document.activeElement) document.activeElement.blur();
+    if (P.stato.fase === 'gioco') P.attesa = ATTESA; // un livello che comincia ha già il suo «Pronti…»
     daCadere.forEach((o, i) => L.lasciaOggetto(P.stato, o, P.stato.gatto.x + (i % 2 ? -1 : 1) * (60 + 45 * i) * (aDestra() ? -1 : 1), 30 - i * 26)); daCadere = [];
   }
   function cadeDaProva(tipo) { P.stato.prova = true; L.lasciaOggetto(P.stato, tipo, P.stato.gatto.x + (aDestra() ? -70 : 70), 30); }
@@ -79,16 +85,22 @@
   const avviata = () => P.stato.livello > 0 || P.stato.tempoTotale > 0 || P.stato.vite !== VITE_INIZIALI || P.stato.fase === 'scelta';
   const livelloMostrato = () => P.stato.livello + (P.stato.fase === 'scelta' ? 2 : 1); // finito un livello, conta quello dopo
   function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + livelloMostrato() : 'Gioca'; $('bNuova').hidden = !avviata(); const r = [testoRecord('storia'), testoRecord('panico', PANICO.nome)].filter(Boolean); $('record').innerHTML = r.map((t) => `<div>${t}</div>`).join(''); $('record').hidden = !r.length; }
-  function nuova(da) { const inv = P.stato.invulnerabile; P.stato = P.stato.panico ? L.nuovoPanico(seme()) : L.nuovaPartita(+da || 0); P.stato.invulnerabile = P.stato.prova = inv; pulisciEffetti(); nuovaSfida(); chiudi(); misura(); }
+  function nuova(da) {
+    if (P.stato.panico) { tornaA = P.vista === 'conferma' ? 'pausa' : P.vista; mostra('panico'); return; } // si sceglie di nuovo la mossa
+    const inv = P.stato.invulnerabile; P.stato = L.nuovaPartita(+da || 0); P.stato.invulnerabile = P.stato.prova = inv; pulisciEffetti(); nuovaSfida(); chiudi(); misura();
+  }
 
   const seme = () => Math.floor(Math.random() * 2 ** 31);
-  function iniziaPanico() { sospesa = P.stato; P.stato = L.nuovoPanico(seme()); pulisciEffetti(); nuovaSfida(); chiudi(); misura(); }
+  function iniziaPanico(mossa) {
+    const inv = !!P.stato.panico && P.stato.invulnerabile; if (!P.stato.panico) sospesa = P.stato;
+    P.stato = L.nuovoPanico(seme(), mossa); P.stato.invulnerabile = P.stato.prova = inv; pulisciEffetti(); nuovaSfida(); chiudi(); misura();
+  }
 
   const AZIONI = {
     chiudi, nuova, iniziaPanico, menu: alMenu,
     impostazioni: () => { tornaA = P.vista; mostra('impostazioni'); },
     conferma: (v) => { tornaA = P.vista; uscita = v === 'menu'; mostra('conferma'); }, // ricominciare cancella la partita: un tocco sbagliato non deve bastare
-    indietro: () => { const b = $({ conferma: 'bNuova', panico: 'bPanico' }[P.vista] || 'bImpostazioni'); if (tornaA === 'pausa') { mostra('pausa'); return; } velo.hidden = true; cambiaVista('titolo'); b.focus({ preventScroll: true }); },
+    indietro: () => { const b = $({ conferma: 'bNuova', panico: 'bPanico' }[P.vista] || 'bImpostazioni'); if (tornaA !== 'titolo') { mostra(tornaA); return; } velo.hidden = true; cambiaVista('titolo'); b.focus({ preventScroll: true }); },
     lezione: (v) => cambiaLezione(+v),
     esci: () => { pulisciEffetti(); velo.hidden = true; cambiaVista('titolo'); $('bGuida').focus({ preventScroll: true }); },
     volume: (v) => { S.imposta(+v); S.suona({ tipo: 'raccolto', oggetto: 'vita' }); mostraAudio(); riempi(); },
@@ -145,7 +157,7 @@
     if (['pausa', 'prova'].includes(P.vista) && (e.code === 'KeyP' || e.code === 'Escape' || (P.vista === 'prova' && e.code === 'KeyT'))) { e.preventDefault(); chiudi(); return; }
     if (P.vista === 'titolo' && (e.code === 'Space' || e.code === 'Enter') && !$('titolo').contains(document.activeElement)) { e.preventDefault(); $('bGioca').click(); return; }
     const bottoni = [...(P.vista === 'titolo' ? $('titolo') : pannello).querySelectorAll('button:not(:disabled)')].filter((b) => b.offsetParent);
-    if (P.vista === 'scelta' && /^Digit[1-3]$/.test(e.code)) { pannello.querySelectorAll('.scelte button')[e.code[5] - 1].click(); return; }
+    if (['scelta', 'panico'].includes(P.vista) && /^Digit[1-3]$/.test(e.code)) { pannello.querySelectorAll('.scelte button')[e.code[5] - 1].click(); return; }
     const verso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
     if (verso && bottoni.length) { e.preventDefault(); const i = bottoni.indexOf(document.activeElement); bottoni[i < 0 ? 0 : (i + verso + bottoni.length) % bottoni.length].focus(); }
   });
