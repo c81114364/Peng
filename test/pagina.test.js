@@ -405,6 +405,31 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.equal(await p.evaluate(() => Suoni.eMuto()), true); await p.click('#bGioca'); await p.click('#bAudio'); assert.equal(await p.evaluate(() => Suoni.volume()), 3);
   }));
 
+  test('menu principale: gioca il computer, in silenzio e senza toccare la partita; con un pannello aperto si ferma', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } }, async (p) => {
+    await p.evaluate(() => { window.suoni = 0; const vero = Suoni.suona; Suoni.suona = (e) => { window.suoni++; return vero(e); }; });
+    const partita = () => p.evaluate(() => JSON.stringify([Peng.stato.tappa, Peng.stato.lanci, Peng.stato.punti, localStorage.getItem('peng.partita'), localStorage.getItem('peng.record')])), prima = await partita();
+    const foto = () => p.evaluate(() => { const t = document.getElementById('manifesto'), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data; let h = 7; for (let i = 0; i < d.length; i += 52) h = (h * 31 + d[i]) | 0; return h; });
+    const a = await foto(); await p.waitForTimeout(2500); assert.notEqual(await foto(), a); assert.deepEqual([await partita(), await p.evaluate(() => window.suoni)], [prima, 0]);
+    await p.tap('#bImpostazioni'); await p.waitForTimeout(80); const b = await foto(); await p.waitForTimeout(300); assert.equal(await foto(), b); await p.waitForTimeout(200); await p.click('[data-f="indietro"]'); await p.waitForTimeout(200); assert.notEqual(await foto(), b);
+    await p.tap('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco'); assert.deepEqual(await p.evaluate(() => [Peng.stato.livello, Peng.stato.gomitoli.length, Peng.stato.vite]), [0, 1, 3]);
+  }));
+
+  test('menu principale: in verticale il campo sta sopra i pulsanti, e fuori dal sito pubblico si provano altre disposizioni', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } }, async (p) => {
+    // Dove finisce il campo si legge da quello che la pagina chiede di disegnare.
+    await p.evaluate(() => { const vera = Disegno.scena; Disegno.scena = (c, st, k, t, fx, q) => { window.quadro = { x: q.x / q.w, y: q.y / q.h, giu: (q.y + 638 * k) / q.h, destra: (q.x + 460 * k) / q.w }; return vera(c, st, k, t, fx, q); }; });
+    for (const [width, height] of [[448, 998], [412, 915], [360, 640], [320, 568], [800, 1280]]) for (const tutti of [false, true]) {
+      await p.setViewportSize({ width, height }); await p.evaluate((t) => { for (const id of ['bNuova', 'bInstalla', 'record']) document.getElementById(id).hidden = !t; }, tutti); await p.waitForTimeout(120);
+      const [q, su] = await p.evaluate(() => [window.quadro, [...document.querySelectorAll('#titolo p, #titolo .menu')].find((e) => e.offsetHeight).getBoundingClientRect().top / innerHeight]), dove = `${width}x${height}${tutti ? ' con tutti i pulsanti' : ''}`;
+      assert.ok(q.x >= -0.01 && q.destra <= 1.01 && q.y >= -0.01 && q.giu <= su + 0.005 && q.giu - q.y > 0.3, `${dove}: ${JSON.stringify(q)}, scritte da ${su}`);
+    }
+    for (const n of [2, 3, 1]) { await p.tap('#bDisposizione'); assert.equal(await p.textContent('#bDisposizione'), `Menu ${n} di 3`); }
+    await p.setViewportSize({ width: 915, height: 412 }); await p.waitForTimeout(80); assert.equal(await p.isVisible('#bDisposizione'), false);
+  }));
+
+  test('menu principale: chi ha chiesto meno movimento vede la scena ferma', () => conPagina({ reducedMotion: 'reduce' }, async (p) => {
+    const foto = () => p.evaluate(() => document.getElementById('manifesto').toDataURL().length + ':' + document.getElementById('manifesto').toDataURL().slice(-4000)); await p.waitForTimeout(400); const a = await foto(); await p.waitForTimeout(400); assert.equal(await foto(), a);
+  }));
+
   test('menu principale: niente esce dallo schermo, anche con tutti i pulsanti', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 915, height: 412 } }, async (p) => {
     for (const [width, height] of [[915, 412], [844, 390], [740, 360], [915, 330], [640, 360], [1024, 768], [448, 998], [412, 915], [412, 780], [360, 640], [800, 1280]]) for (const tutti of [false, true]) {
       await p.setViewportSize({ width, height }); await p.evaluate((t) => { for (const id of ['bNuova', 'bInstalla']) document.getElementById(id).hidden = !t; document.getElementById('bGioca').textContent = t ? 'Continua dal livello 20' : 'Gioca'; }, tutti); await p.waitForTimeout(60);

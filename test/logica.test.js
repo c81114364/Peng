@@ -555,6 +555,16 @@ test('giocatore automatico: con il Focus si mette sotto i gomitoli fermi, invece
   assert.ok(colpiti >= 14, `${colpiti} su 16`);
 });
 
+test('vetrina: nel menu il computer gioca senza fine, con due gomitoli grandi alla volta e senza contare vite e punti', () => {
+  let seme = 7; const caso = () => { seme = (seme * 1103515245 + 12345) % 2147483648; return seme / 2147483648; };
+  const z = L.nuovaVetrina(caso), segni = z.st.segni; let prese = 0, arrivi = 0, prima = z.st, piu = 0; assert.deepEqual(z.st.gomitoli.map((g) => [g.t, g.arriva]), [['L', false], ['L', false]]);
+  for (let i = 0; i < 100 / L.PASSO; i++) {
+    const c = z.st.gomitoli.some((g) => g.arriva); L.passoVetrina(z); const st = z.st; if (st !== prima) { prima = st; prese++; } else if (!c && st.gomitoli.filter((g) => g.arriva).length === 2) arrivi++;
+    piu = Math.max(piu, st.gomitoli.filter((g) => g.t === 'L').length); assert.ok(['gioco', 'colpito'].includes(st.fase) && st.gomitoli.length && !st.oggetti.length && st.punti === 0 && st.vite >= 2, st.fase); st.eventi.length = 0;
+  }
+  assert.equal(piu, 2); assert.ok(arrivi >= 2, `${arrivi} arrivi`); assert.ok(prese < 8, `preso ${prese} volte`); assert.ok(z.st.segni === segni && segni.length <= L.VETRINA.segni);
+});
+
 // Un livello con un gomitolo solo, fermo e lontano: conta soltanto il tempo.
 function aTempo(n) { const st = inGioco(n); st.piattaforme = []; st.oggetti = []; st.gatto.x = 60; st.gomitoli = [L.gomitolo('XS', 451, 300, 1)]; st.gomitoli[0].vx = 0; return st; }
 test('cattura: dal livello 23 in poi, mai prima e mai in Gattastrofe', () => {

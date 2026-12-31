@@ -2,7 +2,7 @@
 (function (L, D, S, P) {
   'use strict';
   const { CAMPO } = L;
-  const { $, app, campo, spostaRiposo } = P;
+  const { app, campo, spostaRiposo } = P;
 
   /* Il campo è una colonna alta. Col tocco i comandi stanno in una barra sotto il campo, su due righe: livello, vite e pausa, poi levetta
      e pulsanti. Se lo schermo è largo, come un telefono girato o un tablet, vanno ai fianchi: vince la disposizione con il campo più grande.
@@ -48,10 +48,7 @@
       campo.width = Math.round(fw * dpr); campo.height = Math.round(fw * CAMPO.h / CAMPO.w * dpr);
       P.scala = campo.width / CAMPO.w; P.quadro = null;
     }
-    if (app.dataset.vista === 'titolo') {
-      const m = $('manifesto'); m.width = Math.round(w * dpr); m.height = Math.round(h * dpr);
-      D.manifesto(m.getContext('2d'), w, h, dpr);
-    }
+    if (app.dataset.vista === 'titolo') P.misuraVetrina(w, h, dpr);
   }
 
   addEventListener('resize', misura);

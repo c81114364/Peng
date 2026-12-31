@@ -55,7 +55,8 @@
     pannello.innerHTML = PANNELLI[P.vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i));
     const b = a && a.f && pannello.querySelector(`[data-f="${a.f}"]${a.v ? `[data-v="${a.v}"]` : ''}`); if (b) b.focus({ preventScroll: true });
   }
-  function cambiaVista(v) { P.vista = v; if (!['impostazioni', 'guida', 'conferma', 'panico'].includes(v)) app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; P.attesa = 0; }
+  // I pezzi che volano sono di una scena sola: entrando o uscendo dal menu, dove gioca il computer, si tolgono.
+  function cambiaVista(v) { if ((P.vista === 'titolo') !== (v === 'titolo')) pulisciEffetti(); P.vista = v; if (!['impostazioni', 'guida', 'conferma', 'panico'].includes(v)) app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; P.attesa = 0; }
   const ATTESA = 3; // secondi di conto alla rovescia uscendo dalla pausa, per non farsi sorprendere da un gomitolo
   // Pausa e menu di prova si aprono solo giocando.
   function apri(v) { if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (!['gioco', 'ferma'].includes(P.vista) || !inGioco()))) return; mostra(v); }
@@ -133,6 +134,7 @@
   $('bSchermo').onclick = (e) => { e.currentTarget.blur(); schermoIntero(); };
   $('bSchermoTitolo').onclick = schermoIntero;
   $('bImpostazioni').onclick = () => { S.sveglia(); AZIONI.impostazioni(); };
+  $('bDisposizione').onclick = () => P.cambiaDisposizione();
   $('bGuida').onclick = () => { mostra('guida'); avviaGuida(); };
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
   $('bNuova').onclick = () => { S.sveglia(); AZIONI.conferma(); };

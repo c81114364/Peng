@@ -60,7 +60,7 @@
 
   function muoviGomitolo(st, g, dt) {
     const r = g.r, vr = GOMITOLI[g.t].vr;
-    if (g.arriva) { g.y += CALATA * st.panico.fretta * dt; g.arriva = g.y < r + 10; return; } // solo in Panico: appeso al filo, non è ancora in gioco
+    if (g.arriva) { g.y += CALATA * (st.panico ? st.panico.fretta : 1) * dt; g.arriva = g.y < r + 10; return; } // in Panico e nel menu: appeso al filo, non è ancora in gioco
     if (st.vento) g.x += st.vento.dir * st.vento.soffio * st.vento.forza * VENTO.leggero[g.t] * dt;
     g.x += g.vx * dt;
     g.y += g.vy * dt + 0.5 * GRAVITA * dt * dt;

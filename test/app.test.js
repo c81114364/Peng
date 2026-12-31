@@ -51,7 +51,8 @@ describe('installata', { skip: chromium ? false : 'Playwright non installato' },
     try {
       await p.route('https://prova.github.io/**', (r) => { const f = path.join(RADICE, new URL(r.request().url()).pathname.replace(/^\/Peng\//, '') || 'index.html'); return r.fulfill({ body: fs.readFileSync(f), contentType: TIPI[path.extname(f)] }); });
       for (const [url, attesi] of [['https://prova.github.io/Peng/', false], [require('node:url').pathToFileURL(path.join(RADICE, 'index.html')).href, true]]) {
-        await p.goto(url); await p.click('#bGioca'); await p.waitForFunction(() => Peng.stato.fase === 'gioco'); await p.evaluate(() => { Peng.stato.invulnerabile = true; });
+        await p.setViewportSize({ width: 480, height: 800 }); await p.goto(url); assert.equal(await p.isVisible('#bDisposizione'), attesi); await p.setViewportSize({ width: 1280, height: 800 });
+        await p.click('#bGioca'); await p.waitForFunction(() => Peng.stato.fase === 'gioco'); await p.evaluate(() => { Peng.stato.invulnerabile = true; });
         assert.deepEqual(await prove(), Array(4).fill(attesi)); for (const vista of [attesi ? 'ferma' : 'gioco', 'gioco']) { await p.keyboard.press('f'); assert.equal(await p.evaluate(() => Peng.vista), vista); } await p.keyboard.press('1'); assert.equal(await p.evaluate(() => Peng.stato.oggetti.length), attesi ? 1 : 0);
         await p.keyboard.press('t'); assert.equal(await p.evaluate(() => Peng.vista), attesi ? 'prova' : 'gioco'); if (attesi) await premi('[data-f="chiudi"]');
         await p.keyboard.press('p'); assert.equal(await p.locator('[data-f="prova"]').count(), attesi ? 1 : 0); assert.equal(await p.locator('[data-f="menu"]').count(), 1); await premi('[data-f="chiudi"]'); assert.equal(await p.evaluate(() => Peng.vista), 'gioco');

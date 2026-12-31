@@ -1,4 +1,4 @@
-/* Peng: la schermata del titolo e l'icona dell'app. */
+/* Peng: il gatto grande dell'anteprima dei link e l'icona dell'app (strumenti/icone.js). */
 (function (L, D) {
   'use strict';
   const { GOMITOLI } = L;
