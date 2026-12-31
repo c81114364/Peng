@@ -523,6 +523,30 @@ test('strada, livello 26: gli S restano nei lampioni finché non se ne rompe il 
   st.piattaforme.splice(st.piattaforme.indexOf(vetri[0]), 1); avanza(st, 5); assert.equal(st.gomitoli.filter(chiuso).length, 3, 'esce solo quello');
 });
 
+test('strada, oggetti nelle piattaforme: nel 25 le forbici sopra e un topolino sotto, nel 26 la lisca nel vetro del secondo lampione', () => {
+  // un pezzo alla volta, da solo e fermo: così si guarda che cosa ha dentro senza dover prendere la mira
+  const dentro = (n) => inGioco(n).piattaforme.flatMap((q, i) => {
+    if (!q.colpi) return []; const st = inGioco(n), p = st.piattaforme[i]; st.invulnerabile = true; st.oggetti = []; st.piattaforme = [p]; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; const da = p.x; p.v = 0; if (n === 24) p.x = 150;
+    st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); assert.equal(st.piattaforme.length, 0); return presi(st).map((o) => `${o} ${n === 24 ? '' : `${da} `}${p.y}`);
+  });
+  assert.deepEqual(dentro(24), ['forbici 215', 'topolino 360']); assert.deepEqual(dentro(25), ['lisca 120 157']);
+});
+
+test('strada, livello 26: un topolino chiuso nel primo lampione da sinistra e uno nel terzo; cadono rompendo il vetro', () => {
+  const st = inGioco(25), topi = [...st.oggetti], giri = [0, 0]; st.invulnerabile = true; assert.deepEqual(topi.map((o) => o.tipo), ['topolino', 'topolino']);
+  const vetri = st.piattaforme.filter((p) => p.aspetto === 'vetrino').sort((a, b) => a.x - b.x), suo = [vetri[0], vetri[2]];
+  for (let i = 0; i < 20 / L.PASSO; i++) { const prima = topi.map((o) => o.verso); L.passo(st, FERMO, L.PASSO); topi.forEach((o, k) => { if (prima[k] && o.verso !== prima[k]) giri[k]++; const p = suo[k]; assert.ok(o.y === p.y - 15 && o.x - 15 > p.x + 6 && o.x + 15 < p.x + p.w - 6, `${k}: ${o.x}, ${o.y}`); }); }
+  assert.ok(giri.every((g) => g > 20), String(giri)); st.piattaforme = st.piattaforme.filter((p) => !suo.includes(p)); avanza(st, 1); assert.ok(topi.every((o, k) => !o.su && o.y > suo[k].y + 30));
+});
+
+test('strada, livello 26: le forbici tagliano anche i gomitoli nei lampioni, ma i pezzi restano chiusi dentro', () => {
+  for (let k = 0; k < 12; k++) {
+    const st = inGioco(25), lampioni = [...new Set(st.piattaforme.map((p) => p.dentro).filter(Boolean))]; st.invulnerabile = true; st.gomitoli = st.gomitoli.filter((g) => g.t === 'S'); avanza(st, 0.3 + k * 0.17); st.gatto.x = 230; L.raccogli(st, 'forbici');
+    const quanti = () => lampioni.map((d) => st.gomitoli.filter((g) => g.x > d.x + d.s && g.x < d.x + d.w - d.s && g.y > d.y + d.s && g.y < d.y + d.h - d.s).length); avanza(st, 1); assert.deepEqual(st.gomitoli.map((g) => g.t), Array(8).fill('XS'));
+    for (let i = 0; i < 12 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); assert.deepEqual(quanti(), [2, 2, 2, 2], `dopo ${k}`); }
+  }
+});
+
 test('strada: nessun gomitolo resta schiacciato o fermo fra i cartelli, i lampioni e le pareti', () => {
   for (const n of [24, 25]) for (const t of ['XL', 'L', 'M', 'S', 'XS']) for (let k = 0; k < 6; k++) {
     const st = inGioco(n), r = L.GOMITOLI[t].r; st.invulnerabile = true; const g = L.gomitolo(t, r + 1 + k * (458 - 2 * r) / 5, k % 2 ? 300 : 560 - r, k % 3 ? 1 : -1); st.gomitoli = [g];
@@ -949,7 +973,10 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
     21: ['1 dx: tiragraffi', '1 sx dx: focus', '2 sx: scatola'],
     22: ['1 dx sx: erba', '1 sx: artiglio', '2 sx: scatto', '3 dx: scatola'],
     23: ['1 dx dx: focus', '1 sx: artiglio', '2 sx: scatola', '5: pancia'],
-    24: ['1 dx dx: topolino', '1 dx: forbici', '1 sx dx: lisca', '1 sx sx: focus', '2 dx: scatola', '2: erba'],
+    24: ['1 dx dx dx: lisca', '1 dx dx sx: topolino', '1 dx dx: topolino', '1 dx sx dx: lisca', '1 dx sx sx: topolino', '1 dx: forbici', '1 sx dx dx: lisca', '1 sx dx sx: topolino',
+      '1 sx dx: lisca', '1 sx sx dx: lisca', '1 sx sx sx: topolino', '1 sx sx: focus', '2 dx: scatola', '2 sx: lisca', '2: erba'],
+    25: ['1 dx sx dx: soffio', '1 sx dx: erba', '2 dx: doppio', '2 sx: topolino'],
+    26: ['1 sx dx: scatola', '1: forbici', '2: pancia', '6: doppio'], // il sesto è l'S del terzo lampione da sinistra
   };
   L.LIVELLI.forEach((_, n) => assert.deepEqual(cadono(n), attesi[n + 1] || [], `livello ${n + 1}`));
 });

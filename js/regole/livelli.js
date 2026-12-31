@@ -28,7 +28,8 @@
     { nome: 'Vicolo buio', materiale: 'piastrelle', finale: 'Vicolo tranquillo!' },
     { nome: 'Strada', materiale: 'piastrelle', finale: 'Strada libera!' },
   ];
-  const LAMPIONI = [[30, 150], [372, 150], [120, 80], [282, 80]]; // dove stanno, nel livello 26
+  const COPPIA = { sx: 'topolino', dx: 'lisca' }; // i due S di ogni M grande, nel livello 24
+  const LAMPIONI = [[30, 150], [372, 150], [120, 80], [282, 80, 'doppio']]; // dove stanno nel livello 26, e che cosa ha dentro il loro S
   const LIVELLI = [
     // ---- 1. Soggiorno
     { stanza: 0, gomitoli: [['L', 120, 150, -1, { sx: { qui: 'doppio', dx: 'topolino' }, dx: { sx: 'erba' } }]], piattaforme: [] },
@@ -194,20 +195,27 @@
     // Un muro divide il vicolo: dalla fessura alta passano gli M, da quella bassa gli S, da sotto i piccoli e il gatto. XL e L restano dalla loro parte.
     {
       stanza: 11, gatto: 330,
-      gomitoli: [['XL', 90, 90, 1, { sx: { sx: 'focus', dx: 'lisca' }, dx: { qui: 'forbici', dx: 'topolino' } }], ['M', 370, 160, 1, { qui: 'erba', dx: 'scatola' }]],
+      gomitoli: [
+        ['XL', 90, 90, 1, { sx: { sx: { qui: 'focus', ...COPPIA }, dx: { qui: 'lisca', ...COPPIA } }, dx: { qui: 'forbici', sx: COPPIA, dx: { qui: 'topolino', ...COPPIA } } }],
+        ['M', 370, 160, 1, { qui: 'erba', sx: 'lisca', dx: 'scatola' }],
+      ],
       piattaforme: muro(217, 26, [0, 268], [332, 372], [426, 532]),
     },
     // ---- 25. Strada
     // Due file di cartelli che scorrono in versi opposti: fra l'uno e l'altro passano gli M e i più piccoli. XL e L restano sopra finché non se ne rompe qualcuno.
     {
-      stanza: 12, gomitoli: [['XL', 230, 90, 1], ['M', 80, 120, 1]],
+      stanza: 12,
+      gomitoli: [['XL', 230, 90, 1, { sx: { dx: 'erba' }, dx: { sx: { dx: 'soffio' } } }], ['M', 80, 120, 1, { sx: 'topolino', dx: 'doppio' }]],
       piattaforme: [...cartelli(215, 45, 96, 150, 'cfcc'), ...cartelli(360, -60, 96, 150, 'fccf', 40)],
+      nascosti: [[348, 225, 'forbici'], [238, 370, 'topolino']], // il cartello chiaro in mezzo sopra e il primo chiaro sotto
     },
     // ---- 26. Strada
     // Quattro lampioni con un S dentro: ognuno esce solo quando se ne rompe il vetro, e i cartelli che passano sotto coprono il tiro.
     {
-      stanza: 12, gomitoli: [['L', 230, 300, 1], ['M', 60, 40, 1], ...LAMPIONI.map(([x, y]) => ['S', x + 29, y + 50, 1])],
+      stanza: 12,
+      gomitoli: [['L', 230, 300, 1, { qui: 'forbici', sx: { dx: 'scatola' } }], ['M', 60, 40, 1, 'pancia'], ...LAMPIONI.map(([x, y, dentro]) => ['S', x + 29, y + 50, 1, dentro])],
       piattaforme: [...LAMPIONI.flatMap(([x, y]) => lampione(x, y)), ...cartelli(350, -50, 96, 190, 'cfc')],
+      nascosti: [[149, 161, 'lisca']], sparsi: [[59, 212, 'topolino'], [311, 142, 'topolino']], // il vetro del secondo lampione da sinistra; chiusi nel primo e nel terzo
     },
   ];
 
