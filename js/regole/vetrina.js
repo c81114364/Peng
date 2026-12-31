@@ -3,7 +3,7 @@
   'use strict';
   const { CAMPO, GOMITOLI, FASI, PASSO, gomitolo, nuovaPartita, passo, nuovoAutoma } = L;
 
-  const VETRINA = { stanza: 0, taglia: 'L', quanti: 2, distanza: 150, segni: 26 }; // distanza = il secondo parte più in alto, così scende due secondi dopo. segni = quanti graffi restano sul muro: di più lo coprirebbero
+  const VETRINA = { stanza: 0, taglia: 'L', quanti: 2, distanza: 150, segni: 12 }; // distanza = il secondo parte più in alto, così scende due secondi dopo. segni = quanti graffi restano sul muro: di più lo coprirebbero
   // Uno per metà del campo. Calano dal soffitto appesi a un filo, oppure (subito) sono già in aria: all'apertura c'è qualcosa da guardare.
   function arrivano(st, caso, subito) {
     const r = GOMITOLI[VETRINA.taglia].r, meta = CAMPO.w / VETRINA.quanti;
