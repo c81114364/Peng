@@ -25,6 +25,8 @@
   const cifra = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.'); // 12.450
   const testoRecord = (q = quale(), nome = 'Record') => { const r = ilRecord(q); return r.punti ? `${nome} ${cifra(r.punti)}, ${r.finito ? (q === 'panico' ? 'tutti i livelli' : 'gioco finito') : 'livello ' + r.livello}` : ''; };
 
+  const quanteVite = (n) => (n === 1 ? '1 vita avanzata' : n + ' vite avanzate');
+
   // Panico non si riprende e non tocca la partita normale, che resta dov'era.
   // La partita si salva quando cambia il punto da cui riprenderla: a ogni livello cominciato o finito e a ogni vita persa.
   let tappaSalvata = P.stato.tappa; // quella di una pagina appena aperta non è ancora una partita
@@ -32,5 +34,5 @@
   function salvaPartita() { if (tappa() === tappaSalvata) return; tappaSalvata = P.stato.tappa; Memoria.scrivi('partita', JSON.stringify(tappaSalvata)); }
   function partitaSalvata() { try { return JSON.parse(Memoria.leggi('partita')); } catch (e) { return null; } }
 
-  Object.assign(P, { tappa, salvaPartita, partitaSalvata, salvaRecord, nuovaSfida, eRecord, cifra, testoRecord });
+  Object.assign(P, { tappa, salvaPartita, partitaSalvata, salvaRecord, nuovaSfida, eRecord, cifra, quanteVite, testoRecord });
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

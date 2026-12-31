@@ -4,7 +4,7 @@
   const { LIVELLI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
-    bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO } = L;
+    bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
 
   const VITE_INIZIALI = 3;
 
@@ -112,9 +112,11 @@
   function risveglia(st) {
     const vuoti = ['gomitoli', 'piattaforme', 'graffi', 'segni', 'oggetti', 'tempi'];
     for (const k of vuoti) st[k] = [];
-    st.panico.sveglio = true; st.letti = scenario(st).letti.map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
+    // Le vite avanzate diventano punti. Senza passare da guadagna: altre vite extra adesso non servirebbero più.
+    const avanzate = st.vite, premio = avanzate * PANICO.vita; st.punti += premio; st.vite = 0;
+    Object.assign(st.panico, { sveglio: true, avanzate }); st.letti = scenario(st).letti.map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
     Object.assign(st.gatto, { x: CAMPO.w / 2, vx: 0, dir: 1, moto: 0, passo: 0, sparo: 0, scatto: 0, pancia: 0, soffio: 0 });
-    evento(st, 'risveglio'); fase(st, 'risveglio');
+    evento(st, 'risveglio', { vite: avanzate, premio }); fase(st, 'risveglio');
   }
 
   // Livello finito: gli effetti si spengono e la stanza si ferma. Resta solo la Difesa, da portare al livello dopo.

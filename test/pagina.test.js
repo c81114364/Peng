@@ -260,7 +260,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
   test('panico: si disegna in ogni stanza, con i gomitoli speciali, la barra e il risveglio', () => conPagina({}, async (p) => {
     await p.click('#bPanico'); await pannelloPronto(p); await p.click('[data-f="iniziaPanico"]');
     for (let n = 9; n < 100; n += 10) { await p.evaluate((l) => { const s = Peng.stato; s.invulnerabile = true; Logica.caricaLivello(s, Math.min(98, l)); s.fase = 'gioco'; s.panico.attesi = [['focus', 'forbici'], ['scatto', 'pancia', 'soffio']]; s.panico.barra = 11; s.colpi++; }, n); await p.waitForTimeout(120); await p.keyboard.press('Space'); }
-    assert.equal(await p.evaluate(() => Peng.stato.livello), 98); await p.evaluate(() => { const s = Peng.stato; s.invulnerabile = false; s.gomitoli = [Logica.gomitolo('L', s.gatto.x, 560, 1)]; }); await quando(p, () => Peng.stato.fase === 'risveglio'); await quando(p, () => document.getElementById('app').dataset.stanza === '8'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('#pannello'), /Era solo un incubo!/);
+    assert.equal(await p.evaluate(() => Peng.stato.livello), 98); await p.evaluate(() => { const s = Peng.stato; s.invulnerabile = false; s.gomitoli = [Logica.gomitolo('L', s.gatto.x, 560, 1)]; }); await quando(p, () => Peng.stato.fase === 'risveglio'); await quando(p, () => document.getElementById('app').dataset.stanza === '8'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('#pannello'), /Era solo un incubo!.*3 vite avanzate: \+15\.000 punti/);
   }));
 
   test('panico: la stanza dopo, preparata a pezzi, è uguale a quella disegnata in una volta, e la vecchia sfuma', () => conPagina({}, async (p) => {

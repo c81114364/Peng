@@ -7,7 +7,7 @@
 
   // nome = come si chiama dappertutto, scoppi = quanti ne servono per un livello, stanza = ogni quanti livelli si cambia stanza,
   // premio = punti di un gomitolo speciale, ricarica = secondi di ricarica della Difesa risparmiati a ogni scoppio
-  const PANICO = { nome: 'Gattastrofe', livelli: 99, scoppi: 12, stanza: 10, premio: 1000, ricarica: 0.5 };
+  const PANICO = { nome: 'Gattastrofe', livelli: 99, scoppi: 12, stanza: 10, premio: 1000, ricarica: 0.5, vita: 5000 }; // vita = punti per ogni vita avanzata al risveglio
   // I gomitoli speciali: ogni quanti livelli arrivano e che cosa mostrano, a turno, a ogni rimbalzo. Colpiti, danno quello che mostrano.
   const SPECIALI = [{ ogni: 10, giro: ['focus', 'forbici'] }, { ogni: 15, giro: ['scatto', 'pancia', 'soffio'] }];
   // Quanti scoppi restano da fare in un gomitolo, contando quelli in cui si divide.
@@ -51,7 +51,7 @@
   // All'inizio e dopo ogni vita persa: campo vuoto, barra a zero, doppio graffio e la propria mossa di Difesa (mossa).
   // La mossa si sceglie prima di cominciare e non si perde mai: la cambia solo il gomitolo d'argento.
   function preparaPanico(st) {
-    Object.assign(st.panico, { barra: 0, visti: st.colpi, attesa: 0, ozio: 0, attesi: speciali(st), incubo: null, sveglio: false, fretta: 1 }); // incubo = secondi da quando è cominciato, sveglio = è finito
+    Object.assign(st.panico, { barra: 0, visti: st.colpi, attesa: 0, ozio: 0, attesi: speciali(st), incubo: null, sveglio: false, avanzate: 0, fretta: 1 }); // incubo = secondi da quando è cominciato, sveglio = è finito
     comincia(st);
     st.panico.prossimo = taglia(st, caso(st.panico)); st.caselle.graffio = 'doppio'; st.caselle.difesa = st.panico.mossa;
   }

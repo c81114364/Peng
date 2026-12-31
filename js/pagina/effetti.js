@@ -3,7 +3,7 @@
   'use strict';
   const { CAMPO, GOMITOLI, OGGETTI, STANZE } = L;
   const { LANA, NERO, tratto } = D;
-  const { calmo, cifra } = P;
+  const { calmo, cifra, quanteVite } = P;
 
   let fili = [], scritte = [], cifre = []; // cifre = i punti: { x, y, testo, corpo, vita, sale }
   // colori dei pezzi che volano; con il 2 quelli del secondo colpo, se sono diversi
@@ -17,6 +17,8 @@
     if (e.tipo === 'scoppio') cifre.push({ x: Math.max(22, Math.min(CAMPO.w - 22, e.x)), y: Math.max(24, e.y), testo: cifra(e.punti), corpo: 17, vita: 0.75, sale: calmo ? 0 : 46 });
     // i premi di fine livello stanno sotto la scritta della festa, per tutta la sua durata
     if (e.tipo === 'ripulito') [['Veloce', e.bonus.veloce], ['Mai toccato', e.bonus.intatto]].filter(([, n]) => n).forEach(([nome, n], i) => cifre.push({ x: CAMPO.w / 2, y: 424 + i * 28, testo: `${nome} +${cifra(n)}`, corpo: 22, vita: L.FASI.ripulito, sale: 0 }));
+    // le vite avanzate, insieme alla scritta del risveglio: da = quando compare, in secondi dalla fine
+    if (e.tipo === 'risveglio' && e.vite) cifre.push({ x: CAMPO.w / 2, y: 424, testo: `${quanteVite(e.vite)} +${cifra(e.premio)}`, corpo: 26, vita: L.FASI.risveglio, da: L.FASI.risveglio - 0.7, sale: 0 });
     if (e.tipo === 'livelloSu') cifre.push({ x: CAMPO.w / 2, y: 46, testo: 'Livello ' + (e.livello + 1), corpo: 26, vita: 1.1, sale: 0 });
     if (e.tipo === 'stanza') cifre.push({ x: CAMPO.w / 2, y: 78, testo: STANZE[e.stanza].nome, corpo: 26, vita: 1.8, sale: 0 });
     if (e.tipo === 'vitaExtra') scrivi(e.x, 'Vita extra!');
@@ -62,7 +64,7 @@
     }
     k.textAlign = 'center'; k.lineJoin = 'round'; k.font = '20px "Lilita One", sans-serif';
     for (const s of scritte) { const x = Math.max(110, Math.min(CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
-    for (const s of cifre) { k.globalAlpha = Math.min(1, s.vita * 4); k.font = `${s.corpo}px "Lilita One", sans-serif`; k.lineWidth = 5; k.strokeStyle = NERO; k.strokeText(s.testo, s.x, s.y); k.fillStyle = '#ffd45c'; k.fillText(s.testo, s.x, s.y); }
+    for (const s of cifre) if (!(s.vita > s.da)) { k.globalAlpha = Math.min(1, s.vita * 4); k.font = `${s.corpo}px "Lilita One", sans-serif`; k.lineWidth = 5; k.strokeStyle = NERO; k.strokeText(s.testo, s.x, s.y); k.fillStyle = '#ffd45c'; k.fillText(s.testo, s.x, s.y); }
     k.globalAlpha = 1;
     if (P.attesa > 0) { // il conto alla rovescia, alto e un po' trasparente: sotto si devono vedere i gomitoli
       k.globalAlpha = 0.85; k.font = '84px "Lilita One", sans-serif'; k.textBaseline = 'middle'; k.lineWidth = 12; k.strokeStyle = NERO; k.strokeText(Math.ceil(P.attesa), CAMPO.w / 2, 250); k.fillStyle = '#fff4dc'; k.fillText(Math.ceil(P.attesa), CAMPO.w / 2, 250);

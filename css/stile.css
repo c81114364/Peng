@@ -32,6 +32,7 @@ canvas { display: block; }
 #vite { display: flex; gap: 4px; align-items: center; height: 22px; font: 400 18px/1 "Lilita One", sans-serif; }
 #vite, #punti { white-space: nowrap; }
 #vite svg { width: 24px; height: 21px; }
+#vite:empty { display: none; } /* al risveglio di Gattastrofe le vite sono diventate punti */
 #caselle { grid-area: caselle; display: flex; gap: 8px; justify-content: center; }
 .casella { position: relative; display: flex; align-items: center; gap: 8px; width: 158px; padding: 5px 8px 5px 5px; border-radius: 12px; background: var(--piano); font-size: 14px; line-height: 1.15; }
 .casella canvas { width: 40px; height: 40px; flex: none; }
@@ -78,6 +79,7 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.touch #cornice { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; }
 #app.touch :is(#stato, #tasti, #caselle, #azioni, #leva) { z-index: 1; }
 #app.touch #stato { position: absolute; left: 22px; bottom: var(--riga); transform: translateY(50%); display: grid; grid-template-columns: auto minmax(0, auto); column-gap: 9px; align-items: baseline; justify-content: start; pointer-events: none; max-width: calc(100% - 156px); }
+#app.touch #stato:has(#vite:empty) { grid-template-columns: max-content minmax(0, auto); }
 #app.touch #stato h2 { font-size: 21px; line-height: 1.1; white-space: nowrap; }
 #app.touch #stato p { font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app.touch #punti { font-size: 21px; }

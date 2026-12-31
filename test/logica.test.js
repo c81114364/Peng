@@ -1191,8 +1191,10 @@ test('panico: il 99 è un incubo che non si può vincere, e la prima morte svegl
   const quanti = [10, 10, 10].map((s) => { avanza(st, s); return st.gomitoli.length; }); assert.ok(quanti[0] > 10 && quanti[1] > quanti[0] * 1.5 && quanti[2] > quanti[1] * 1.5, `sempre più fitti: ${quanti}`);
   avanza(st, 15); assert.equal(st.gomitoli.length, L.INCUBO.massimo); assert.ok(st.gomitoli.every((g) => g.x >= g.r - 1 && g.x <= L.CAMPO.w - g.r + 1 && g.y <= P - g.r + 1));
   // basta una morte, qualunque sia il numero di vite
-  st.vite = 7; st.invulnerabile = false; for (let i = 0; i < 600 && st.fase === 'gioco'; i++) passa(st);
-  assert.deepEqual([st.fase, st.vite], ['colpito', 7]); avanza(st, L.INCUBO.durata + 0.1); assert.deepEqual([st.fase, st.gomitoli.length, st.panico.sveglio, st.letti.length], ['risveglio', 0, true, 1]); assert.equal(L.STANZE[L.scenario(st).stanza].nome, 'Camera da letto');
+  st.vite = 7; st.invulnerabile = false; const extra = st.viteExtra; for (let i = 0; i < 600 && st.fase === 'gioco'; i++) passa(st);
+  assert.deepEqual([st.fase, st.vite], ['colpito', 7]); const presi = st.punti; avanza(st, L.INCUBO.durata + 0.1); assert.deepEqual([st.fase, st.gomitoli.length, st.panico.sveglio, st.letti.length], ['risveglio', 0, true, 1]); assert.equal(L.STANZE[L.scenario(st).stanza].nome, 'Camera da letto');
+  // le vite avanzate diventano punti, che non ne danno altre
+  assert.deepEqual([st.punti - presi, st.vite, st.viteExtra, st.panico.avanzate], [35000, 0, extra, 7]);
   const punti = st.punti; avanza(st, L.FASI.risveglio + 0.1); assert.deepEqual([st.fase, st.punti, st.tappa], ['vittoria', punti, null]);
 });
 
