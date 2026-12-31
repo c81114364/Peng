@@ -10,7 +10,7 @@
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, staffa, anta, assicella, telo, rotolo,
-    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta } = L;
+    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione } = L;
 
   // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
   const STANZE = [
@@ -26,7 +26,9 @@
     { nome: 'Corridoio', materiale: 'carta', finale: 'Corridoio in ordine!' },
     { nome: 'Tetto', materiale: 'piastrelle', finale: 'Tetto sgombro!' },
     { nome: 'Vicolo buio', materiale: 'piastrelle', finale: 'Vicolo tranquillo!' },
+    { nome: 'Strada', materiale: 'piastrelle', finale: 'Strada libera!' },
   ];
+  const LAMPIONI = [[30, 150], [372, 150], [120, 80], [282, 80]]; // dove stanno, nel livello 26
   const LIVELLI = [
     // ---- 1. Soggiorno
     { stanza: 0, gomitoli: [['L', 120, 150, -1, { sx: { qui: 'doppio', dx: 'topolino' }, dx: { sx: 'erba' } }]], piattaforme: [] },
@@ -194,6 +196,18 @@
       stanza: 11, gatto: 330,
       gomitoli: [['XL', 90, 90, 1, { sx: { sx: 'focus', dx: 'lisca' }, dx: { qui: 'forbici', dx: 'topolino' } }], ['M', 370, 160, 1, { qui: 'erba', dx: 'scatola' }]],
       piattaforme: muro(217, 26, [0, 268], [332, 372], [426, 532]),
+    },
+    // ---- 25. Strada
+    // Due file di cartelli che scorrono in versi opposti: fra l'uno e l'altro passano gli M e i più piccoli. XL e L restano sopra finché non se ne rompe qualcuno.
+    {
+      stanza: 12, gomitoli: [['XL', 230, 90, 1], ['M', 80, 120, 1]],
+      piattaforme: [...cartelli(215, 45, 96, 150, 'cfcc'), ...cartelli(360, -60, 96, 150, 'fccf', 40)],
+    },
+    // ---- 26. Strada
+    // Quattro lampioni con un S dentro: ognuno esce solo quando se ne rompe il vetro, e i cartelli che passano sotto coprono il tiro.
+    {
+      stanza: 12, gomitoli: [['L', 230, 300, 1], ['M', 60, 40, 1], ...LAMPIONI.map(([x, y]) => ['S', x + 29, y + 50, 1])],
+      piattaforme: [...LAMPIONI.flatMap(([x, y]) => lampione(x, y)), ...cartelli(350, -50, 96, 190, 'cfc')],
     },
   ];
 

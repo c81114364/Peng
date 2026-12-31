@@ -2,7 +2,7 @@
 (function (L) {
   'use strict';
   const { LIVELLI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
-    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
+    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
     bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
 
@@ -44,6 +44,7 @@
     for (const [x, y, oggetto] of l.nascosti || []) { const q = st.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h); q.nascosto = [...(q.nascosto || []), oggetto]; }
     // I gruppi di pezzi con un fondale dietro: resta anche dopo che si sono rotti tutti.
     st.fondi = [...new Set(st.piattaforme.map((p) => p.dentro).filter(Boolean))].map((dentro) => { const { aspetto, corsa } = st.piattaforme.find((p) => p.dentro === dentro); return { dentro, aspetto, corsa: corsa || 0 }; });
+    st.cavi = [...new Set(st.piattaforme.filter((p) => p.v).map((p) => p.y))]; // a che altezza scorrono i cartelli: il cavo resta anche dopo che si sono rotti tutti
     st.oblo = (l.oblo || []).map(([x, y]) => ({ x, y, fermo: 0 }));
     st.pozze = (l.pozze || []).map(([x, w]) => ({ x, w }));
     st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
@@ -184,7 +185,7 @@
 
     const dtg = dt * ritmo(st) * (st.panico ? velocitaPanico(st) : 1);
     st.mondo += dtg;
-    if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
+    if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); muoviCartelli(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     for (const l of st.letti) l.colpo = Math.max(0, l.colpo - dtg);
     if (dtg > 0 && st.vento) muoviVento(st, dtg);

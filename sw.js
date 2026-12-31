@@ -1,6 +1,6 @@
 // Fa funzionare il gioco anche senza rete. I file si salvano tutti insieme, quindi non si mescolano mai due versioni.
 // La versione e l'elenco degli script, presi da index.html, li scrive strumenti/versione.js: va lanciato ogni volta che cambia un file.
-const VERSIONE = '1a43b0f847';
+const VERSIONE = 'f2be2a2ee3';
 const FILE = [
   './', 'index.html', 'manifest.webmanifest', 'css/stile.css',
   /* script */
@@ -40,6 +40,7 @@ const FILE = [
   'js/disegno/stanze/corridoio.js',
   'js/disegno/stanze/tetto.js',
   'js/disegno/stanze/vicolo.js',
+  'js/disegno/stanze/strada.js',
   'js/disegno/scena.js',
   'js/disegno/titolo.js',
   'js/memoria.js',

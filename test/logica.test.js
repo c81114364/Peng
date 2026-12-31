@@ -21,7 +21,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, C, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 19, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 19, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38, 38, 34].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -490,6 +490,51 @@ test('vicolo: nel muro ogni taglia ha la sua fessura, e i grandi restano dalla l
   for (const t of ['M', 'S', 'XS']) assert.ok(cambi(t) >= 16, `${t}: ${cambi(t)}`); // almeno tre volte al minuto
 });
 
+test('strada: i cartelli scorrono ognuno dalla sua parte, rientrano solo quando sono fuori, e il tempo della stanza li rallenta o li ferma', () => {
+  for (const n of [24, 25]) {
+    const st = inGioco(n), mobili = st.piattaforme.filter((p) => p.v), W = L.CAMPO.w; st.invulnerabile = true; assert.ok(mobili.length >= 3);
+    for (let i = 0; i < 40 / L.PASSO; i++) {
+      const prima = mobili.map((p) => p.x); L.passo(st, FERMO, L.PASSO);
+      mobili.forEach((p, k) => { const d = p.x - prima[k]; if (Math.abs(d) > 1) assert.ok([prima[k], p.x].every((x) => x <= 1 - p.w || x >= W - 1), `livello ${n + 1}: da ${prima[k]} a ${p.x}`); else assert.ok(Math.abs(d - p.v * L.PASSO) < 1e-6); });
+      for (const p of mobili) for (const q of mobili) if (p !== q && p.y === q.y) assert.ok(Math.abs(p.x - q.x) >= p.w + 40, 'non si raggiungono mai');
+    }
+    const p = mobili[0]; p.x = 100; L.raccogli(st, 'erba'); let x = p.x; avanza(st, 1); assert.ok(Math.abs(p.x - x - p.v * L.ritmo(st)) < 0.5, 'con l’erba gatta vanno piano come i gomitoli');
+    L.raccogli(st, 'focus'); x = p.x; avanza(st, 1); assert.equal(p.x, x);
+    assert.ok(L.LIVELLI[n].piattaforme.every((q) => !q.v || q.x < 700), 'il livello di partenza non cambia');
+  }
+});
+
+test('strada: un cartello porta con sé l’oggetto fino alla parete; l’artiglio appeso invece resta sul muro', () => {
+  const st = inGioco(24), p = st.piattaforme.find((q) => q.v > 0); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.piattaforme = [p]; p.colpi = 0; p.x = 200;
+  st.oggetti = []; L.lasciaScelti(st, ['lisca'], 260, 150); const o = st.oggetti[0]; avanza(st, 1.5); const scarto = o.x - p.x; avanza(st, 2); assert.ok(Math.abs(o.x - p.x - scarto) < 0.5 && o.y === p.y - 15, 'viaggia con lui');
+  o.resta = 60; p.x = 430 - p.w / 2; o.x = 430; for (let i = 0; i < 4 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); assert.ok(o.x <= L.CAMPO.w - 18); } assert.ok(o.y > p.y, 'uscito il cartello, cade');
+  p.x = 200; st.gatto.x = 280; L.raccogli(st, 'artiglio'); L.passo(st, FUOCO, L.PASSO); avanza(st, 1); const a = st.graffi[0], dove = [a.x, a.y]; assert.equal(a.y, p.y + p.h); avanza(st, 1.5); assert.deepEqual([a.x, a.y], dove); assert.ok(p.x > 260);
+});
+
+test('strada, livello 25: fra i cartelli passano gli M e i più piccoli, i grandi restano sopra finché sono interi', () => {
+  const scende = (t) => { for (let k = 0; k < 4; k++) { const st = inGioco(24); st.invulnerabile = true; st.gomitoli = [L.gomitolo(t, 90 + k * 80, 100, k % 2 ? 1 : -1)]; for (let i = 0; i < 40 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); if (st.gomitoli[0].y > 420) return true; } } return false; };
+  assert.deepEqual(['XL', 'L', 'M', 'S', 'XS'].map(scende), [false, false, true, true, true]);
+});
+
+test('strada, livello 26: gli S restano nei lampioni finché non se ne rompe il vetro', () => {
+  const st = inGioco(25), vetri = st.piattaforme.filter((p) => p.aspetto === 'vetrino'); st.invulnerabile = true; st.gomitoli = st.gomitoli.filter((g) => g.t === 'S'); assert.deepEqual([vetri.length, st.gomitoli.length], [4, 4]);
+  const chiuso = (g) => vetri.some(({ dentro: d }) => g.x > d.x && g.x < d.x + d.w && g.y > d.y && g.y < d.y + d.h);
+  for (let i = 0; i < 40 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); assert.ok(st.gomitoli.every(chiuso)); }
+  st.piattaforme.splice(st.piattaforme.indexOf(vetri[0]), 1); avanza(st, 5); assert.equal(st.gomitoli.filter(chiuso).length, 3, 'esce solo quello');
+});
+
+test('strada: nessun gomitolo resta schiacciato o fermo fra i cartelli, i lampioni e le pareti', () => {
+  for (const n of [24, 25]) for (const t of ['XL', 'L', 'M', 'S', 'XS']) for (let k = 0; k < 6; k++) {
+    const st = inGioco(n), r = L.GOMITOLI[t].r; st.invulnerabile = true; const g = L.gomitolo(t, r + 1 + k * (458 - 2 * r) / 5, k % 2 ? 300 : 560 - r, k % 3 ? 1 : -1); st.gomitoli = [g];
+    let x = g.x, y = g.y, fermo = 0, dentro = 0; for (let i = 0; i < 25 / L.PASSO; i++) {
+      const p = [g.x, g.y]; L.passo(st, FERMO, L.PASSO); if (i > 60) assert.ok(Math.hypot(g.x - p[0], g.y - p[1]) < 14, `livello ${n + 1}, ${t}: salta`);
+      if (Math.hypot(g.x - x, g.y - y) > 12) { x = g.x; y = g.y; fermo = 0; } else fermo += L.PASSO;
+      dentro = st.piattaforme.some((q) => g.x > q.x && g.x < q.x + q.w && g.y > q.y && g.y < q.y + q.h) ? dentro + 1 : 0;
+      assert.ok(fermo < 1 && dentro < 3, `livello ${n + 1}, ${t} da ${k}: ${g.x.toFixed()}, ${g.y.toFixed()}`);
+    }
+  }
+});
+
 test('una fessura in un muro più stretta del gomitolo non lo incastra: torna indietro', () => {
   for (const [t, alta] of [['XL', 90], ['XL', 38], ['L', 64], ['L', 38], ['M', 38], ['M', 30], ['S', 20]]) for (const v of [1, -1]) for (let dy = -30; dy <= 30; dy += 3) {
     const st = inGioco(0); st.invulnerabile = true; st.piattaforme = [{ x: 217, y: 0, w: 26, h: 300 }, { x: 217, y: 300 + alta, w: 26, h: 260 - alta }]; const g = L.gomitolo(t, C - v * 120, 300 + alta / 2 + dy, v, -100); st.gomitoli = [g];
@@ -511,7 +556,7 @@ test('soffitto e pareti: nessun gomitolo esce dal campo, e il soffitto sta appen
   const { r, rimbalzo } = L.GOMITOLI.XL, cima = rimbalzo + r + 225 ** 2 / 1040 + L.GOMITOLI.L.r; assert.ok(cima < P - 5 && cima > P - 30, `${cima}`);
   for (let n = 0; n < L.LIVELLI.length; n++) {
     const st = inGioco(n); st.invulnerabile = true;
-    for (const p of st.piattaforme) assert.ok(p.x >= 0 && p.x + p.w <= L.CAMPO.w, `livello ${n + 1}`);
+    for (const p of st.piattaforme) assert.ok(p.v || (p.x >= 0 && p.x + p.w <= L.CAMPO.w), `livello ${n + 1}`); // solo i cartelli della strada entrano ed escono
     for (let i = 0; i < 2400; i++) { L.passo(st, i % 90 ? FERMO : FUOCO, L.PASSO); for (const g of st.gomitoli) assert.ok(g.x >= g.r - 1 && g.x <= L.CAMPO.w - g.r + 1 && g.y >= g.r - 1 && g.y <= P, `livello ${n + 1}`); }
   }
   const st = inGioco(L.LIVELLI.findIndex((l) => l.letti)), l = st.letti[0]; st.invulnerabile = true; st.piattaforme = []; let alto = 1e9;

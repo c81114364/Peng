@@ -38,7 +38,7 @@ La partita si salva sul dispositivo a ogni livello cominciato o finito e a ogni 
 | Fine livello, mai toccato | 500 punti; anche perdere la scatola conta come essere toccati |
 | Vite extra | a 25.000, 50.000, 75.000 e 100.000 punti, poi ogni 50.000 |
 
-I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 169.000 punti.
+I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 186.000 punti.
 Il record resta sul dispositivo (`js/pagina/record.js`): si aggiorna a ogni pannello, anche in pausa. Le partite in cui si è usato il menu di prova non contano.
 
 ## Gattastrofe
@@ -56,7 +56,7 @@ Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuo
 
 ## Livelli
 
-Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto, vicolo buio. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
+Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto, vicolo buio, strada. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
 Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 
 - 5: tre scatoloni senza coperchio (`aperto`); dopo una ventina di secondi gli S scavalcano da soli, l'M no
@@ -74,6 +74,8 @@ Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 - 22: una tettoia a gradini aperta ai lati (`tettoia`); con la raffica i gomitoli scendono circa 7 volte su 10 dalla parte in cui soffia
 - 23: due stanze sospese con le pareti a fessure (`stanzetta`), e un L nel pozzo in mezzo, retto da due assicelle
 - 24: un muro in mezzo con una fessura per gli M e una per gli S (`muro`)
+- 25: due file di cartelli che scorrono in versi opposti; fra l'uno e l'altro passano gli M e i più piccoli (`cartelli`)
+- 26: quattro lampioni con un S dentro, che esce solo quando se ne rompe il vetro in fondo, e una fila di cartelli che copre il tiro (`lampione`)
 
 Il soffitto sta appena sopra il punto più alto che un gomitolo può raggiungere rimbalzando da terra (`CAMPO`, dentro `js/regole/base.js`). Restando fermi, in ogni livello passano almeno quattro secondi prima di essere toccati: lo controlla una prova.
 
@@ -85,6 +87,7 @@ In camera, sui letti a molle, i gomitoli rimbalzano al doppio dell'altezza, ma m
 In corridoio i gomitoli piccoli stanno in corsie verticali: fra i fili di una tenda di perline, aperta in basso (`tenda`), e nelle colonne di una scarpiera, chiuse da uno sportellino ciascuna (`scarpiera`). L'aspirapolvere va avanti e indietro e mangia gli oggetti a terra; se trova il gatto torna indietro, quindi stargli davanti li protegge (`ASPIRAPOLVERE`).
 Nel primo livello del tetto i blocchetti sono appesi a dei cavi (`cavo`): le casette per uccelli si rompono, le scatole elettriche no. Nel secondo la tettoia ha tegole chiare che si rompono e ardesia scura che resta. Il vento soffia a raffiche, una volta per parte, e sposta i gomitoli: i piccoli più dei grandi, il gatto mai. Sposta un po' anche gli oggetti che cadono e, meno, quelli appoggiati: se sono su una piattaforma scivolano fino al bordo e cadono. Un secondo prima la girandola comincia a girare e il nastro si alza dalla parte in cui soffierà (`VENTO`; `vento` nel livello dice quanto spinge).
 Nel vicolo i muri scuri hanno fessure. Un gomitolo passa se è più piccolo della fessura e ci arriva quasi in cima al rimbalzo, quando sale e scende piano: per questo ogni taglia ha la sua, all'altezza a cui rimbalza da terra. Chi è troppo grande torna indietro (`fessura`, dentro `js/regole/gomitoli.js`).
+Nella strada i cartelli scorrono su un cavo: usciti da un lato rientrano dall'altro, vanno più piano dei gomitoli e portano con sé gli oggetti che ci cadono sopra (`muoviCartelli`, dentro `js/regole/ostacoli.js`). L'artiglio appeso invece resta dov'è: lo strappo è sul muro, non sul cartello.
 Le piattaforme di colore chiaro si possono rompere, quelle scure sono fisse (`PEZZI` e `FISSO`, dentro `js/disegno/piattaforme.js`). Basta un graffio, tranne per fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`) e dopo il primo si vedono rovinati.
 Gli oggetti che cadono si fermano sulle piattaforme e, come a terra, dopo 6 secondi spariscono. Se prima cede quello che li regge, tornano a cadere e il conto riparte (`cade`, dentro `js/regole/oggetti.js`).
 

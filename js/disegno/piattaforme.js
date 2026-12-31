@@ -7,9 +7,9 @@
      Il mobile chiuso fa parte dello sfondo: niente contorno nero, perché non ferma niente.
      Aprendosi si vede l'interno e l'anta diventa una mensola con il contorno, come le altre. */
   // Chiaro = si può rompere (PEZZI), scuro = fisso (FISSO). Quello che chiede due colpi, dopo il primo si vede rovinato.
-  const FISSO = { legno: ['#5b3828', '#7f523b', '#3e251a'], vetro: ['#3c616c', '#638f99', '#294650'], anta: ['#54685a', '#74897a', '#3b4b41'], metallo: ['#56616a', '#7a8790', '#3c454d'], muro: ['#6b3f4c', '#93606a', '#4a2935'], ardesia: ['#4d5170', '#777c9e', '#34374f'] };
+  const FISSO = { legno: ['#5b3828', '#7f523b', '#3e251a'], vetro: ['#3c616c', '#638f99', '#294650'], anta: ['#54685a', '#74897a', '#3b4b41'], metallo: ['#56616a', '#7a8790', '#3c454d'], muro: ['#6b3f4c', '#93606a', '#4a2935'], strada: ['#454f66', '#6b7790', '#2f374b'], ardesia: ['#4d5170', '#777c9e', '#34374f'] };
   // colore, luce sopra, ombra sotto
-  const PEZZI = { cassa: ['#e8bb82', '#f8dcab', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa', '#bb9140'], scatolone: ['#ecc795', '#f9e3bd', '#c79a62'], mattone: ['#eeaa93', '#fbcfbd', '#c67e68'], graticcio: ['#efe5cc', '#fffaea', '#c3b595'], vimini: ['#edc688', '#fbe4b5', '#c29354'], bancale: ['#e6be8a', '#f8e0b4', '#b98d56'], tegola: ['#f2b295', '#fdd6c0', '#cc8568'] };
+  const PEZZI = { cassa: ['#e8bb82', '#f8dcab', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa', '#bb9140'], scatolone: ['#ecc795', '#f9e3bd', '#c79a62'], mattone: ['#eeaa93', '#fbcfbd', '#c67e68'], graticcio: ['#efe5cc', '#fffaea', '#c3b595'], vimini: ['#edc688', '#fbe4b5', '#c29354'], bancale: ['#e6be8a', '#f8e0b4', '#b98d56'], tegola: ['#f2b295', '#fdd6c0', '#cc8568'], freccia: ['#f6eed8', '#ffffff', '#cfc3a3'], vetrino: ['#f8e6ae', '#fffbe6', '#d0b26e'] };
 
   // Crepe e buchi si vedono solo dopo il primo colpo, sulle piattaforme che ne chiedono due.
   const crepa = (c, ...linee) => tratto(c, NERO, 1.7, () => { for (const l of linee) l.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); });
@@ -33,6 +33,11 @@
     if (aspetto === 'montante') { // scarpiera appesa: interno scuro, con due staffe al soffitto
       c.fillStyle = '#33251d'; for (const x of [60, w - 72]) c.fillRect(x, -d.y, 12, d.y); c.fillStyle = '#3d2c22'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(20,10,14,.35)'; c.fillRect(0, 0, w, 26);
       c.fillStyle = '#46342a'; for (let x = 10; x < w - 10; x += 50) for (let y = 66; y < h - 30; y += 46) c.fillRect(x, y, 40, 2);
+      c.restore(); return;
+    }
+    if (aspetto === 'lanterna') { // appeso a un cavo da una parte all'altra della strada: dentro è acceso
+      tratto(c, '#2f374b', 2, () => { c.moveTo(-d.x, -24); c.lineTo(W - d.x, -24); }); tratto(c, '#2f374b', 4, () => { c.moveTo(w / 2, -25); c.lineTo(w / 2, 0); }); poli(c, [[w / 2 - 9, -9], [w / 2 + 9, -9], [w - 4, 0], [4, 0]], '#2f374b');
+      const g = c.createRadialGradient(w / 2, h / 2, w * 0.4, w / 2, h / 2, h); g.addColorStop(0, 'rgba(255,208,120,.42)'); g.addColorStop(1, 'rgba(255,208,120,0)'); c.fillStyle = g; c.fillRect(w / 2 - h, -h / 2, 2 * h, 2 * h); c.fillStyle = '#a97c4c'; c.fillRect(0, 0, w, h); disco(c, w / 2, h * 0.36, w * 0.34, h * 0.24, '#c3955c');
       c.restore(); return;
     }
     if (aspetto === 'muro') { // una stanza abbandonata: si vede la carta da parati di una volta
@@ -98,7 +103,18 @@
     rett(c, -1.6, -1.6, w + 3.2, h + 1.6, [3, 3, 6, 6], NERO); c.fillStyle = base; rett(c, 0, 0, w, h - 1.4, [2, 2, 5, 5], base);
     c.fillStyle = luce; c.fillRect(1, 0, w - 2, 3.4); tratto(c, ombra, 1.8, () => { for (let i = 1; i < 4; i++) { c.moveTo(i * l, 5); c.lineTo(i * l, h - 3); } }); tratto(c, ombra, 1.8, () => { for (let i = 0; i < 4; i++) { c.moveTo(i * l + 1.6, h - 5.4); c.quadraticCurveTo((i + 0.5) * l, h - 0.6, (i + 1) * l - 1.6, h - 5.4); } });
   }
+  // Cavi del tram con i carrelli da cui pendono i cartelli: non fermano niente, quindi niente contorno.
+  function cavi(c, st) {
+    for (const y of st.cavi) tratto(c, '#2f374b', 2, () => { c.moveTo(0, y - 24); c.lineTo(W, y - 24); });
+    for (const p of st.piattaforme) if (p.v) for (const x of [p.x + 18, p.x + p.w - 18]) { tratto(c, '#2f374b', 3, () => { c.moveTo(x, p.y - 22); c.lineTo(x, p.y); }); disco(c, x, p.y - 27, 5, undefined, '#2f374b'); const a = p.x / 5; disco(c, x + 2 * Math.cos(a), p.y - 27 + 2 * Math.sin(a), 1.5, undefined, '#8d99ae'); }
+  }
+  function cartello(c, p) { // le punte dicono da che parte va
+    const { w, h } = p, [base, luce, ombra] = p.colpi ? PEZZI.freccia : FISSO.strada, punta = p.colpi ? '#d9705c' : '#7e8aa3', d = Math.sign(p.v);
+    rett(c, -1.6, -1.6, w + 3.2, h + 3.2, 4, NERO); rett(c, 0, 0, w, h, 3, base); c.fillStyle = luce; c.fillRect(1.5, 0, w - 3, 3); c.fillStyle = ombra; c.fillRect(1.5, h - 3, w - 3, 3);
+    for (let i = 0; i < 4; i++) { const x = w / 2 + (i - 1.5) * 21, m = h / 2; poli(c, [[x - 6 * d, 4.4], [x, 4.4], [x + 6 * d, m], [x, h - 4.4], [x - 6 * d, h - 4.4], [x, m]], punta); }
+  }
   function pezzo(c, p) {
+    if (p.aspetto === 'lanterna') { const [m, luce] = FISSO.strada, giu = p.h > p.w; rett(c, -1.6, giu ? -3 : -1.6, p.w + 3.2, p.h + (giu ? 4.6 : 3.2), 3, NERO); rett(c, 0, giu ? -3 : 0, p.w, p.h + (giu ? 3 : 0), 2, m); c.fillStyle = luce; if (giu) c.fillRect(1, 0, 2.6, p.h - 1); else c.fillRect(1.5, 0, p.w - 3, 3); return; }
     if (p.aspetto === 'muro') { muro(c, p); return; }
     if (p.aspetto === 'piatto') { piatto(c, p); return; }
     if (p.aspetto === 'asciugamano') { asciugamano(c, p); return; }
@@ -112,7 +128,7 @@
   }
   function piattaforma(c, p) {
     c.save(); c.translate(p.x, p.y);
-    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello', 'casetta', 'scatolaFissa', 'staffa', 'muro', 'tegola', 'ardesia'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
+    if (!p.dentro && !['carta', 'rotolo', 'assicella', 'perline', 'montante', 'sportello', 'casetta', 'scatolaFissa', 'staffa', 'muro', 'tegola', 'ardesia', 'freccia', 'frecciaFissa'].includes(p.aspetto)) { c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(6, p.h, p.w, 9); }
     if (p.aspetto === 'fioriera') {
       for (const x of [16, p.w - 24]) { rett(c, x - 1.4, p.h - 2, 10.8, 15, 2, NERO); rett(c, x, p.h - 2, 8, 13.4, 1, '#6d7280'); }
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 5, NERO);
@@ -165,7 +181,8 @@
       const giu = p.h > p.w; rett(c, -1.6, giu ? -3 : -1.6, p.w + 3.2, p.h + (giu ? 4.6 : 3.2), 3, NERO); rett(c, 0, giu ? -3 : 0, p.w, p.h + (giu ? 3 : 0), 2, FISSO.legno[0]); c.fillStyle = FISSO.legno[1]; if (giu) c.fillRect(0.6, 0, 3, p.h - 1); else c.fillRect(1, 0, p.w - 2, 3.6);
     } else if (p.aspetto === 'sportello') {
       rett(c, -0.6, -1.6, p.w + 1.2, p.h + 3.2, 3, NERO); rett(c, 1, 0, p.w - 2, p.h, 2, '#ecc795'); c.fillStyle = '#f9e3bd'; c.fillRect(2, 0, p.w - 4, 3.4); c.fillStyle = '#c79a62'; c.fillRect(2, p.h - 3, p.w - 4, 3); rett(c, p.w / 2 - 5, p.h - 5.4, 10, 3, 1.5, '#8a6236');
-    } else if (p.dentro) pezzo(c, p);
+    } else if (p.v) cartello(c, p);
+    else if (p.dentro) pezzo(c, p);
     else if (p.aspetto === 'rotolo') { // il rotolo appeso al soffitto, da cui scende la carta
       rett(c, -9, p.h / 2 - 5, p.w + 18, 10, 4, NERO); rett(c, -7.4, p.h / 2 - 3.4, p.w + 14.8, 6.8, 3, '#c3cbc6');
       rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 11, NERO); rett(c, 0, 0, p.w, p.h, 10, FISSO.metallo[0]); c.fillStyle = FISSO.metallo[1]; c.fillRect(6, 3, p.w - 12, 4); c.fillStyle = FISSO.metallo[2]; c.fillRect(3, p.h - 9, p.w - 6, 6);
@@ -196,5 +213,5 @@
     c.restore();
   }
 
-  Object.assign(D, { FISSO, cuscino, fondale, carrucole, piattaforma });
+  Object.assign(D, { FISSO, cuscino, fondale, carrucole, cavi, piattaforma });
 })(Logica, globalThis.Disegno = globalThis.Disegno || {});

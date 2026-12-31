@@ -1,4 +1,4 @@
-/* Peng: quello che nella stanza si muove da solo: ante, ceste, cuscini che cadono, lavatrici, aspirapolvere. */
+/* Peng: quello che nella stanza si muove da solo: ante, ceste, cartelli, cuscini che cadono, lavatrici, aspirapolvere. */
 (function (L) {
   'use strict';
   const { OGGETTO, GRAVITA, GATTO, CAMPO, PANCIA, GOMITOLI, SPINTA, limita, evento, filtraGraffi, gomitolo } = L;
@@ -64,6 +64,11 @@
     }
   }
 
+  // I cartelli scorrono sul cavo del tram. Vanno più piano dei gomitoli, che quindi si staccano sempre da chi li urta.
+  function muoviCartelli(st, dt) {
+    for (const p of st.piattaforme) if (p.v) { p.x += p.v * dt; if (p.v > 0 && p.x >= CAMPO.w) p.x -= p.giro; else if (p.v < 0 && p.x <= -p.w) p.x += p.giro; }
+  }
+
   // Il cuscino si rompe a terra, su un graffio, sulle zampe del gatto sdraiato o addosso al gatto: lì le XS gli nascono sopra.
   // Segue il tempo dei gomitoli. Chi in quel momento non può essere colpito lo attraversa.
   function muoviCuscini(st, dt) {
@@ -126,5 +131,5 @@
     evento(st, 'mangiato', { x: o.x, oggetto: o.tipo });
   }
 
-  Object.assign(L, { ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, quotaCeste, muoviCuscini, aspirato, muoviBucato, muoviRobot });
+  Object.assign(L, { ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, quotaCeste, muoviCartelli, muoviCuscini, aspirato, muoviBucato, muoviRobot });
 })(globalThis.Logica = globalThis.Logica || {});

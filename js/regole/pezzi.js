@@ -72,6 +72,16 @@
     return [{ x, y, w, h: s, aspetto: 'muro' }, ...muro(x, s, ...lati), ...muro(x + w - s, s, ...lati), ...conta(4, (i) => ({ x: x + s + i * 27, y: y + h - s, w: 27, h: s, colpi: 1, aspetto: 'bancale' }))].map((p) => ({ ...p, dentro }));
   };
 
+  // Cartelli stradali appesi a un cavo del tram: scorrono sempre dalla stessa parte e, usciti da un lato, rientrano dall'altro.
+  // v = pixel al secondo, negativa verso sinistra. chi = una lettera per cartello: c si rompe, f è fisso. da = dove comincia il primo.
+  // giro = quanto è lungo il percorso: deve bastare perché un cartello sparisca del tutto prima di ricomparire.
+  const cartelli = (y, v, w, distanza, chi, da = 0) => [...chi].map((t, i) => ({ x: da + i * distanza, y, w, h: 20, v, giro: distanza * chi.length, ...(t === 'c' ? { colpi: 1, aspetto: 'freccia' } : { aspetto: 'frecciaFissa' }) }));
+  // Lampione con un gomitolo chiuso dentro: solo il vetro in fondo si rompe. w e h = misure di fuori.
+  const lampione = (x, y, w = 58, h = 86, s = 9) => {
+    const dentro = { x, y, w, h, s };
+    return [{ x, y, w, h: s }, { x, y: y + s, w: s, h: h - 2 * s }, { x: x + w - s, y: y + s, w: s, h: h - 2 * s }, { x, y: y + h - s, w, h: s, colpi: 1 }].map((p) => ({ ...p, aspetto: p.colpi ? 'vetrino' : 'lanterna', dentro }));
+  };
+
   Object.assign(L, { mensola, cartone, fioriera, telo, cuscino, vaso, assicella, conta, riquadro, aperto, cesta, canna, graticcio, fila, staffa, rotolo,
-    anta, ventaglio, tenda, scarpiera, cavo, tettoia, muro, stanzetta });
+    anta, ventaglio, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione });
 })(globalThis.Logica = globalThis.Logica || {});
