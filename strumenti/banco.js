@@ -17,12 +17,13 @@ const AIUTO = `Uso: node strumenti/banco.js [opzioni]
   --scatola             parte con la scatola addosso
   --senza pozze         toglie ante, oblo, pozze, letti, robot o vento (anche più d'una, con la virgola)
   --intera gatto,graffio  partite intere, scegliendo quei miglioramenti a rotazione; "nessuno" per non sceglierne
+  --panico              partite di Panico, dal primo livello finché durano le vite
   --da 1000             usa altre partite: serve a ricontrollare un risultato`;
 
 function errore(testo) { console.error(`${testo}\n\n${AIUTO}`); process.exit(1); }
 
 function leggi(argomenti) {
-  const o = {}, interruttori = ['scatola', 'aiuto'], conValore = ['livelli', 'partite', 'giocatore', 'gradi', 'difesa', 'graffio', 'senza', 'intera', 'da'];
+  const o = {}, interruttori = ['scatola', 'panico', 'aiuto'], conValore = ['livelli', 'partite', 'giocatore', 'gradi', 'difesa', 'graffio', 'senza', 'intera', 'da'];
   for (let i = 0; i < argomenti.length; i++) {
     const nome = argomenti[i].replace(/^--/, '');
     if (interruttori.includes(nome)) o[nome] = true;
@@ -39,10 +40,10 @@ function leggi(argomenti) {
   });
   const gradi = Object.fromEntries((o.gradi ? o.gradi.split(',') : []).map((p) => { const [k, v] = p.split('='); return [fra('gradi', k, Object.keys(L.STATISTICHE)), intero('gradi', v, 0, L.GRADO_MAX)]; }));
   return {
-    livelli, partite: intero('partite', o.partite || 40, 1, 100000), da: intero('da', o.da || 0, 0, 1e6),
+    livelli: o.panico ? [0] : livelli, partite: intero('partite', o.partite || 40, 1, 100000), da: intero('da', o.da || 0, 0, 1e6),
     gioco: {
       giocatore: fra('giocatore', o.giocatore || 'pronto', Object.keys(G.GIOCATORI)), gradi,
-      difesa: casella('difesa'), graffio: casella('graffio'), scatola: !!o.scatola,
+      difesa: casella('difesa'), graffio: casella('graffio'), scatola: !!o.scatola, panico: !!o.panico,
       senza: o.senza ? o.senza.split(',').map((s) => fra('senza', s, ['ante', 'oblo', 'pozze', 'letti', 'robot', 'vento'])) : [],
       crescita: o.intera && (o.intera === 'nessuno' ? [null] : o.intera.split(',').map((k) => fra('intera', k, Object.keys(L.STATISTICHE)))),
     },
@@ -71,6 +72,14 @@ function rigaLivello(nome, r) {
 }
 
 function riassumi(o, risultati) {
+  if (o.gioco.panico) {
+    const r = risultati.flat(), arrivi = r.map((x) => x.livello).sort((a, b) => a - b), punti = r.map((x) => x.punti).sort((a, b) => a - b), perse = r.flatMap((x) => x.morti);
+    console.log(`Partite di Panico finite: ${quota(r.filter((x) => x.vinta).length, r.length).trim()}`);
+    console.log(`Livello di arrivo: di solito ${arrivi[arrivi.length >> 1]}, da ${arrivi[0]} a ${arrivi[arrivi.length - 1]}`);
+    console.log(`Punti: di solito ${punti[punti.length >> 1]}, da ${punti[0]} a ${punti[punti.length - 1]}; durata media ${(media(r.map((x) => x.durata)) / 60).toFixed(1)} minuti`);
+    console.log(`Vite perse ogni dieci livelli: ${conta(perse.sort((a, b) => a - b).map((n) => `${Math.floor((n - 1) / 10) * 10 + 1}-${Math.min(99, Math.floor((n - 1) / 10) * 10 + 10)}:`))}`);
+    return;
+  }
   if (o.gioco.crescita) {
     const r = risultati.flat(), arrivi = r.map((x) => x.arrivo).sort((a, b) => a - b);
     console.log(`Partite intere finite: ${quota(r.filter((x) => x.vinta).length, r.length).trim()}`);

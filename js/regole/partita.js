@@ -1,17 +1,17 @@
 /* Peng: lo svolgimento della partita: vite, livelli, che cosa succede a ogni passo. */
 (function (L) {
   'use strict';
-  const { LIVELLI, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
+  const { LIVELLI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
-    bonusLivello } = L;
+    bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriOro } = L;
 
   const VITE_INIZIALI = 3;
 
   // Si può cominciare anche dal primo livello di una stanza: da zero, come dal primo.
   const inizioStanza = (n) => LIVELLI.findIndex((l) => l.stanza === LIVELLI[n].stanza);
 
-  function nuovaPartita(da = 0) {
+  function nuovaPartita(da = 0, panico = null) {
     const st = {
       livello: 0, vite: VITE_INIZIALI,
       gradi: { gatto: 0, graffio: 0, durata: 0 },
@@ -24,17 +24,21 @@
       punti: 0, viteExtra: 0,      // viteExtra = quante ne hanno già date i punti
       intatto: true,               // in questo livello il gatto non è mai stato toccato
       prova: false,                // partita aiutata dal menu di prova: non vale per il record
+      panico,                      // null, tranne in Panico (panico.js)
       eventi: [],
     };
     caricaLivello(st, da);
     return st;
   }
 
+  // seme = da che cosa dipendono gli arrivi: lo stesso seme, gli stessi gomitoli
+  const nuovoPanico = (seme) => nuovaPartita(0, { seme });
+
   function caricaLivello(st, n) {
     if (n !== st.livello) { st.vitaCaduta = false; st.intatto = true; }
     st.tempoLivello = 0;
-    const l = LIVELLI[n];
     st.livello = n;
+    const l = scenario(st);
     st.gomitoli = l.gomitoli.map(([t, x, y, v, dentro]) => Object.assign(gomitolo(t, x, y, v), { dentro: dentro || null }));
     st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
     for (const [x, y, oggetto] of l.nascosti || []) { const q = st.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h); q.nascosto = [...(q.nascosto || []), oggetto]; }
@@ -57,12 +61,15 @@
     st.gatto = { x: l.gatto || CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
     st.attesaSparo = 0;
     st.taglio = null;              // forbici al lavoro: secondi che mancano al prossimo taglio
+    if (st.panico) preparaPanico(st);
     fase(st, 'pronti');
-    st.tappa = fotografa(st);
+    segna(st, () => fotografa(st));
   }
 
   // Da dove si riprende una partita interrotta: sempre dall'inizio del livello, con quello che si aveva allora, o dalla scelta del
   // miglioramento se era finito. Le vite perse nel frattempo restano perse. La pagina salva st.tappa ogni volta che cambia.
+  // Panico non si riprende: lasciandolo, la partita finisce.
+  function segna(st, foto) { st.tappa = st.panico ? null : foto(); }
   const CONTI = ['punti', 'viteExtra', 'vitaCaduta', 'intatto', 'prova', 'tempoTotale', 'lanci', 'colpi', 'morti'];
   function fotografa(st, scelta = false) {
     return { livello: st.livello, vite: st.vite, gradi: { ...st.gradi }, caselle: { difesa: st.caselle.difesa }, scelta, conti: Object.fromEntries(CONTI.map((k) => [k, st[k]])) };
@@ -98,12 +105,12 @@
     posaOggetti(st); st.caselle.difesa = null; // le statistiche restano
     evento(st, 'colpito', { x: k.x });
     fase(st, 'colpito');
-    st.tappa = st.vite > 0 ? fotografa(st) : finita(st);
+    segna(st, () => (st.vite > 0 ? fotografa(st) : finita(st)));
   }
 
   // Livello finito: gli effetti si spengono e la stanza si ferma. Resta solo la Difesa, da portare al livello dopo.
   function concludi(st) {
-    const k = st.gatto, bonus = bonusLivello(st);
+    const k = st.gatto, bonus = st.panico ? { veloce: 0, intatto: 0 } : bonusLivello(st);
     filtraGraffi(st, () => false);
     evento(st, 'ripulito', { x: k.x, scatola: st.scatola, bonus });
     guadagna(st, bonus.veloce + bonus.intatto);
@@ -111,7 +118,7 @@
     Object.assign(k, { vx: 0, scivola: false, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, riparo: false, pancia: 0, soffio: 0 });
     st.attesaSparo = 0;
     fase(st, 'ripulito');
-    if (st.livello < LIVELLI.length - 1) st.tappa = fotografa(st, true);
+    if (st.panico || st.livello < LIVELLI.length - 1) segna(st, () => fotografa(st, true));
   }
 
   // Il gatto festeggia e intanto lo si può muovere, anche per raccogliere quello che è rimasto. Niente graffi né Difesa.
@@ -140,12 +147,13 @@
     if (st.fase === 'ripulito') {
       festeggia(st, comandi, dt);
       if (st.tFase >= FASI.ripulito) {
-        const ultimo = st.livello === LIVELLI.length - 1; fase(st, ultimo ? 'vittoria' : 'scelta');
-        st.tappa = ultimo ? nuovaPartita().tappa : fotografa(st, true); // con quello che si è raccolto festeggiando
+        const ultimo = st.panico || st.livello === LIVELLI.length - 1; fase(st, ultimo ? 'vittoria' : 'scelta');
+        segna(st, () => (ultimo ? nuovaPartita().tappa : fotografa(st, true))); // con quello che si è raccolto festeggiando
       }
       return;
     }
     if (st.fase !== 'gioco') return;
+    if (st.panico && st.panico.sosta > 0) { st.panico.sosta -= dt; return; } // cambia la stanza: si ferma tutto
 
     st.tempoTotale += dt;
     st.tempoLivello += dt;
@@ -162,7 +170,7 @@
     if (st.attesaSparo > 0 && !bloccato(st.gatto) && spara(st)) st.attesaSparo = 0;
     else if (fuoco) accorcia(st);
 
-    const dtg = dt * ritmo(st);
+    const dtg = dt * ritmo(st) * (st.panico ? velocitaPanico(st) : 1);
     st.mondo += dtg;
     if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
@@ -180,7 +188,7 @@
     filtraGraffi(st, (a) => {
       const g = st.gomitoli.find((x) => toccaFilo(x, a));
       if (!g) return true;
-      scoppia(st, g, a.tipo === 'tiragraffi');
+      if (g.oro) apriOro(st, g); else scoppia(st, g, a.tipo === 'tiragraffi');
       return false;
     });
     if (st.gatto.pancia > 0) for (const g of st.gomitoli.filter((x) => x.scampo <= 0 && toccaZampe(st, x))) {
@@ -191,7 +199,8 @@
     muoviOggetti(st, dt);
     if (st.robot && dtg > 0) muoviRobot(st, dtg);
 
-    if (finiti(st)) {
+    if (st.panico) muoviPanico(st, dt);
+    if (st.panico ? st.panico.chiuso && finiti(st) : finiti(st)) {
       concludi(st);
       return;
     }
@@ -216,5 +225,5 @@
     return true;
   }
 
-  Object.assign(L, { VITE_INIZIALI, inizioStanza, nuovaPartita, riprendi, caricaLivello, passo, scegli });
+  Object.assign(L, { VITE_INIZIALI, inizioStanza, nuovaPartita, nuovoPanico, riprendi, caricaLivello, passo, scegli });
 })(globalThis.Logica = globalThis.Logica || {});

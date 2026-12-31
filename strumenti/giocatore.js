@@ -28,7 +28,7 @@ function seme(a) {
 
 // Copia su cui immaginare il futuro: non sa quali oggetti cadranno.
 const copia = (st) => ({
-  ...st, eventi: [], segni: [], oggetti: [],
+  ...st, panico: st.panico && { ...st.panico }, eventi: [], segni: [], oggetti: [],
   gatto: { ...st.gatto }, caselle: { ...st.caselle },
   gomitoli: st.gomitoli.map((g) => ({ ...g, dentro: null, sopra: [...g.sopra], sotto: [...g.sotto] })), graffi: st.graffi.map((a) => ({ ...a })),
   tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })), letti: st.letti.map((l) => ({ ...l })), cuscini: st.cuscini.map((q) => ({ ...q })),
@@ -123,13 +123,11 @@ function decidi(vista, oggetti, margine) {
 }
 
 // Gioca un livello con una vita sola. Opzioni: livello (da 0), giocatore, gradi, difesa, graffio, scatola,
-// senza (lista fra ante, oblo, pozze, letti, robot, vento).
+// senza (lista fra ante, oblo, pozze, letti, robot, vento). Con panico gioca una partita intera di Panico.
 function gioca(o, numero) {
   const caso = seme(numero * 7919 + 17), { errore, reazione } = GIOCATORI[o.giocatore || 'pronto'], margine = errore * 1.5;
-  const st = L.nuovaPartita(), sbagli = new Map(), senza = o.senza || [];
-  st.vite = 1;
-  Object.assign(st.gradi, o.gradi);
-  L.caricaLivello(st, o.livello);
+  const st = o.panico ? L.nuovoPanico(numero) : L.nuovaPartita(), sbagli = new Map(), senza = o.senza || [];
+  if (!o.panico) { st.vite = 1; Object.assign(st.gradi, o.gradi); L.caricaLivello(st, o.livello); }
   for (const k of ['punti', 'viteExtra', 'vitaCaduta', 'intatto']) if (o[k] !== undefined) st[k] = o[k]; // continua una partita
   if (senza.includes('ante')) st.piattaforme = st.piattaforme.filter((p) => p.aspetto !== 'anta');
   if (senza.includes('oblo')) st.oblo = [];
@@ -137,13 +135,13 @@ function gioca(o, numero) {
   if (senza.includes('letti')) st.letti = [];
   if (senza.includes('robot')) st.robot = null;
   if (senza.includes('vento')) st.vento = null;
-  st.caselle.difesa = o.difesa || null; st.caselle.graffio = o.graffio || null; st.scatola = !!o.scatola;
+  if (!o.panico) { st.caselle.difesa = o.difesa || null; st.caselle.graffio = o.graffio || null; st.scatola = !!o.scatola; }
 
   const FERMO = { dir: 0, fuoco: false, difesa: false }, ritardo = Math.round(reazione / L.PASSO), coda = [];
   const svago = 0.2 + caso() * 1.6;   // all'inizio si muove a caso, ma senza rischiare: così le partite sono diverse
-  const r = { raccolti: 0, difese: 0 };
+  const r = { raccolti: 0, difese: 0, morti: [], salite: [] }, fasi = o.panico ? ['pronti', 'gioco', 'colpito'] : ['pronti', 'gioco'];
   let comandi = { ...FERMO }, girovago = 0;
-  for (let n = 0; ['pronti', 'gioco'].includes(st.fase) && st.tempoTotale < DURATA_MAX; n++) {
+  for (let n = 0; fasi.includes(st.fase) && st.tempoTotale < (o.panico ? o.durata || 3600 : DURATA_MAX); n++) {
     if (n % OGNI === 0 && st.fase === 'gioco') {
       let vista = guarda(st, sbagli, caso, errore);
       if (ritardo) {   // decide sulla scena che si aspetta quando la mossa arriverà alle zampe
@@ -168,6 +166,8 @@ function gioca(o, numero) {
     comandi = { ...comandi, fuoco: false, difesa: false };
     for (const e of st.eventi.splice(0)) {
       if (e.tipo === 'raccolto') r.raccolti++;
+      if (e.tipo === 'colpito') r.morti.push(st.livello + 1);
+      if (e.tipo === 'livelloSu') r.salite.push(st.tempoTotale);
       if (['scatto', 'pancia', 'soffio'].includes(e.tipo)) r.difese++;
     }
   }
@@ -177,6 +177,7 @@ function gioca(o, numero) {
     r.da = st.gomitoli.reduce((a, b) => (distanza(b) < distanza(a) ? b : a)).t;
   }
   return Object.assign(r, {
+    livello: st.livello + 1, viteRimaste: st.vite,
     vinta: st.fase === 'ripulito', scaduta: st.fase === 'gioco', durata: st.tempoTotale, lanci: st.lanci, colpi: st.colpi,
     difesa: st.caselle.difesa, viteTrovate: st.vite - (morto ? 0 : 1),
     punti: st.punti, viteExtra: st.viteExtra, vitaCaduta: st.vitaCaduta,

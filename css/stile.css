@@ -77,7 +77,7 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #app.touch #cornice { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; }
 #app.touch :is(#stato, #tasti, #caselle, #azioni, #leva) { z-index: 1; }
 #app.touch #stato { position: absolute; left: 22px; bottom: var(--riga); transform: translateY(50%); display: grid; grid-template-columns: auto auto; column-gap: 9px; align-items: baseline; justify-content: start; pointer-events: none; max-width: calc(100% - 156px); }
-#app.touch #stato h2 { font-size: 21px; line-height: 1.1; }
+#app.touch #stato h2 { font-size: 21px; line-height: 1.1; white-space: nowrap; }
 #app.touch #stato p { font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app.touch #punti { font-size: 21px; }
 #app.touch #vite { font-size: 19px; height: 26px; }
@@ -140,6 +140,9 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 @media (max-height: 800px) and (orientation: portrait) { #app.alto #titolo .comandi { display: none; } }
 @media (max-height: 700px) and (orientation: portrait) { #app.alto #titolo p { display: none; } #app.alto #titolo h1 { font-size: 72px; margin-bottom: 16px; } }
 @media (max-height: 560px) and (orientation: landscape) { #app #record { font-size: 17px; margin-bottom: 8px; } #app #titolo .testo:has(#record:not([hidden])) p { display: none; } #app #titolo .testo:has(#record:not([hidden])) h1 { margin-bottom: 18px; } #app #titolo p { font-size: 16px; margin: 22px 0 12px; } #app .comandi { display: none; /* non ci sta: c'è "Come si gioca" */ } #app #titolo .testo { top: 47%; width: min(52%, 480px); } }
+/* A telefono girato c'è posto in larghezza, non in altezza: i due record e i pulsanti stanno in fila. */
+@media (max-height: 420px) and (orientation: landscape) { #app #titolo .testo { width: min(60%, 460px); } #app #record { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: 16px; } #app .menu { gap: 8px; margin-bottom: 8px; } #app .menu button:not(.forte) { padding: 8px 12px; } #app .testo:has(#record:not([hidden])) h1 { font-size: 50px; margin-bottom: 14px; } }
+@media (max-height: 340px) and (orientation: landscape) { #app .testo:has(#record:not([hidden])) h1 { font-size: 40px; margin-bottom: 8px; } }
 /* Schermi bassi: niente sottotitolo. Con una partita da riprendere le istruzioni non servono più. */
 #app.basso #titolo h1 { font-size: 60px; margin-bottom: 18px; }
 #app.basso #titolo p { display: none; }
@@ -150,6 +153,9 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 #pannello h2 { font-size: clamp(26px, 6vmin, 40px); }
 #pannello > p { margin: 6px 0 14px; font-weight: 500; }
 #pannello .continua { margin: 0 0 12px; font: 400 clamp(24px, 6vmin, 34px)/1.1 "Lilita One", sans-serif; color: #b04a12; }
+.spiegaOro { display: flex; justify-content: center; gap: 8px 14px; flex-wrap: wrap; white-space: nowrap; margin: 4px 0 10px; font-weight: 700; }
+.spiegaOro span { display: flex; align-items: center; gap: 8px; }
+.spiegaOro canvas { width: 36px; height: 36px; }
 #pannello .fila { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 #pannello button:not(.forte) { background: #ead7b2; color: var(--nero); padding: 8px 14px; }
 #pannello button:not(.forte):hover { background: #e2c994; }
@@ -204,4 +210,4 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 .passi b { display: block; height: 100%; background: #c4571a; transform: scaleX(0); transform-origin: 0 50%; }
 @media (max-height: 560px) and (orientation: landscape) { .guida { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; margin: 6px 0 8px; } #schermo { width: min(100%, calc((100dvh - 150px) * 1.21)); } .spiega p { font-size: 14px; } }
 @media (max-width: 480px) { #app .scelte b { font-size: 16px; } #app .scelte span { font-size: 13px; } .gradi { flex-wrap: wrap; width: 76px; } }
-@media (max-width: 340px) { #app.touch #conto { gap: 7px; } #app.touch #vite { gap: 2px; } #app.touch #vite svg { width: 22px; } #app.touch #punti { font-size: 18px; } }
+@media (max-width: 340px) { #app .menu button:not(.forte) { padding: 8px 11px; } #app .menu .forte { padding: 10px 20px; font-size: 22px; } #app.touch #conto { gap: 7px; } #app.touch #vite { gap: 2px; } #app.touch #vite svg { width: 22px; } #app.touch #punti { font-size: 18px; } }

@@ -1,12 +1,14 @@
 /* Peng: titolo, pausa, impostazioni, scelta dei miglioramenti, fine partita, menu di prova. */
 (function (L, D, S, P) {
   'use strict';
-  const { CAMPO, LIVELLI, STANZE, OGGETTI, STATISTICHE, GRADO_MAX, VITE_INIZIALI } = L;
+  const { CAMPO, LIVELLI, PANICO, STANZE, OGGETTI, STATISTICHE, GRADO_MAX, VITE_INIZIALI } = L;
   const { $, app, velo, pannello, PUBBLICA, inGioco, comandi, lasciaLeva, misura, schermoPossibile, nomeSchermo, schermoIntero, pulisciEffetti, icona, aggiornaStato,
     salvaRecord, salvaPartita, nuovaSfida, eRecord, cifra, testoRecord, guida, avviaGuida, cambiaLezione } = P;
 
   let tornaA = 'titolo';       // da dove si sono aperte le impostazioni o la conferma: titolo o pausa
   let apertoA = 0;             // quando si è aperto il pannello
+  let uscita = false;          // la conferma riguarda l'uscita da Panico, non il ricominciare
+  let sospesa = null;          // la partita normale, messa da parte mentre si gioca a Panico
   let daCadere = [];           // oggetti scelti nel menu di prova: cadono quando si chiude
 
   const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -17,21 +19,27 @@
     : '<div class="fila"><button class="forte" data-f="nuova">Ricomincia</button><button data-f="menu">Menu principale</button></div>');
   const PANNELLI = {
     guida,
-    pausa: () => `<h2>Pausa</h2><p>Livello ${P.stato.livello + 1}, ${STANZE[LIVELLI[P.stato.livello].stanza].nome.toLowerCase()}. Prossima vita a ${cifra(L.sogliaVita(P.stato.viteExtra))} punti.</p><button class="forte" data-f="chiudi">Riprendi</button>
+    panico: () => `<h2>Panico</h2><p>Niente piattaforme e gomitoli senza fine, sempre più grandi e veloci. Riempi la barra in alto per salire di livello, fino al ${PANICO.livelli}.</p>
+      <div class="spiegaOro"><span><canvas width="96" height="96" data-i="focus"></canvas>ferma tutto</span><span><canvas width="96" height="96" data-i="forbici"></canvas>svuota il campo</span></div>
+      <p>Ogni ${PANICO.stanza} livelli arriva un gomitolo d’oro, che cambia a ogni rimbalzo. Scegli quando colpirlo.</p>
+      ${testoRecord('panico') ? `<p><b>${testoRecord('panico')}</b></p>` : ''}<div class="fila"><button class="forte" data-f="iniziaPanico">Comincia</button><button data-f="indietro">Indietro</button></div>`,
+    pausa: () => `<h2>Pausa</h2><p>Livello ${P.stato.livello + 1}, ${P.stato.panico ? 'Panico' : STANZE[LIVELLI[P.stato.livello].stanza].nome.toLowerCase()}. Prossima vita a ${cifra(L.sogliaVita(P.stato.viteExtra))} punti.</p><button class="forte" data-f="chiudi">Riprendi</button>
       <div class="fila voci"><button data-f="impostazioni">Impostazioni</button>${schermoPossibile() ? `<button data-f="schermo">${nomeSchermo()}</button>` : ''}${PUBBLICA ? '' : '<button data-f="prova">Menu di prova</button>'}</div>
-      <div class="fila voci"><button data-f="conferma">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`,
-    conferma: () => `<h2>Ricominciare da capo?</h2><p>Perdi la partita in corso: livello ${livelloMostrato()}, ${cifra(P.stato.punti)} punti. Il record resta.</p><div class="fila"><button class="forte" data-f="indietro">Annulla</button><button data-f="nuova">Ricomincia da capo</button></div>`,
+      <div class="fila voci"><button data-f="conferma">Ricomincia da capo</button><button data-f="${P.stato.panico ? 'conferma' : 'menu'}" data-v="menu">Menu principale</button></div>`,
+    conferma: () => `<h2>${uscita ? 'Uscire da Panico?' : 'Ricominciare da capo?'}</h2><p>Perdi la partita in corso: livello ${livelloMostrato()}, ${cifra(P.stato.punti)} punti. Il record resta.</p><div class="fila"><button class="forte" data-f="indietro">Annulla</button>${uscita ? '<button data-f="menu">Esci</button>' : '<button data-f="nuova">Ricomincia da capo</button>'}</div>`,
     impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>
       <button class="forte" data-f="indietro">Indietro</button>`,
-    finita: () => `<h2>Fine partita</h2>${punteggio()}${dati()}${ricomincia(L.inizioStanza(P.stato.livello))}`,
-    vittoria: () => `<h2>Casa in ordine!</h2><p>Gomitoli finiti, per ora. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p><p class="continua">Continua…</p>${punteggio()}${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
+    finita: () => `<h2>Fine partita</h2>${punteggio()}${dati()}${ricomincia(P.stato.panico ? 0 : L.inizioStanza(P.stato.livello))}`,
+    vittoria: () => `${P.stato.panico ? `<h2>Niente panico!</h2><p>${PANICO.livelli} livelli su ${PANICO.livelli}: sono finiti prima i gomitoli.</p>` : '<h2>Casa in ordine!</h2><p>Gomitoli finiti, per ora. Tappezzeria, steccato, lenzuola e piastrelle, invece, sono da buttare.</p><p class="continua">Continua…</p>'}${punteggio()}${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
     scelta: () => `<h2>Livello ${P.stato.livello + 1} superato</h2><p>${L.alMassimo(P.stato) ? 'Hai già tutti i miglioramenti.' : 'Scegli un miglioramento: resta fino a fine partita.'}</p>${L.alMassimo(P.stato) ? '<button class="forte" data-f="scegli">Avanti</button>' : scelte()}`,
-    prova: () => `<h2>Menu di prova</h2><div class="prova">
+    prova: () => (P.stato.panico ? provaPanico() : `<h2>Menu di prova</h2><div class="prova">
       <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}" aria-pressed="${daCadere.includes(k)}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
       <div><h3>Vai al livello</h3><div class="fila">${STANZE.map((s, n) => (!LIVELLI.some((l) => l.stanza === n) ? '' : `<div class="gruppo"><span>${s.nome}</span>${LIVELLI.map((l, i) => (l.stanza === n ? `<button class="testo" data-f="livello" data-v="${i}" aria-label="Livello ${i + 1}, ${s.nome}" aria-pressed="${i === P.stato.livello}">${i + 1}</button>` : '')).join('')}</div>`)).join('')}</div></div>
       <div><h3>Altro</h3><div class="fila"><button class="testo" data-f="xl">Aggiungi un gomitolo XL</button><button class="testo" data-f="invulnerabile" aria-pressed="${P.stato.invulnerabile}">Gatto invulnerabile</button>${Object.entries(STATISTICHE).map(([k, s]) => `<button class="testo" data-f="grado" data-v="${k}">${s.nome} ${P.stato.gradi[k]}/${GRADO_MAX}</button>`).join('')}</div></div>
-      </div><button class="forte" data-f="chiudi">Torna al gioco</button>`,
+      </div><button class="forte" data-f="chiudi">Torna al gioco</button>`),
   };
+  const provaPanico = () => `<h2>Menu di prova</h2><div class="prova"><div><h3>Vai al livello</h3><div class="fila">${[1, 10, 20, 30, 40, 50, 60, 70, 80, 90, PANICO.livelli].map((n) => `<button class="testo" data-f="livello" data-v="${n - 1}">${n}</button>`).join('')}</div></div>
+    <div><h3>Altro</h3><div class="fila"><button class="testo" data-f="oro">Gomitolo d’oro</button><button class="testo" data-f="invulnerabile" aria-pressed="${P.stato.invulnerabile}">Gatto invulnerabile</button></div></div></div><button class="forte" data-f="chiudi">Torna al gioco</button>`;
   const scelte = () => `<div class="scelte">${Object.entries(STATISTICHE).map(([k, s]) => `<button data-f="scegli" data-v="${k}" ${P.stato.gradi[k] >= GRADO_MAX ? 'disabled' : ''}><canvas width="104" height="104" data-i="${k}"></canvas><b>${s.nome}</b><span>${s.testo}</span><strong>+${Math.round(s.passo * 100)}%</strong>${gradi(k)}</button>`).join('')}</div>`;
   const gradi = (k) => `<div class="gradi">${Array.from({ length: GRADO_MAX }, (_, i) => `<i class="${i < P.stato.gradi[k] ? 'si' : ''}"></i>`).join('')}</div>`;
   // Riscrive il pannello e rimette il fuoco sul pulsante appena usato, altrimenti con la tastiera si perde il segno.
@@ -40,7 +48,7 @@
     pannello.innerHTML = PANNELLI[P.vista](); pannello.querySelectorAll('canvas[data-i]').forEach((t) => icona(t, t.dataset.i));
     const b = a && a.f && pannello.querySelector(`[data-f="${a.f}"]${a.v ? `[data-v="${a.v}"]` : ''}`); if (b) b.focus({ preventScroll: true });
   }
-  function cambiaVista(v) { P.vista = v; if (!['impostazioni', 'guida', 'conferma'].includes(v)) app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
+  function cambiaVista(v) { P.vista = v; if (!['impostazioni', 'guida', 'conferma', 'panico'].includes(v)) app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; }
   // Pausa e menu di prova si aprono solo giocando.
   function apri(v) { if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (!['gioco', 'ferma'].includes(P.vista) || !inGioco()))) return; mostra(v); }
   // Per guardare la scena con calma: si ferma tutto e niente copre il campo. Si riparte con lo stesso pulsante.
@@ -60,21 +68,25 @@
   // Uscendo dalla pausa il livello ricomincia dall'inizio. Finite le vite si riparte dalla stanza, a gioco finito dal primo livello.
   function alMenu() {
     const { fase, livello, vite, invulnerabile } = P.stato;
-    if (!vite || fase === 'vittoria') { P.stato = L.nuovaPartita(fase === 'vittoria' ? 0 : L.inizioStanza(livello)); nuovaSfida(); } // senza vite anche dalla pausa, mentre il gatto cade
+    if (P.stato.panico) { P.stato = sospesa || L.nuovaPartita(); sospesa = null; } // la partita normale riprende da dov'era
+    else if (!vite || fase === 'vittoria') { P.stato = L.nuovaPartita(fase === 'vittoria' ? 0 : L.inizioStanza(livello)); nuovaSfida(); } // senza vite anche dalla pausa, mentre il gatto cade
     else { P.stato = L.riprendi(P.stato.tappa); if (invulnerabile) P.stato.invulnerabile = P.stato.prova = true; }
     pulisciEffetti(); salvaPartita();
     velo.hidden = true; cambiaVista('titolo'); mostraTitolo(); misura(); aggiornaStato(); $('bGioca').focus({ preventScroll: true });
   }
   const avviata = () => P.stato.livello > 0 || P.stato.tempoTotale > 0 || P.stato.vite !== VITE_INIZIALI || P.stato.fase === 'scelta';
   const livelloMostrato = () => P.stato.livello + (P.stato.fase === 'scelta' ? 2 : 1); // finito un livello, conta quello dopo
-  function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + livelloMostrato() : 'Gioca'; $('bNuova').hidden = !avviata(); $('record').textContent = testoRecord(); $('record').hidden = !testoRecord(); }
-  function nuova(da) { const inv = P.stato.invulnerabile; P.stato = L.nuovaPartita(+da || 0); P.stato.invulnerabile = P.stato.prova = inv; pulisciEffetti(); nuovaSfida(); chiudi(); misura(); }
+  function mostraTitolo() { $('bGioca').textContent = avviata() ? 'Continua dal livello ' + livelloMostrato() : 'Gioca'; $('bNuova').hidden = !avviata(); const r = [testoRecord('storia'), testoRecord('panico', 'Panico')].filter(Boolean); $('record').innerHTML = r.map((t) => `<div>${t}</div>`).join(''); $('record').hidden = !r.length; }
+  function nuova(da) { const inv = P.stato.invulnerabile; P.stato = P.stato.panico ? L.nuovoPanico(seme()) : L.nuovaPartita(+da || 0); P.stato.invulnerabile = P.stato.prova = inv; pulisciEffetti(); nuovaSfida(); chiudi(); misura(); }
+
+  const seme = () => Math.floor(Math.random() * 2 ** 31);
+  function iniziaPanico() { sospesa = P.stato; P.stato = L.nuovoPanico(seme()); pulisciEffetti(); nuovaSfida(); chiudi(); misura(); }
 
   const AZIONI = {
-    chiudi, nuova, menu: alMenu,
+    chiudi, nuova, iniziaPanico, menu: alMenu,
     impostazioni: () => { tornaA = P.vista; mostra('impostazioni'); },
-    conferma: () => { tornaA = P.vista; mostra('conferma'); }, // ricominciare cancella la partita: un tocco sbagliato non deve bastare
-    indietro: () => { const b = $(P.vista === 'conferma' ? 'bNuova' : 'bImpostazioni'); if (tornaA === 'pausa') { mostra('pausa'); return; } velo.hidden = true; cambiaVista('titolo'); b.focus({ preventScroll: true }); },
+    conferma: (v) => { tornaA = P.vista; uscita = v === 'menu'; mostra('conferma'); }, // ricominciare cancella la partita: un tocco sbagliato non deve bastare
+    indietro: () => { const b = $({ conferma: 'bNuova', panico: 'bPanico' }[P.vista] || 'bImpostazioni'); if (tornaA === 'pausa') { mostra('pausa'); return; } velo.hidden = true; cambiaVista('titolo'); b.focus({ preventScroll: true }); },
     lezione: (v) => cambiaLezione(+v),
     esci: () => { pulisciEffetti(); velo.hidden = true; cambiaVista('titolo'); $('bGuida').focus({ preventScroll: true }); },
     volume: (v) => { S.imposta(+v); S.suona({ tipo: 'raccolto', oggetto: 'vita' }); mostraAudio(); riempi(); },
@@ -85,6 +97,7 @@
     cade: (v, b) => { P.stato.prova = true; daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
     livello: (v) => { P.stato.prova = true; if (P.stato.vite <= 0) P.stato.vite = VITE_INIZIALI; L.caricaLivello(P.stato, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
     xl: () => { P.stato.prova = true; P.stato.gomitoli.push(L.gomitolo('XL', aDestra() ? 90 : CAMPO.w - 90, 90, aDestra() ? 1 : -1)); chiudi(); },
+    oro: () => { P.stato.prova = P.stato.panico.oro = true; chiudi(); },
     invulnerabile: () => { P.stato.prova = true; P.stato.invulnerabile = !P.stato.invulnerabile; riempi(); },
     grado: (v) => { P.stato.prova = true; P.stato.gradi[v] = (P.stato.gradi[v] + 1) % (GRADO_MAX + 1); riempi(); },
   };
@@ -106,6 +119,7 @@
   $('bGuida').onclick = () => { mostra('guida'); avviaGuida(); };
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
   $('bNuova').onclick = () => { S.sveglia(); AZIONI.conferma(); };
+  $('bPanico').onclick = () => { S.sveglia(); tornaA = 'titolo'; mostra('panico'); };
   const alVia = () => { if (P.vista === 'gioco') apri('pausa'); }; // da ferma non serve, e coprirebbe la scena
   document.addEventListener('visibilitychange', () => { if (document.hidden) alVia(); });
   addEventListener('blur', alVia); // senza tastiera il gatto resterebbe fermo sotto i gomitoli
@@ -117,13 +131,13 @@
       if (e.code === 'KeyP' || e.code === 'Escape') apri('pausa');
       if (e.code === 'KeyT') apri('prova');
       if (e.code === 'KeyF') ferma();
-      const prova = !PUBBLICA && P.vista === 'gioco' && /^Digit\d$/.test(e.code) && Object.keys(OGGETTI)[(+e.code[5] + 9) % 10]; // lo 0 è il decimo
+      const prova = !PUBBLICA && !P.stato.panico && P.vista === 'gioco' && /^Digit\d$/.test(e.code) && Object.keys(OGGETTI)[(+e.code[5] + 9) % 10]; // lo 0 è il decimo
       if (prova) cadeDaProva(prova);
       return;
     }
     // Un tasto ancora premuto dal gioco non deve confermare un pannello.
     if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
-    if (['impostazioni', 'conferma'].includes(P.vista) && e.code === 'Escape') { e.preventDefault(); AZIONI.indietro(); return; }
+    if (['impostazioni', 'conferma', 'panico'].includes(P.vista) && e.code === 'Escape') { e.preventDefault(); AZIONI.indietro(); return; }
     if (P.vista === 'guida' && e.code === 'Escape') { e.preventDefault(); AZIONI.esci(); return; }
     if (['pausa', 'prova'].includes(P.vista) && (e.code === 'KeyP' || e.code === 'Escape' || (P.vista === 'prova' && e.code === 'KeyT'))) { e.preventDefault(); chiudi(); return; }
     if (P.vista === 'titolo' && (e.code === 'Space' || e.code === 'Enter') && !$('titolo').contains(document.activeElement)) { e.preventDefault(); $('bGioca').click(); return; }

@@ -1,7 +1,7 @@
 /* Peng: il giro di ogni fotogramma e la partenza. */
 (function (L, D, S, P) {
   'use strict';
-  const { campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, salvaPartita, partitaSalvata, muoviGuida } = P;
+  const { campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, salvaPartita, tappa, partitaSalvata, muoviGuida } = P;
 
   const c = campo.getContext('2d');
   let prima = 0, resto = 0, orologio = 0;
@@ -33,6 +33,6 @@
     if (document.fonts) document.fonts.ready.then(misura);
   }
   const caldo = window.claude && window.claude.hot;
-  if (caldo && caldo.snapshot) caldo.snapshot(() => P.stato.tappa);
+  if (caldo && caldo.snapshot) caldo.snapshot(tappa);
   if (caldo && caldo.ready) caldo.ready(avvia); else avvia(caldo && caldo.data);
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

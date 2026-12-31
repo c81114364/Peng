@@ -26,6 +26,10 @@ test('partita intera: tre vite più quelle date dai punti, si ferma quando finis
   assert.ok(r.vinta || r.morti.length >= L.VITE_INIZIALI + r.viteExtra); assert.ok(r.punti > 0); assert.ok(r.arrivo >= 1 && r.arrivo <= L.LIVELLI.length);
 });
 
+test('panico: il giocatore automatico sa giocarci e si ferma quando finiscono le vite', () => {
+  const r = gioca({ panico: true, durata: 60 }, 3); assert.ok(r.livello > 3 && r.punti > 3000, JSON.stringify(r.livello)); assert.equal(r.morti.length, L.VITE_INIZIALI + r.viteExtra - r.viteRimaste);
+});
+
 test('riga di comando: riassume, e rifiuta le opzioni sbagliate', () => {
   const banco = (...a) => execFileSync(process.execPath, [require.resolve('../strumenti/banco.js'), ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.match(banco('--livelli', '1', '--partite', '4'), /\n1 +\d+% +\(\d+-\d+\)/);

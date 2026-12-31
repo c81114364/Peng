@@ -1,7 +1,7 @@
 /* Peng: i graffi: lancio, salita, che cosa succede quando colpiscono una piattaforma o un gomitolo. */
 (function (L) {
   'use strict';
-  const { STATISTICHE, CAMPO, ZAMPATA, STANZE, LIVELLI, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita,
+  const { STATISTICHE, CAMPO, ZAMPATA, STANZE, scenario, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita,
     lasciaScelti, dividiContenuto, PUNTI, guadagna } = L;
 
   const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1, taglio: 0.3 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato, taglio = pausa fra una sforbiciata e l'altra
@@ -18,7 +18,7 @@
     st.graffi.push({ id: nuovoId(), x: st.gatto.x, y: CAMPO.pavimento - GRAFFIO.partenza, tipo: st.caselle.graffio, appeso: 0, resta: GRAFFIO.appeso });
     st.gatto.sparo = ZAMPATA;
     st.lanci++;
-    evento(st, 'sparo', { x: st.gatto.x, materiale: STANZE[LIVELLI[st.livello].stanza].materiale });
+    evento(st, 'sparo', { x: st.gatto.x, materiale: STANZE[scenario(st).stanza].materiale });
     return true;
   }
 
@@ -53,7 +53,7 @@
       if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);
       else {
         st.piattaforme.splice(st.piattaforme.indexOf(p), 1);
-        const l = LIVELLI[st.livello], intere = st.piattaforme.filter((q) => q.colpi);
+        const l = scenario(st), intere = st.piattaforme.filter((q) => q.colpi);
         const premi = [intere.length ? [] : l.tutteRotte, p.dentro && !intere.some((q) => q.dentro === p.dentro) ? l.gruppoRotto : []].flat().filter(Boolean);
         lasciaScelti(st, [...(p.nascosto || []), ...premi], p.x + p.w / 2, p.y, Math.max(50, p.w / 2)); // se sono più d'uno, ben separati
         if (p.aspetto === 'cuscino') st.cuscini.push({ x: p.x + (p.w - CUSCINO.w) / 2, y: p.y, vy: 0, ...CUSCINO });
@@ -71,7 +71,7 @@
       const t = TAGLIE[tiragraffi ? Math.max(0, i - 2) : i - 1];
       const r = GOMITOLI[t].r;
       for (const v of [-1, 1]) {
-        const nuovo = gomitolo(t, limita(g.x + v * r * 0.7, r, CAMPO.w - r), g.y, v, -SPINTA);
+        const nuovo = gomitolo(t, limita(g.x + v * r * 0.7, r, CAMPO.w - r), Math.max(r, g.y), v, -SPINTA); // in Panico si può colpirlo mentre entra dal soffitto
         nuovo.scampo = PANCIA.scampo; nuovo.dentro = (v < 0 ? dentro.sx : dentro.dx) || null;
         st.gomitoli.push(nuovo);
       }

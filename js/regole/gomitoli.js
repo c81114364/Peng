@@ -15,9 +15,10 @@
     XL: { r: 50, rimbalzo: 450 },
   };
   for (const t of TAGLIE) GOMITOLI[t].vr = Math.sqrt(2 * GRAVITA * GOMITOLI[t].rimbalzo);
+  const CALATA = 80;       // in Panico, velocità con cui un gomitolo scende dal soffitto appeso al filo
   const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
   function gomitolo(t, x, y, verso, vy) {
-    return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, dentro: null, sopra: [-1, -1], sotto: [-1, -1], fessura: {} };
+    return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, dentro: null, arriva: false, oro: null, sopra: [-1, -1], sotto: [-1, -1], fessura: {} };
   }
 
   // Un cuscino in caduta conta: ha dentro due gomitoli.
@@ -59,6 +60,7 @@
 
   function muoviGomitolo(st, g, dt) {
     const r = g.r, vr = GOMITOLI[g.t].vr;
+    if (g.arriva) { g.y += CALATA * dt; g.arriva = g.y < r + 10; return; } // solo in Panico: appeso al filo, non è ancora in gioco
     if (st.vento) g.x += st.vento.dir * st.vento.soffio * st.vento.forza * VENTO.leggero[g.t] * dt;
     g.x += g.vx * dt;
     g.y += g.vy * dt + 0.5 * GRAVITA * dt * dt;
@@ -72,6 +74,7 @@
     // Sul pavimento l'altezza del rimbalzo dipende solo dalla taglia, e dal letto se c'è.
     if (g.y > CAMPO.pavimento - r) {
       g.y = CAMPO.pavimento - r; g.vy = -vr;
+      if (g.oro) g.oro = g.oro === 'focus' ? 'forbici' : 'focus';
       if (pozza(st, g.x)) evento(st, 'schizzo', { x: g.x, r });
       const l = qui(st.letti, g.x);
       if (l) {

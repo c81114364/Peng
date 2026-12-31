@@ -1,10 +1,10 @@
 /* Peng: mette insieme tutto quello che si vede durante il gioco. */
 (function (L, D) {
   'use strict';
-  const { LIVELLI, STANZE, effetto, quotaCeste } = L;
+  const { LIVELLI, STANZE, PANICO, scenario, effetto, quotaCeste } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
     disegnaPozza, increspa, letto, aspirapolvere, vento, proietta, ombra, carrucole, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
-    disco, gatto } = D;
+    disco, gatto, LANA } = D;
 
   function stanza(c, n, quale) {
     const a = AMBIENTI[n], ora = a.ore[quale], w = 860; // w = larghezza della parete
@@ -16,6 +16,8 @@
   let fondo = null, chiaveFondo = '', segniFatti = null, quantiSegni = 0;
   // Col tocco la tela copre lo schermo: attorno al campo la stanza continua, specchiata e in ombra, oltre una cornice di legno.
   let contorno = null, chiaveContorno = '';
+  // In Panico la stanza resta la stessa per dieci livelli: a ogni livello i graffi vecchi sbiadiscono, o coprirebbero il muro.
+  let pulito = null, sbiaditoA = 0;
   function incornicia(k, q) {
     const t = tela(q.w, q.h), c = t.getContext('2d'), lw = W * k;
     for (let i = 1; i < 2 + q.x / lw; i++) for (const x of [q.x - i * lw, q.x + i * lw]) { c.save(); c.translate(i % 2 ? x + lw : x, q.y); c.scale(i % 2 ? -1 : 1, 1); c.drawImage(fondo, 0, 0, lw, H * k); c.restore(); } // ai fianchi la stanza continua a specchio
@@ -30,8 +32,8 @@
   // quadro: { x, y, w, h } in pixel della tela, cioè dove comincia il campo e quanto è grande la tela. Senza, la tela è il campo.
   function scena(c, st, k, t, fx, quadro) {
     preparaSprite(k);
-    const livello = LIVELLI[st.livello], n = livello.stanza, quale = livello.quale ?? (LIVELLI[st.livello - 1]?.stanza === n ? 1 : 0);
-    const chiave = st.livello + ':' + k, ambiente = AMBIENTI[n], ora = ambiente.ore[quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
+    const livello = scenario(st), n = livello.stanza, quale = livello.quale ?? (LIVELLI[st.livello - 1]?.stanza === n ? 1 : 0);
+    const luogo = st.panico ? 'p' + n : st.livello, chiave = luogo + ':' + k, ambiente = AMBIENTI[n], ora = ambiente.ore[quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
     // Lo sfondo si disegna una volta sola: poi ci si aggiungono i segni dei graffi, finché non cambia livello o misura.
     if (chiave !== chiaveFondo || segniFatti !== st.segni) {
       fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k);
@@ -40,9 +42,11 @@
       for (let i = 0; i < st.oblo.length; i += 2) lavatrice(f, st.oblo[i], st.oblo[i + 1], ora);
       if (ambiente.attrezzi) ambiente.attrezzi(f, livello, ora);
       chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0;
+      pulito = null; if (st.panico) { pulito = tela(W * k, H * k); pulito.getContext('2d').drawImage(fondo, 0, 0); sbiaditoA = st.livello; }
     }
+    if (pulito && sbiaditoA !== st.livello) { const f = fondo.getContext('2d'); f.save(); f.setTransform(1, 0, 0, 1, 0, 0); f.globalAlpha = 0.45; f.drawImage(pulito, 0, 0); f.restore(); sbiaditoA = st.livello; }
     // il contorno si fa dallo sfondo pulito, prima dei segni
-    const chiaveQ = quadro ? [st.livello, k, quadro.x, quadro.y, quadro.w, quadro.h].join(':') : '';
+    const chiaveQ = quadro ? [luogo, k, quadro.x, quadro.y, quadro.w, quadro.h].join(':') : '';
     if (quadro && chiaveQ !== chiaveContorno) { contorno = incornicia(k, quadro); chiaveContorno = chiaveQ; }
     if (quantiSegni < st.segni.length) {
       const f = fondo.getContext('2d'); f.save(); if (ambiente.cielo) { f.beginPath(); f.rect(0, ambiente.cielo, W, H); f.clip(); } // nel cielo non restano segni
@@ -80,7 +84,7 @@
     // Fermi e innocui: semitrasparenti, e lampeggiano quando il tempo sta per ripartire.
     const innocui = fermo && !(focus.resto < 1.2 && Math.sin(t * 22) > 0);
     if (innocui) c.globalAlpha = 0.55;
-    for (const g of st.gomitoli) gomitolo(c, g, t, fermo);
+    for (const g of st.gomitoli) { gomitolo(c, g, t, fermo); if (g.oro) { c.save(); c.translate(g.x, g.y); gettone(c, g.oro, 36); c.restore(); } }
     inViaggio(c, st, t, false);
     c.globalAlpha = 1;
     for (const q of st.cuscini) { c.save(); c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(Math.sin(q.vy * 0.016) * 0.13); c.translate(-q.w / 2, -q.h / 2); cuscino(c, q.w, q.h); c.restore(); }
@@ -106,8 +110,15 @@
     }
     if (fx) fx(c);
     if (st.fase === 'pronti') cartello(c, st.tFase < 0.75 ? 'Pronti…' : 'Via!');
-    if (st.fase === 'ripulito') cartello(c, STANZE[n].finale);
+    if (st.fase === 'ripulito') cartello(c, st.panico ? 'Niente panico!' : STANZE[n].finale);
+    if (st.panico) { if (st.panico.sosta > 0) cartello(c, STANZE[n].nome); barraPanico(c, st.panico.barra / PANICO.scoppi); }
     c.restore();
+  }
+  // La barra di Panico, in cima al campo: un colore per taglia, piena si sale di livello.
+  function barraPanico(c, piena) {
+    c.fillStyle = NERO; c.fillRect(0, 0, W, 15); c.fillStyle = 'rgba(255,244,220,.2)'; c.fillRect(3, 3, W - 6, 9);
+    const g = c.createLinearGradient(0, 0, W, 0); ['XL', 'L', 'M', 'S', 'XS'].forEach((t, i) => g.addColorStop(i / 4, LANA[t][0]));
+    const w = (W - 6) * Math.min(1, piena); c.fillStyle = g; c.fillRect(3, 3, w, 9); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(3, 4, w, 2.5);
   }
   function cartello(c, testo) {
     c.save(); c.font = '46px "Lilita One", "Arial Rounded MT Bold", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';

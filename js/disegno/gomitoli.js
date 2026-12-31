@@ -12,10 +12,11 @@
     S: ['#a3cf4a', '#6f9a2a', '#d3ee97'],
     XS: ['#f28bb1', '#c15680', '#ffc6d9'],
   };
+  const ORO = ['#ffe9a3', '#cf9320', '#fffbe6']; // il gomitolo d'oro di Panico, grande come un M
 
   // La lana gira, luce e ombra restano ferme: due immagini distinte.
-  function preparaGomitolo(t, k) {
-    const r = GOMITOLI[t].r, m = 3, lato = (r + m) * 2 * k, [base, ombra, luce] = LANA[t];
+  function preparaGomitolo(t, k, lana3 = LANA[t]) {
+    const r = GOMITOLI[t].r, m = 3, lato = (r + m) * 2 * k, [base, ombra, luce] = lana3;
     const lana = tela(lato, lato), c = lana.getContext('2d');
     c.scale(k, k); c.translate(r + m, r + m);
     c.save();
@@ -52,10 +53,18 @@
     if (k === scalaSprite) return;
     scalaSprite = k; sprite = {};
     for (const t of TAGLIE) sprite[t] = preparaGomitolo(t, k);
+    sprite.oro = preparaGomitolo('M', k, ORO);
   }
 
+  function aureola(c, g, t) {
+    c.save(); c.translate(g.x, g.y); c.rotate(t * 0.7); c.fillStyle = 'rgba(255,226,122,.55)';
+    for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(-6, -g.r); c.lineTo(0, -g.r - 13 - Math.sin(t * 5 + i * 2) * 3); c.lineTo(6, -g.r); c.fill(); }
+    c.restore(); disco(c, g.x, g.y, g.r + 4, g.r + 4, 'rgba(255,240,180,.6)');
+  }
   function gomitolo(c, g, t, fermo) {
-    const s = sprite[g.t], q = s.raggio, col = LANA[g.t];
+    const s = sprite[g.oro ? 'oro' : g.t], q = s.raggio, col = g.oro ? ORO : LANA[g.t];
+    if (g.arriva) { const filo = () => { c.moveTo(g.x, 0); c.lineTo(g.x, Math.max(0, g.y - g.r)); }; tratto(c, NERO, 4, filo); tratto(c, col[0], 2, filo); } // cala dal soffitto
+    if (g.oro) aureola(c, g, t);
     // Il capo sciolto resta indietro rispetto al movimento.
     const d = g.vx > 0 ? -1 : 1, onda = fermo ? 0 : Math.sin(t * 7 + g.id) * g.r * 0.16;
     const coda = () => { c.moveTo(g.x + d * g.r * 0.7, g.y + g.r * 0.55); c.bezierCurveTo(g.x + d * g.r * 1.35, g.y + g.r * 0.95 + onda, g.x + d * g.r * 1.3, g.y + g.r * 0.2 - onda, g.x + d * g.r * 1.85, g.y + g.r * 0.5 + onda); };

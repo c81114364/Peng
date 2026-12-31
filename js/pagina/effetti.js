@@ -17,6 +17,7 @@
     if (e.tipo === 'scoppio') cifre.push({ x: Math.max(22, Math.min(CAMPO.w - 22, e.x)), y: Math.max(24, e.y), testo: cifra(e.punti), corpo: 17, vita: 0.75, sale: calmo ? 0 : 46 });
     // i premi di fine livello stanno sotto la scritta della festa, per tutta la sua durata
     if (e.tipo === 'ripulito') [['Veloce', e.bonus.veloce], ['Mai toccato', e.bonus.intatto]].filter(([, n]) => n).forEach(([nome, n], i) => cifre.push({ x: CAMPO.w / 2, y: 424 + i * 28, testo: `${nome} +${cifra(n)}`, corpo: 22, vita: L.FASI.ripulito, sale: 0 }));
+    if (e.tipo === 'livelloSu') cifre.push({ x: CAMPO.w / 2, y: 46, testo: 'Livello ' + (e.livello + 1), corpo: 26, vita: 1.1, sale: 0 });
     if (e.tipo === 'vitaExtra') scrivi(e.x, 'Vita extra!');
     if (e.tipo === 'scoppio') for (let i = 0, n = calmo ? 3 : 9; i < n; i++) {
       const a = Math.random() * 6.28, v = 60 + Math.random() * 130;
