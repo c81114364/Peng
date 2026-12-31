@@ -579,7 +579,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
   test('colori: le piattaforme che si rompono sono chiare, quelle fisse sono scure', () => conPagina({}, async (p) => {
     const luci = await p.evaluate(() => Logica.LIVELLI.flatMap((_, l) => {
       const s = Logica.nuovaPartita(), c = document.createElement('canvas'), k = c.getContext('2d'), visti = {}; c.width = 460; c.height = 638;
-      Logica.caricaLivello(s, l); s.fase = 'gioco'; s.gomitoli = []; s.piattaforme.filter((q) => q.aspetto === 'anta').forEach((q) => Object.assign(q, { chiusa: false, apertura: 1, conto: 3 })); if (s.treno) { s.treno = { fase: 'fermo', t: 0 }; Logica.muoviTreno(s, 1 / 120); } Disegno.scena(k, s, 1, 1);
+      Logica.caricaLivello(s, l); s.fase = 'gioco'; s.gomitoli = []; s.piattaforme.filter((q) => q.aspetto === 'anta').forEach((q) => Object.assign(q, { chiusa: false, apertura: 1, conto: 3 })); if (s.treno) { s.treno = { fase: 'fermo', t: 0, topi: [0, 0], seme: 1 }; Logica.muoviTreno(s, 1 / 120); } Disegno.scena(k, s, 1, 1);
       for (const q of s.piattaforme) { // luminosità mediana della fascia che si vede da sotto
         const d = k.getImageData(q.x + q.w * 0.3, q.y + q.h * 0.45, q.w * 0.4, q.h * 0.4).data, v = [];
         for (let i = 0; i < d.length; i += 4) v.push(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]);

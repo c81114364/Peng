@@ -3,7 +3,7 @@
    st.livello conta i livelli da 0, come nella partita normale; st.panico tiene il resto e altrove è null. */
 (function (L) {
   'use strict';
-  const { CAMPO, TAGLIE, GOMITOLI, PUNTI, gomitolo, muoviGomitolo, limita, evento, guadagna, raccogli, effetto, scenario, OGGETTI } = L;
+  const { CAMPO, TAGLIE, GOMITOLI, PUNTI, gomitolo, muoviGomitolo, limita, evento, caso, guadagna, raccogli, effetto, scenario, OGGETTI } = L;
 
   // nome = come si chiama dappertutto, scoppi = quanti ne servono per un livello, stanza = ogni quanti livelli si cambia stanza,
   // premio = punti di un gomitolo speciale, ricarica = secondi di ricarica della Difesa risparmiati a ogni scoppio
@@ -40,12 +40,6 @@
     const p = st.panico; p.fretta = INCUBO.fretta;
     for (p.attesa = Math.min(p.attesa, INCUBO.fitta) - dt; p.attesa <= 0 && st.gomitoli.length < INCUBO.massimo; p.attesa += INCUBO.fitta) cala(st, TAGLIE[Math.floor(caso(p) * TAGLIE.length)]);
     for (const g of st.gomitoli) muoviGomitolo(st, g, dt);
-  }
-
-  // Numeri a caso ripetibili: con lo stesso seme arrivano gli stessi gomitoli.
-  function caso(p) {
-    const a = p.seme = (p.seme + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
   // All'inizio e dopo ogni vita persa: campo vuoto, barra a zero, doppio graffio e la propria mossa di Difesa (mossa).

@@ -51,7 +51,6 @@
     mangiato: () => { fruscio(0.35, 500, 0.5, 2400); nota(300, 900, 0.2, 'sine', 0.14); nota(520, 390, 0.12, 'triangle', 0.14, 0.26); },
     avviso: () => { [0, 0.16, 0.3, 0.42, 0.52].forEach((r, i) => nota(520 + i * 60, 460 + i * 60, 0.05, 'triangle', 0.05, r)); fruscio(1, 420, 0.1, 900); },
     raffica: () => { fruscio(1.5, 500, 0.42, 1500); fruscio(2.4, 1100, 0.3, 380, 0.7); },
-    valvola: () => { fruscio(0.16, 1500, 0.4, 2600); nota(340, 520, 0.14, 'sawtooth', 0.04); nota(150, 80, 0.12, 'triangle', 0.26, 0.14); }, // cigola, poi la paratoia batte
     trenoArriva: () => { [370, 466].forEach((f) => nota(f, f * 0.98, 0.5, 'triangle', 0.1)); fruscio(2.6, 240, 0.5, 520, 0.3); },
     trenoParte: () => { nota(70, 190, 1.6, 'sawtooth', 0.05); fruscio(2, 420, 0.42, 200); },
     porte: (e) => { [784, 659].forEach((f, i) => nota(f, f, 0.14, 'sine', 0.12, (e.aperte ? i : 1 - i) * 0.13)); fruscio(0.3, 900, 0.3, 1900, 0.24); },

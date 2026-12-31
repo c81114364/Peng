@@ -24,8 +24,7 @@ canvas { display: block; }
 #app[data-stanza="10"] { --fondo: #2a2f55; --piano: #1a1e3a; }
 #app[data-stanza="11"] { --fondo: #302b52; --piano: #1e1a38; }
 #app[data-stanza="12"] { --fondo: #2f4254; --piano: #1c2938; }
-#app[data-stanza="13"] { --fondo: #43372f; --piano: #2b231e; }
-#app[data-stanza="14"] { --fondo: #4a3f3c; --piano: #2e2726; }
+#app[data-stanza="13"] { --fondo: #4a3f3c; --piano: #2e2726; }
 
 #stato { grid-area: stato; display: grid; grid-template-columns: auto auto; column-gap: 12px; align-items: baseline; justify-content: start; }
 #stato h2 { font-size: 24px; }

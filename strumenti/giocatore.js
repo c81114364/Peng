@@ -20,6 +20,7 @@ function gioca(o, numero) {
   const caso = seme(numero * 7919 + 17);
   const st = o.panico ? L.nuovoPanico(numero, o.difesa || undefined) : L.nuovaPartita(), senza = o.senza || [];
   if (!o.panico) { st.vite = 1; Object.assign(st.gradi, o.gradi); L.caricaLivello(st, o.livello); }
+  if (st.treno) st.treno.seme = numero; // la stessa partita, gli stessi topolini
   for (const k of ['punti', 'viteExtra', 'vitaCaduta', 'intatto']) if (o[k] !== undefined) st[k] = o[k]; // continua una partita
   if (senza.includes('ante')) st.piattaforme = st.piattaforme.filter((p) => p.aspetto !== 'anta');
   if (senza.includes('oblo')) st.oblo = [];

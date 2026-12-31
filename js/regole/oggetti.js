@@ -38,7 +38,7 @@
     st.oggetti.push({ id: nuovoId(), tipo, x: limita(x, 18, CAMPO.w - 18), y, resta: CADUTA.aTerra, terra: false, su: false, verso: 0, sosta: 0 }); // verso e sosta: solo il topolino
   }
 
-  // Niente cade a caso: gli oggetti stanno dentro gomitoli e piattaforme (come si scrivono: in cima a livelli.js).
+  // Niente cade a caso, tranne i topolini del treno (ostacoli.js): gli oggetti stanno dentro gomitoli e piattaforme (come si scrivono: in cima a livelli.js).
   // L'ottava vita resta una per livello, anche riprovandolo.
   function lasciaScelti(st, tipi, x, y, distanza = 34) {
     tipi.filter((t) => t !== 'vita' || !st.vitaCaduta).forEach((t, i, tutti) => lasciaOggetto(st, t, x + (i - (tutti.length - 1) / 2) * distanza, y));

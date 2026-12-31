@@ -7,9 +7,9 @@
      Il mobile chiuso fa parte dello sfondo: niente contorno nero, perché non ferma niente.
      Aprendosi si vede l'interno e l'anta diventa una mensola con il contorno, come le altre. */
   // Chiaro = si può rompere (PEZZI), scuro = fisso (FISSO). Quello che chiede due colpi, dopo il primo si vede rovinato.
-  const FISSO = { legno: ['#5b3828', '#7f523b', '#3e251a'], vetro: ['#3c616c', '#638f99', '#294650'], anta: ['#54685a', '#74897a', '#3b4b41'], metallo: ['#56616a', '#7a8790', '#3c454d'], muro: ['#6b3f4c', '#93606a', '#4a2935'], strada: ['#454f66', '#6b7790', '#2f374b'], ardesia: ['#4d5170', '#777c9e', '#34374f'], tubo: ['#3d5b66', '#6d95a0', '#294049'], paratoia: ['#7b4436', '#a8674f', '#552c24'], colonna: ['#37507c', '#6484b8', '#26385a'], treno: ['#2f6a63', '#63a396', '#1f4a46'] };
+  const FISSO = { legno: ['#5b3828', '#7f523b', '#3e251a'], vetro: ['#3c616c', '#638f99', '#294650'], anta: ['#54685a', '#74897a', '#3b4b41'], metallo: ['#56616a', '#7a8790', '#3c454d'], muro: ['#6b3f4c', '#93606a', '#4a2935'], strada: ['#454f66', '#6b7790', '#2f374b'], ardesia: ['#4d5170', '#777c9e', '#34374f'], colonna: ['#37507c', '#6484b8', '#26385a'], treno: ['#2f6a63', '#63a396', '#1f4a46'] };
   // colore, luce sopra, ombra sotto
-  const PEZZI = { cassa: ['#e8bb82', '#f8dcab', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa', '#bb9140'], scatolone: ['#ecc795', '#f9e3bd', '#c79a62'], mattone: ['#eeaa93', '#fbcfbd', '#c67e68'], graticcio: ['#efe5cc', '#fffaea', '#c3b595'], vimini: ['#edc688', '#fbe4b5', '#c29354'], bancale: ['#e6be8a', '#f8e0b4', '#b98d56'], tegola: ['#f2b295', '#fdd6c0', '#cc8568'], freccia: ['#f6eed8', '#ffffff', '#cfc3a3'], vetrino: ['#f8e6ae', '#fffbe6', '#d0b26e'], tappo: ['#ecca94', '#fbe6bf', '#c0935a'] };
+  const PEZZI = { cassa: ['#e8bb82', '#f8dcab', '#bd8a50'], quadro: ['#eecb6c', '#fdeaaa', '#bb9140'], scatolone: ['#ecc795', '#f9e3bd', '#c79a62'], mattone: ['#eeaa93', '#fbcfbd', '#c67e68'], graticcio: ['#efe5cc', '#fffaea', '#c3b595'], vimini: ['#edc688', '#fbe4b5', '#c29354'], bancale: ['#e6be8a', '#f8e0b4', '#b98d56'], tegola: ['#f2b295', '#fdd6c0', '#cc8568'], freccia: ['#f6eed8', '#ffffff', '#cfc3a3'], vetrino: ['#f8e6ae', '#fffbe6', '#d0b26e'] };
 
   // Crepe e buchi si vedono solo dopo il primo colpo, sulle piattaforme che ne chiedono due.
   const crepa = (c, ...linee) => tratto(c, NERO, 1.7, () => { for (const l of linee) l.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); });
@@ -126,28 +126,6 @@
     if (p.aspetto === 'vimini') tratto(c, ombra, 1.4, () => { const l = piano ? w : h; for (let x = 4; x < l - 3; x += 6) { if (piano) { c.moveTo(x, h - 2); c.lineTo(x + 3, 2); } else { c.moveTo(2, x + 3); c.lineTo(w - 2, x); } } });
     if (cassa) { if (angolo) disco(c, p.x === d.x ? 6 : w - 6, h / 2, 2, undefined, '#8a6236'); } else if (p.aspetto === 'quadro' && angolo) { const x = p.x === d.x ? 7 : w - 7; disco(c, x, h / 2, 5, 5, ombra); disco(c, x, h / 2, 3, 3, luce); }
   }
-  // Sotterranei: pareti dei tubi, tappi di sughero, valvola e paratoie.
-  function tubo(c, p) {
-    const [base, luce, ombra] = FISSO.tubo, { w, h } = p, giu = h > w; rett(c, -1.6, giu ? -3 : -1.6, w + 3.2, h + (giu ? 4.6 : 3.2), 2.5, NERO); rett(c, 0, giu ? -3 : 0, w, h + (giu ? 3 : 0), 1.5, base);
-    c.fillStyle = luce; if (giu) c.fillRect(1.6, -1, 2, h - 7); else c.fillRect(1, 1.6, w - 2, 3); c.fillStyle = ombra; if (giu) c.fillRect(w - 3, 0, 3, h); else c.fillRect(1, h - 3, w - 2, 3);
-    if (giu) { rett(c, -3.6, h - 9, w + 7.2, 10.6, 3, NERO); rett(c, -2, h - 7.4, w + 4, 7.4, 2, base); c.fillStyle = luce; c.fillRect(-1, h - 7.4, w + 2, 2.4); }
-    else for (let x = 14; x < w - 8; x += 38) disco(c, x, h / 2 + 0.8, 1.7, undefined, ombra); // bulloni
-  }
-  function tappo(c, p) {
-    const [base, luce, ombra] = PEZZI.tappo, { w, h } = p; rett(c, 0.4, -1.6, w - 0.8, h + 3.2, 4, NERO); rett(c, 2, 0, w - 4, h, 3, base); c.fillStyle = luce; c.fillRect(4, 0, w - 8, 3); c.fillStyle = ombra; c.fillRect(4, h - 2.6, w - 8, 2.6);
-    for (let i = 0; i < w / 7; i++) disco(c, 7 + (i * 23) % (w - 14), 5 + (i * 5) % 5, 1.5, 1, ombra);
-  }
-  function valvola(c, p) { // le frecce accese sulla soletta dicono da che parte è aperto
-    const m = p.w / 2, sinistra = p.giri % 2 === 0, [base, luce, ombra] = FISSO.tubo;
-    for (const v of [-1, 1]) for (const k of [0, 1]) { const x = m + v * (34 + k * 12), y = -6; poli(c, [[x + 5 * v, y], [x - 3 * v, y - 4.4], [x - 3 * v, y + 4.4]], (v < 0) === sinistra ? '#b6f08e' : ombra); }
-    rett(c, m - 7.6, -1.6, 15.2, 12, 2, NERO); rett(c, m - 6, 0, 12, 10, 1, base); c.fillStyle = luce; c.fillRect(m - 5, 0, 3, 9);
-    c.translate(m, p.h - 15); c.rotate(p.giro * Math.PI / 2); const ruota = () => c.arc(0, 0, 13, 0, 6.3), raggi = () => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.785; c.moveTo(0, 0); c.lineTo(Math.cos(a) * 13, Math.sin(a) * 13); } };
-    tratto(c, NERO, 8.4, ruota); tratto(c, NERO, 6.6, raggi); tratto(c, '#b5403c', 3.8, raggi); tratto(c, '#cf4f48', 5.2, ruota); tratto(c, '#f08a7c', 1.6, () => c.arc(0, 0, 14, 3.5, 4.9)); disco(c, 0, 0, 5, undefined, NERO); disco(c, 0, 0, 3.4, undefined, '#e9c9a4');
-  }
-  function paratoia(c, p) { // due ante che rientrano nella soletta
-    const [base, luce, ombra] = FISSO.paratoia, l = (1 - p.apertura) * p.w / 2; if (l < 1) return;
-    for (const s of [-1, 1]) { const x = s < 0 ? 0 : p.w - l; rett(c, x - (s > 0 ? 1.4 : 0), -1.6, l + 1.4, p.h + 3.2, 1, NERO); c.save(); c.beginPath(); c.rect(x + (s > 0 ? 0.4 : 0), 0, l - 0.4, p.h); c.clip(); c.fillStyle = base; c.fillRect(x, 0, l, p.h); for (let i = -1; i < 4; i++) { const da = (s < 0 ? l - p.w / 2 : x) + i * 14; poli(c, [[da + 6, 0], [da + 12, 0], [da + 6, p.h], [da, p.h]], ombra); } c.fillStyle = luce; c.fillRect(x, 0, l, 2.4); c.restore(); }
-  }
   // Metropolitana: colonne piastrellate e treno. Le porte aperte fanno vedere l'interno, senza contorno: non fermano niente.
   function colonna(c, p) {
     const [base, luce, ombra] = FISSO.colonna, { w, h } = p; rett(c, -1.6, -4, w + 3.2, h + 5.6, 2, NERO); c.fillStyle = base; c.fillRect(0, -4, w, h + 4); c.fillStyle = ombra; for (let y = 14; y < h - 12; y += 14) c.fillRect(0, y, w, 1.5); for (let y = 0, r = 0; y < h - 12; y += 14, r++) c.fillRect(r % 2 ? 8 : 17, y, 1.5, 14);
@@ -179,7 +157,7 @@
       c.fillStyle = '#d8cfae'; c.fillRect(x, h - 22, l, 5); c.fillStyle = ombra; c.fillRect(x, h - 9, l, 9); const da = s < 0 ? l - w / 2 : x; rett(c, da + 6, 13, w / 2 - 12, 33, 4, VETRO); c.restore();
     }
   }
-  const NUOVI = { tubo, tappo, valvola, paratoia, colonna, carrozza, porta };
+  const NUOVI = { colonna, carrozza, porta };
   function piattaforma(c, p) {
     if (NUOVI[p.aspetto]) { if (p.x + p.w > -30) { c.save(); c.translate(p.x, p.y); NUOVI[p.aspetto](c, p); c.restore(); } return; }
     c.save(); c.translate(p.x, p.y);

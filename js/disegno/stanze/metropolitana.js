@@ -33,7 +33,7 @@
   }
   function orologio(c, x, y, ore) { c.fillStyle = '#6b5c54'; c.fillRect(x - 2, -GIU, 4, GIU + y); disco(c, x, y, 21, undefined, '#6b5c54'); disco(c, x, y, 17, undefined, '#cabda9'); tratto(c, '#6b5c54', 2.6, () => { c.moveTo(x, y); c.lineTo(x + ore[0], y + ore[1]); c.moveTo(x, y); c.lineTo(x + ore[2], y + ore[3]); }); }
 
-  AMBIENTI[14] = {
+  AMBIENTI[13] = {
     colori: COLORI, ore: ORE, scorcio: [0, 400],
     disegna(c, ora, quale, w, velo) {
       const s = COLORI; piastrelle(c, w);

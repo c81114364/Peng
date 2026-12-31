@@ -2,7 +2,7 @@
 (function (L) {
   'use strict';
   const { LIVELLI, PARTI, parteDi, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
-    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviParatoie, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
+    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
     bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
 
@@ -55,7 +55,7 @@
     st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
     st.robot = l.robot ? { x: l.robot, dir: l.robot < CAMPO.w / 2 ? 1 : -1, base: l.robot, tipo: null, gusto: 0 } : null; // tipo e gusto: l'oggetto che sta mangiando
     st.vento = l.vento ? { forza: l.vento, dir: 1, t: 0, soffio: 0, giro: 0, vel: 0 } : null; // t = a che punto è il ciclo; soffio = da 0 a 1; giro e vel = la girandola
-    st.treno = l.treno ? { fase: 'via', t: l.treno } : null; // treno = secondi già passati: il primo arriva prima degli altri
+    st.treno = l.treno ? { fase: 'via', t: l.treno, topi: [], seme: Math.floor(Math.random() * 2 ** 31) } : null; // treno = secondi già passati: il primo arriva prima degli altri. seme: da lì vengono i topolini
     st.tappeti = (l.tappeti || []).map(([x, w, v]) => ({ x, w, v, giro: 0 }));
     st.corda = 0;                  // secondi di corsa delle ceste appese
     st.cuscini = [];               // cuscini che stanno cadendo
@@ -223,7 +223,7 @@
 
     const dtg = dt * ritmo(st) * (st.panico ? velocitaPanico(st) : 1);
     st.mondo += dtg;
-    if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); muoviCartelli(st, dtg); muoviParatoie(st, dtg); if (st.treno) muoviTreno(st, dtg); if (st.tappeti.length) muoviTappeti(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
+    if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); muoviCartelli(st, dtg); if (st.treno) muoviTreno(st, dtg); if (st.tappeti.length) muoviTappeti(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     for (const l of st.letti) l.colpo = Math.max(0, l.colpo - dtg);
     if (dtg > 0 && st.vento) muoviVento(st, dtg);

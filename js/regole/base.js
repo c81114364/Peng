@@ -30,5 +30,11 @@
     });
   }
 
-  Object.assign(L, { CAMPO, GRAVITA, PASSO, SPINTA, FASI, limita, nuovoId, fase, evento, qui, filtraGraffi });
+  // Numeri a caso ripetibili: con lo stesso seme esce la stessa serie. p = chi tiene il seme.
+  function caso(p) {
+    const a = p.seme = (p.seme + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  Object.assign(L, { CAMPO, GRAVITA, PASSO, SPINTA, FASI, limita, nuovoId, fase, evento, caso, qui, filtraGraffi });
 })(globalThis.Logica = globalThis.Logica || {});

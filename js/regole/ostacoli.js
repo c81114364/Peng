@@ -1,7 +1,7 @@
 /* Peng: quello che nella stanza si muove da solo: ante, ceste, cartelli, cuscini che cadono, lavatrici, aspirapolvere. */
 (function (L) {
   'use strict';
-  const { OGGETTO, GRAVITA, GATTO, CAMPO, PANCIA, GOMITOLI, SPINTA, limita, evento, filtraGraffi, gomitolo } = L;
+  const { OGGETTO, GRAVITA, GATTO, CAMPO, PANCIA, GOMITOLI, SPINTA, limita, evento, caso, filtraGraffi, gomitolo, lasciaOggetto } = L;
 
   // Ante a ribalta dei pensili: chiuse stanno contro il mobile e non fermano niente, aperte sono mensole.
   // turno = secondi fra un movimento e l'altro, avviso = quanto tremano prima, giro = durata del movimento.
@@ -69,26 +69,12 @@
     for (const p of st.piattaforme) if (p.v) { p.x += p.v * dt; if (p.v > 0 && p.x >= CAMPO.w) p.x -= p.giro; else if (p.v < 0 && p.x <= -p.w) p.x += p.giro; }
   }
 
-  // Paratoie dei sotterranei: la valvola le scambia, ma una non si chiude addosso a un gomitolo; aspetta che passi.
-  const PARATOIA = { giro: 0.18 };
-  const ingombra = (st, p) => st.gomitoli.some((g) => Math.hypot(g.x - limita(g.x, p.x, p.x + p.w), g.y - limita(g.y, p.y, p.y + p.h)) < g.r + 1);
-  function giraValvola(st, v) {
-    for (const p of st.piattaforme) if (p.aspetto === 'paratoia') p.vuole = !p.vuole;
-    v.giri++;
-    evento(st, 'valvola', { x: v.x + v.w / 2, y: v.y + v.h });
-  }
-  function muoviParatoie(st, dt) {
-    for (const p of st.piattaforme) {
-      if (p.aspetto === 'valvola') p.giro = Math.min(p.giri, p.giro + dt / PARATOIA.giro);
-      if (p.aspetto !== 'paratoia') continue;
-      if (p.vuole !== p.chiusa && (p.vuole || !ingombra(st, p))) p.chiusa = p.vuole;
-      p.apertura = limita(p.apertura + (p.chiusa ? dt : -dt) / PARATOIA.giro, 0, 1);
-    }
-  }
-
+  // Il treno a ogni fermata lascia da ogni porta un numero a caso di topolini, da 0 a TRENO.topi: sono gli unici oggetti a caso del gioco.
   // Il treno: via (non c'è), arriva, fermo con le porte aperte, parte. avviso = secondi prima dell'arrivo in cui le luci lampeggiano.
   // Fermo chiude tutto il campo, porte a parte: sopra restano i gomitoli grandi, dalle porte scendono gli M e i più piccoli.
-  const TRENO = { lungo: 440, fermata: 10, via: 5, avviso: 1.4, arriva: 2.4, aperte: 5, parte: 2.2, porte: 0.35 };
+  const TRENO = { lungo: 440, fermata: 10, via: 5, avviso: 1.4, arriva: 2.4, aperte: 5, parte: 2.2, porte: 0.35, topi: 3 };
+  const TOPI = { primo: 0.15, ogni: 0.4 }; // secondi: dopo quanto esce il primo da una porta appena aperta, e uno dopo l'altro
+  const ingombra = (st, p) => st.gomitoli.some((g) => Math.hypot(g.x - limita(g.x, p.x, p.x + p.w), g.y - limita(g.y, p.y, p.y + p.h)) < g.r + 1);
   const postoTreno = (t) => { // dove sta la coda: arriva frenando, riparte accelerando
     if (t.fase === 'fermo') return TRENO.fermata;
     if (t.fase === 'arriva') { const q = 1 - t.t / TRENO.arriva; return TRENO.fermata - (TRENO.fermata + TRENO.lungo + 20) * q * q; }
@@ -100,10 +86,11 @@
     const t = st.treno, pezzi = st.piattaforme.filter((p) => p.scarto !== undefined), porte = pezzi.filter((p) => p.aspetto === 'porta'), prima = t.t; t.t += dt;
     const passa = (fase) => { t.fase = fase; t.t = 0; };
     if (t.fase === 'via') { if (prima < TRENO.via - TRENO.avviso && t.t >= TRENO.via - TRENO.avviso) evento(st, 'trenoArriva'); if (t.t >= TRENO.via) passa('arriva'); }
-    else if (t.fase === 'arriva') { if (t.t >= TRENO.arriva) { passa('fermo'); evento(st, 'porte', { aperte: true }); } }
+    else if (t.fase === 'arriva') { if (t.t >= TRENO.arriva) { passa('fermo'); t.topi = porte.map(() => Math.floor(caso(t) * (TRENO.topi + 1))); evento(st, 'porte', { aperte: true }); } }
     else if (t.fase === 'fermo') {
       const chiude = t.t >= TRENO.porte + TRENO.aperte;
       for (const p of porte) { const apre = !chiude; if (apre) p.chiusa = p.apertura >= 1; else if (p.chiusa && !ingombra(st, p)) p.chiusa = false; p.apertura = limita(p.apertura + (apre || p.chiusa ? dt : -dt) / TRENO.porte, 0, 1); }
+      porte.forEach((p, i) => { for (let k = 0; k < t.topi[i]; k++) { const quando = TRENO.porte + TOPI.primo + k * TOPI.ogni; if (prima < quando && t.t >= quando) lasciaOggetto(st, 'topolino', p.x + p.w / 2 + (k % 2 ? 10 : -10), p.y + p.h / 2); } });
       if (prima < TRENO.porte + TRENO.aperte && chiude) evento(st, 'porte', { aperte: false });
       if (chiude && porte.every((p) => !p.chiusa && p.apertura === 0)) { passa('parte'); evento(st, 'trenoParte'); }
     } else if (t.t >= TRENO.parte) passa('via');
@@ -172,5 +159,5 @@
     evento(st, 'mangiato', { x: o.x, oggetto: o.tipo });
   }
 
-  Object.assign(L, { PARATOIA, TRENO, giraValvola, muoviParatoie, muoviTreno, ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, quotaCeste, muoviCartelli, muoviCuscini, aspirato, muoviBucato, muoviRobot });
+  Object.assign(L, { TRENO, muoviTreno, ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, quotaCeste, muoviCartelli, muoviCuscini, aspirato, muoviBucato, muoviRobot });
 })(globalThis.Logica = globalThis.Logica || {});
