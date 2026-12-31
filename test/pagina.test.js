@@ -423,12 +423,12 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     }
   }));
 
-  test('caricamento: se lo schermo cambia misura mentre arrivano i file non succede niente, e poi il gioco si adatta', () => conPagina({ prima: () => document.addEventListener('load', (e) => { if (e.target.tagName === 'SCRIPT') dispatchEvent(new Event('resize')); }, true) }, async (p) => {
+  test('caricamento: se lo schermo cambia misura mentre arrivano i file non succede niente, e poi il gioco si adatta', () => conPagina({ prima: () => document.addEventListener('load', (e) => { if (e.target.tagName === 'SCRIPT') window.dispatchEvent(new Event('resize')); }, true) }, async (p) => {
     await p.setViewportSize({ width: 700, height: 500 }); await quando(p, () => document.getElementById('app').style.width === '700px');
   }));
 
   test('primo avvio: da tastiera Invio chiude le istruzioni, e tenuto premuto non fa partire il gioco', () => conPagina({ nuovo: true }, async (p) => {
-    const bordo = () => p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle); assert.equal(await vista(p), 'guida'); await pannelloPronto(p); assert.equal(await bordo(), 'none'); await p.keyboard.press('ArrowRight'); assert.equal(await bordo(), 'solid'); await p.keyboard.press('ArrowLeft'); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await p.waitForTimeout(60); assert.equal(await vista(p), 'titolo'); await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco');
+    const bordo = () => p.evaluate(() => window.getComputedStyle(document.activeElement).outlineStyle); assert.equal(await vista(p), 'guida'); await pannelloPronto(p); assert.equal(await bordo(), 'none'); await p.keyboard.press('ArrowRight'); assert.equal(await bordo(), 'solid'); await p.keyboard.press('ArrowLeft'); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await p.waitForTimeout(60); assert.equal(await vista(p), 'titolo'); await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco');
   }));
 
   test('menu principale: gioca il computer, in silenzio e senza toccare la partita; con un pannello aperto si ferma', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } }, async (p) => {
