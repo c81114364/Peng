@@ -1,7 +1,7 @@
 /* Peng: il giro di ogni fotogramma e la partenza. */
 (function (L, D, S, P) {
   'use strict';
-  const { app, campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, salvaPartita, tappa, partitaSalvata, muoviGuida, muoviVetrina, contaFotogrammi, comandaIlComputer } = P;
+  const { app, campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, primoAvvio, salvaPartita, tappa, partitaSalvata, muoviGuida, muoviVetrina, contaFotogrammi, comandaIlComputer } = P;
 
   const c = campo.getContext('2d');
   let prima = 0, resto = 0, orologio = 0;
@@ -32,7 +32,8 @@
   function avvia(salvato) {
     // Dopo un aggiornamento della pagina, o riaprendo il gioco, la partita interrotta riparte dall'inizio del livello.
     const ripresa = L.riprendi(salvato) || L.riprendi(partitaSalvata()); if (ripresa) { P.stato = ripresa; salvaPartita(); }
-    preparaPannelli(); misura(); aggiornaStato(); requestAnimationFrame(giro);
+    preparaPannelli(); misura(); aggiornaStato(); primoAvvio(); addEventListener('resize', misura); // non prima: mentre la pagina si carica manca ancora qualche pezzo
+    requestAnimationFrame(giro);
     if (document.fonts) document.fonts.ready.then(misura);
   }
   const caldo = window.claude && window.claude.hot;

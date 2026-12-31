@@ -18,6 +18,7 @@ test('sw.js elenca tutti i file che servono alla pagina', () => {
 
 describe('installata', { skip: chromium ? false : 'Playwright non installato' }, () => {
   const TIPI = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+  const LETTE = () => { const vera = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return k === 'peng.istruzioni' ? '1' : vera.call(this, k); }; }; // o al primo avvio si aprirebbero le istruzioni
   // Il sito in una sottocartella, come su GitHub Pages. cambia(nome, testo) finge un aggiornamento.
   async function sito(prova) {
     let nuovi = {}, acceso = true;
@@ -27,7 +28,7 @@ describe('installata', { skip: chromium ? false : 'Playwright non installato' },
       if (!q.url.startsWith('/Peng/') || !f.startsWith(RADICE) || !fs.existsSync(f)) { r.writeHead(404).end(); return; }
       r.writeHead(200, { 'content-type': TIPI[path.extname(f)] || 'text/plain', 'cache-control': 'max-age=600' }).end(nuovi[nome] || fs.readFileSync(f));
     });
-    await new Promise((k) => s.listen(0, '127.0.0.1', k)); const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 412, height: 915 } }), p = await ctx.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message));
+    await new Promise((k) => s.listen(0, '127.0.0.1', k)); const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 412, height: 915 } }), p = await ctx.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message)); await p.addInitScript(LETTE);
     try { await prova(p, `http://localhost:${s.address().port}/Peng/`, { cambia: (n) => { nuovi = n; }, spegni: () => { acceso = false; s.closeAllConnections(); } }); assert.deepEqual(errori, []); } finally { await b.close(); s.closeAllConnections(); s.close(); }
   }
   const pronto = (p) => p.waitForFunction(() => navigator.serviceWorker.controller && navigator.serviceWorker.controller.state === 'activated', null, { timeout: 8000 });
@@ -49,7 +50,7 @@ describe('installata', { skip: chromium ? false : 'Playwright non installato' },
     const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }), premi = async (q) => { await p.waitForTimeout(450); await p.click(q); };
     const prove = () => p.evaluate(() => ['bProva', 'legendaProva', 'bFerma', 'legendaFerma'].map((id) => document.getElementById(id).offsetWidth > 0));
     try {
-      await p.route('https://prova.github.io/**', (r) => { const f = path.join(RADICE, new URL(r.request().url()).pathname.replace(/^\/Peng\//, '') || 'index.html'); return r.fulfill({ body: fs.readFileSync(f), contentType: TIPI[path.extname(f)] }); });
+      await p.addInitScript(LETTE); await p.route('https://prova.github.io/**', (r) => { const f = path.join(RADICE, new URL(r.request().url()).pathname.replace(/^\/Peng\//, '') || 'index.html'); return r.fulfill({ body: fs.readFileSync(f), contentType: TIPI[path.extname(f)] }); });
       for (const [url, attesi] of [['https://prova.github.io/Peng/', false], [require('node:url').pathToFileURL(path.join(RADICE, 'index.html')).href, true]]) {
         await p.goto(url); await p.click('#bGioca'); await p.waitForFunction(() => Peng.stato.fase === 'gioco'); await p.evaluate(() => { Peng.stato.invulnerabile = true; });
         assert.deepEqual(await prove(), Array(4).fill(attesi)); for (const vista of [attesi ? 'ferma' : 'gioco', 'gioco']) { await p.keyboard.press('f'); assert.equal(await p.evaluate(() => Peng.vista), vista); } await p.keyboard.press('1'); assert.equal(await p.evaluate(() => Peng.stato.oggetti.length), attesi ? 1 : 0);

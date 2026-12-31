@@ -14,10 +14,14 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
   after(() => browser && browser.close());
 
   // Apre la pagina, esegue la prova e controlla che non ci siano stati errori.
+  // Al primo avvio si aprono le istruzioni: qui, tranne con nuovo, si finge che siano già state lette.
+  // Senza scrivere nella memoria: a pagina appena aperta il browser può non avervi ancora messo quello che c'era prima di ricaricare.
+  const LETTE = () => { const vera = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return k === 'peng.istruzioni' ? '1' : vera.call(this, k); }; };
   async function conPagina(opzioni, prova) {
-    const { prima, dati, ...contesto } = { viewport: { width: 1280, height: 800 }, ...opzioni };
+    const { prima, dati, nuovo, ...contesto } = { viewport: { width: 1280, height: 800 }, ...opzioni };
     const ctx = await browser.newContext(contesto), p = await ctx.newPage(), errori = [];
     p.on('pageerror', (e) => errori.push(e.message));
+    if (!nuovo) await p.addInitScript(LETTE);
     if (prima) await p.addInitScript(prima, dati);
     await p.goto(PAGINA);
     try { await prova(p, ctx); assert.deepEqual(errori, []); } finally { await ctx.close(); }
@@ -399,6 +403,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
 
   test('record: senza memoria o con dati rovinati si gioca lo stesso', async () => {
     for (const prima of [() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('no'); } }), () => localStorage.setItem('peng.record', '{rotto')]) await conPagina({ prima }, async (p) => {
+      if (await vista(p) === 'guida') { await pannelloPronto(p); await p.click('[data-f="esci"]'); } // senza memoria le istruzioni si aprono ogni volta
       assert.equal(await p.isVisible('#record'), false); await p.click('#bGioca'); await partita(p, 700, 0, 'finita'); await quando(p, () => Peng.vista === 'finita');
       assert.match(await p.textContent('.punteggio'), /Nuovo record!/); await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.equal(await p.textContent('#record'), 'Record 700, livello 1');
     });
@@ -406,6 +411,24 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
 
   test('audio: chi l’aveva spento con la versione vecchia lo ritrova spento', () => conPagina({ prima: () => localStorage.setItem('peng.muto', '1') }, async (p) => {
     assert.equal(await p.evaluate(() => Suoni.eMuto()), true); await p.click('#bGioca'); await p.click('#bAudio'); assert.equal(await p.evaluate(() => Suoni.volume()), 3);
+  }));
+
+  test('primo avvio: le istruzioni si aprono da sole finché non le si chiude, e chi ha già giocato non le vede', () => conPagina({ nuovo: true, hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } }, async (p) => {
+    const pagina = () => p.textContent('.spiega h3'); assert.deepEqual([await vista(p), await pagina()], ['guida', 'Questo è Peng']); await p.reload(); assert.equal(await vista(p), 'guida', 'chi ricarica senza chiuderle le ritrova');
+    await pannelloPronto(p); await p.tap('[data-f="esci"]'); assert.deepEqual([await vista(p), await p.evaluate(() => document.activeElement.id)], ['titolo', 'bGioca']); await p.reload(); assert.equal(await vista(p), 'titolo');
+    await p.tap('#bGuida'); await pannelloPronto(p); await p.tap('[data-f="esci"]'); assert.equal(await p.evaluate(() => document.activeElement.id), 'bGuida'); await p.tap('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco');
+    // una partita o un record di una versione vecchia, che non sapeva delle istruzioni lette
+    for (const [chiave, valore] of [['record', '{"punti":4000,"livello":3,"finito":false}'], ['recordPanico', '{"punti":4000,"livello":3,"finito":false}'], ['partita', await p.evaluate(() => JSON.stringify(Logica.nuovaPartita(4).tappa))]]) {
+      await p.evaluate(([k, v]) => { Peng.vista = 'prova'; localStorage.clear(); localStorage.setItem('peng.' + k, v); }, [chiave, valore]); await p.reload(); assert.equal(await vista(p), 'titolo', chiave);
+    }
+  }));
+
+  test('caricamento: se lo schermo cambia misura mentre arrivano i file non succede niente, e poi il gioco si adatta', () => conPagina({ prima: () => document.addEventListener('load', (e) => { if (e.target.tagName === 'SCRIPT') dispatchEvent(new Event('resize')); }, true) }, async (p) => {
+    await p.setViewportSize({ width: 700, height: 500 }); await quando(p, () => document.getElementById('app').style.width === '700px');
+  }));
+
+  test('primo avvio: da tastiera Invio chiude le istruzioni, e tenuto premuto non fa partire il gioco', () => conPagina({ nuovo: true }, async (p) => {
+    assert.equal(await vista(p), 'guida'); await pannelloPronto(p); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); await p.waitForTimeout(60); assert.equal(await vista(p), 'titolo'); await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco');
   }));
 
   test('menu principale: gioca il computer, in silenzio e senza toccare la partita; con un pannello aperto si ferma', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } }, async (p) => {
@@ -563,7 +586,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
   test('un errore in un fotogramma non ferma il gioco', async () => {
     const ctx = await browser.newContext(), p = await ctx.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message));
     try {
-      await p.goto(PAGINA); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco');
+      await p.addInitScript(LETTE); await p.goto(PAGINA); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco');
       await p.evaluate(() => { const vera = Disegno.scena; Disegno.scena = () => { Disegno.scena = vera; throw new Error('di prova'); }; });
       await quando(p, () => Disegno.scena.length > 0); const t = await p.evaluate(() => Peng.stato.mondo); await quando(p, (da) => Peng.stato.mondo > da + 0.2, t);
       assert.deepEqual(errori, ['di prova']);

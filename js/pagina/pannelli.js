@@ -104,7 +104,7 @@
     conferma: (v) => { tornaA = P.vista; uscita = v === 'menu'; mostra('conferma'); }, // ricominciare cancella la partita: un tocco sbagliato non deve bastare
     indietro: () => { const b = $({ conferma: 'bNuova', panico: 'bPanico' }[P.vista] || 'bImpostazioni'); if (tornaA !== 'titolo') { mostra(tornaA); return; } velo.hidden = true; cambiaVista('titolo'); b.focus({ preventScroll: true }); },
     lezione: (v) => cambiaLezione(+v),
-    esci: () => { pulisciEffetti(); velo.hidden = true; cambiaVista('titolo'); $('bGuida').focus({ preventScroll: true }); },
+    esci: () => { const b = $(istruzioniLette() ? 'bGuida' : 'bGioca'); Memoria.scrivi('istruzioni', '1'); pulisciEffetti(); velo.hidden = true; cambiaVista('titolo'); b.focus({ preventScroll: true }); },
     volume: (v) => { S.imposta(+v); S.suona({ tipo: 'raccolto', oggetto: 'vita' }); mostraAudio(); riempi(); },
     schermo: () => schermoIntero(),
     prova: () => mostra('prova'),
@@ -134,7 +134,11 @@
   $('bSchermo').onclick = (e) => { e.currentTarget.blur(); schermoIntero(); };
   $('bSchermoTitolo').onclick = schermoIntero;
   $('bImpostazioni').onclick = () => { S.sveglia(); AZIONI.impostazioni(); };
-  $('bGuida').onclick = () => { mostra('guida'); avviaGuida(); };
+  function apriGuida() { mostra('guida'); avviaGuida(); }
+  $('bGuida').onclick = apriGuida;
+  // Al primo avvio "Come si gioca" si apre da solo, finché non lo si chiude. Chi ha già giocato non ne ha bisogno.
+  const istruzioniLette = () => ['istruzioni', 'partita', 'record', 'recordPanico'].some((k) => Memoria.leggi(k));
+  function primoAvvio() { if (!istruzioniLette()) apriGuida(); }
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
   $('bNuova').onclick = () => { S.sveglia(); AZIONI.conferma(); };
   $('bPanico').onclick = () => { S.sveglia(); tornaA = 'titolo'; mostra('panico'); };
@@ -173,5 +177,5 @@
     mostraTitolo(); mostraAudio(); mostraSchermo();
   }
 
-  Object.assign(P, { apri, avviata, preparaPannelli });
+  Object.assign(P, { apri, avviata, preparaPannelli, primoAvvio });
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

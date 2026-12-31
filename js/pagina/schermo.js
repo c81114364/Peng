@@ -51,8 +51,6 @@
     if (app.dataset.vista === 'titolo') P.misuraVetrina(w, h, dpr);
   }
 
-  addEventListener('resize', misura);
-
   // Installato come app è già a schermo intero; su iPhone il browser non lo permette. In quei casi il pulsante non serve.
   const installata = matchMedia('(display-mode: fullscreen)'), schermoPossibile = () => !!document.fullscreenEnabled && (!installata.matches || !!document.fullscreenElement);
   const nomeSchermo = () => (document.fullscreenElement ? 'Esci da schermo intero' : 'Schermo intero');

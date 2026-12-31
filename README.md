@@ -15,7 +15,7 @@ Non serve installare nulla: basta aprire `index.html`.
 | Ferma l'immagine | `F` | Pulsante con l'occhio: si ferma tutto senza aprire pannelli, lo stesso pulsante fa ripartire |
 
 Nel menu principale gioca il computer: una stanza vuota e due gomitoli grandi alla volta, senza suoni e senza fine (`js/regole/vetrina.js` e `js/pagina/vetrina.js`).
-"Come si gioca", nel menu principale, racconta prima chi è Peng (il disegno è in `js/disegno/storia.js`), poi mostra gli stessi comandi con sei scenette che scorrono da sole.
+"Come si gioca", nel menu principale e da solo al primo avvio, racconta prima chi è Peng (il disegno è in `js/disegno/storia.js`), poi mostra gli stessi comandi con sei scenette che scorrono da sole.
 A riposo la levetta mostra dove appoggiare il pollice, nella barra sotto il campo, ma nasce ovunque lo si appoggi nella metà sinistra; distanze in `LEVA`, dentro `js/pagina/comandi.js`, e velocità del passo lento in `GATTO.piano`, dentro `js/regole/gatto.js`.
 Uscendo dalla pausa si riparte dopo un conto alla rovescia di 3 secondi, con la scena ferma e in vista (`ATTESA`, dentro `js/pagina/pannelli.js`).
 
