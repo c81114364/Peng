@@ -3,7 +3,7 @@
    e può avere un tempo di reazione. */
 (function (L) {
   'use strict';
-  const { CAMPO, PASSO, OGGETTI, limita, passo } = L;
+  const { CAMPO, PASSO, OGGETTI, limita, passo, effetto, ritmo } = L;
 
   // errore = pixel di imprecisione tipica nel vedere un gomitolo, reazione = secondi fra decisione e movimento
   const GIOCATORI = {
@@ -74,7 +74,7 @@
     for (const g of vista.gomitoli) {
       // chi sta sopra un pezzo da rompere è chiuso e non andrà lontano: ci si mette proprio sotto
       const chiuso = vista.piattaforme.some((p) => p.colpi && p.y > g.y && g.x >= p.x && g.x <= p.x + p.w);
-      const fra = chiuso ? g.x : limita(g.x + g.vx * 0.45, g.r, CAMPO.w - g.r), d = Math.abs(fra - x) - g.r;
+      const fra = chiuso ? g.x : limita(g.x + g.vx * 0.45 * ritmo(vista), g.r, CAMPO.w - g.r), d = Math.abs(fra - x) - g.r;
       if (d < vicino) { vicino = d; scelta = fra; }
     }
     if (scelta === null) {   // tutti nel tubo delle lavatrici: aspetta di fianco all'uscita
@@ -92,12 +92,13 @@
       return e;
     };
     const libero = vista.graffi.length < (vista.caselle.graffio === 'doppio' ? 2 : 1);
+    const passetto = effetto(vista, 'focus') ? 16 : 40; // con i gomitoli fermi ci si mette proprio sotto, un passo alla volta
     let mossa = null, migliore = -Infinity, vivo = 0;
     for (const prima of [0, -1, 1]) for (const poi of [0, -1, 1]) for (const fuoco of libero ? [true, false] : [false]) {
       const e = prudente([[prima, 0.3], [poi, 0.6]], fuoco);
       let v = e.vivo >= SALVO ? 100 : e.vivo * 60;
       if (fuoco) v += e.segno ? 14 : e.rotta ? 4 : -7;
-      v -= Math.abs(x + prima * 40 - dove.x) * dove.voglia;
+      v -= Math.abs(x + prima * passetto - dove.x) * dove.voglia;
       vivo = Math.max(vivo, e.vivo);
       if (v > migliore) { migliore = v; mossa = { dir: prima, fuoco, difesa: false }; }
     }

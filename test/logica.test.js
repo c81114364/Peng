@@ -547,6 +547,14 @@ test('strada, livello 26: le forbici tagliano anche i gomitoli nei lampioni, ma 
   }
 });
 
+test('giocatore automatico: con il Focus si mette sotto i gomitoli fermi, invece di sparare dove sarebbero andati', () => {
+  let colpiti = 0; for (let k = 0; k < 16; k++) {
+    let seme = k * 7919 + 17; const caso = () => (seme = seme * 16807 % 2147483647) / 2147483647, st = inGioco(0), a = L.nuovoAutoma('lento', caso); st.piattaforme = []; st.tempoTotale = 5; st.gatto.x = 230; L.raccogli(st, 'focus');
+    st.gomitoli = [L.gomitolo(k % 2 ? 'S' : 'M', 60 + k * 22, 330, k % 4 < 2 ? 1 : -1)]; const lanci = st.lanci; for (let i = 0; i < 3 / L.PASSO && st.colpi === 0; i++) L.passo(st, a(st), L.PASSO); if (st.colpi && st.lanci - lanci <= 3) colpiti++;
+  }
+  assert.ok(colpiti >= 14, `${colpiti} su 16`);
+});
+
 test('strada: nessun gomitolo resta schiacciato o fermo fra i cartelli, i lampioni e le pareti', () => {
   for (const n of [24, 25]) for (const t of ['XL', 'L', 'M', 'S', 'XS']) for (let k = 0; k < 6; k++) {
     const st = inGioco(n), r = L.GOMITOLI[t].r; st.invulnerabile = true; const g = L.gomitolo(t, r + 1 + k * (458 - 2 * r) / 5, k % 2 ? 300 : 560 - r, k % 3 ? 1 : -1); st.gomitoli = [g];
