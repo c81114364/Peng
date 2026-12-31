@@ -1162,7 +1162,9 @@ test('come si gioca: ogni scenetta mostra quello che spiega, e il gatto non vien
   assert.equal(L.LEZIONI.length, attesi.length);
   L.LEZIONI.forEach((l, n) => {
     const z = L.nuovaLezione(n), fatti = [], versi = new Set(); let avanti = true, passi = 0;
-    while (avanti) { avanti = L.passoLezione(z); passi++; versi.add(z.comandi.dir * (z.comandi.piano ? 1 : 2)); fatti.push(...z.st.eventi.splice(0).map((e) => [e.tipo, e.t || e.oggetto].filter(Boolean).join(' '))); }
+    while (avanti) { avanti = L.passoLezione(z); passi++; versi.add(z.comandi.dir * (z.comandi.piano ? 1 : 2)); fatti.push(...z.st.eventi.splice(0).map((e) => [e.tipo, e.t || e.oggetto].filter(Boolean).join(' ')));
+      // nemmeno la sagoma disegnata, orecchie comprese, che è più grande di quello che si può colpire: sembrerebbe preso
+      for (const g of z.st.gomitoli) assert.ok(Math.hypot(Math.max(0, Math.abs(g.x - z.st.gatto.x) - 17), Math.max(0, 541 - g.y)) - g.r > 20, `${l.titolo}: ${g.t} addosso al gatto a ${z.t.toFixed(2)} secondi`); }
     assert.deepEqual(fatti, attesi[n], l.titolo); assert.ok(Math.abs(passi * L.PASSO - l.dura) < 0.02 && l.dura > 5); assert.equal(z.copione.length, 0); assert.equal(z.st.morti, 0); assert.equal(z.st.intatto, true);
     if (n === 0) assert.deepEqual([...versi].sort(), [-1, -2, 0, 2].sort(), 'cammina e corre');
   });

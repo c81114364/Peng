@@ -2,13 +2,13 @@
 (function (L, D, S, P) {
   'use strict';
   const { CAMPO } = L;
-  const { app, campo, spostaRiposo } = P;
+  const { app, campo, PIXEL_MASSIMI, spostaRiposo } = P;
 
   /* Il campo è una colonna alta. Col tocco i comandi stanno in una barra sotto il campo, su due righe: livello, vite e pausa, poi levetta
      e pulsanti. Se lo schermo è largo, come un telefono girato o un tablet, vanno ai fianchi: vince la disposizione con il campo più grande.
      Il pavimento sotto il gatto si può tagliare un po' (SOTTO). I comandi stanno sopra gli ultimi pixel (FONDO): lì Android ascolta i
      suoi gesti per cambiare app e una pagina non può spegnerli. Con la tastiera il campo sta al centro, livello e oggetti ai lati. */
-  const TASTO = 84, FONDO = 36, SOTTO = CAMPO.pavimento + 10, FIANCO = 170, PIXEL_MASSIMI = 2.6e6;
+  const TASTO = 84, FONDO = 36, SOTTO = CAMPO.pavimento + 10, FIANCO = 170;
   function inquadra(w, h, tacca) {
     const piccolo = Math.min(TASTO, 0.19 * w), righe = Math.max(piccolo + 112, Math.min(210, 0.22 * h));
     const sotto = Math.min(w / CAMPO.w, (h - righe) / SOTTO), accanto = Math.min((w - 2 * FIANCO) / CAMPO.w, h / SOTTO);

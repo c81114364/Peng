@@ -134,7 +134,6 @@
   $('bSchermo').onclick = (e) => { e.currentTarget.blur(); schermoIntero(); };
   $('bSchermoTitolo').onclick = schermoIntero;
   $('bImpostazioni').onclick = () => { S.sveglia(); AZIONI.impostazioni(); };
-  $('bDisposizione').onclick = () => P.cambiaDisposizione();
   $('bGuida').onclick = () => { mostra('guida'); avviaGuida(); };
   $('bGioca').onclick = () => { S.sveglia(); cambiaVista('gioco'); $('bGioca').blur(); misura(); };
   $('bNuova').onclick = () => { S.sveglia(); AZIONI.conferma(); };

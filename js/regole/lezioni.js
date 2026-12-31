@@ -23,9 +23,9 @@
       copione: [[0.4, { vai: 340 }], [1.3, { fuoco: true }], [2.2, { vai: 120 }], [3.7, { fuoco: true }]],
     },
     {
-      titolo: 'Raccogli gli oggetti', dura: 7, gatto: 50, gomitoli: [['S', 130, 420, 1, 'focus'], ['M', 340, 420, 1]], fermi: true,
+      titolo: 'Raccogli gli oggetti', dura: 7, gatto: 50, gomitoli: [['S', 130, 420, 1, 'focus'], ['M', 232, 420, 1]], fermi: true,
       testo: 'Cadono da gomitoli e ripiani, e a terra spariscono dopo 6 secondi. Questo è il Focus: ferma i gomitoli per un po’.',
-      copione: [[1, { vai: 130 }], [1.55, { fuoco: true }], [3.6, { vai: 340 }], [5, { fuoco: true }]],
+      copione: [[1, { vai: 130 }], [1.55, { fuoco: true }], [3.8, { vai: 232 }], [4.9, { fuoco: true }]],
     },
     {
       titolo: 'Usa la Difesa', dura: 7, gatto: 230, difesa: 'soffio', gomitoli: [['S', 115, 430, -1], ['S', 345, 430, 1]],
@@ -35,7 +35,7 @@
     {
       titolo: 'Svuota la stanza', dura: 6.5, gatto: 130, gomitoli: [['XS', 300, 480, 1]], fermi: true,
       testo: 'Finiti i gomitoli passi al livello dopo e scegli un miglioramento. Hai 3 vite: se ne perdi una, perdi anche gli oggetti.',
-      copione: [[1.4, { vai: 300 }], [2.8, { fuoco: true }]],
+      copione: [[1.8, { vai: 300 }], [2.7, { fuoco: true }]],
     },
   ];
 

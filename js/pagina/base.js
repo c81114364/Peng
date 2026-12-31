@@ -11,6 +11,8 @@
   // Sul sito pubblico il menu di prova e gli oggetti a comando non ci sono: restano sulla pagina privata e aprendo il file.
   const PUBBLICA = location.hostname.endsWith('.github.io');
 
+  const PIXEL_MASSIMI = 2.6e6; // quanti ne può avere una tela: di più il telefono rallenta
+
   P.stato = L.nuovaPartita();
   P.vista = 'titolo';          // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni | conferma | panico (la presentazione) | guida | ferma (tutto fermo, senza pannello)
   P.touch = matchMedia('(pointer: coarse)').matches;
@@ -19,5 +21,5 @@
   P.quadro = null;             // col tocco, dove sta il campo nella tela: { x, y, w, h, scala }
   const inGioco = () => ['pronti', 'gioco', 'colpito', 'ripulito', 'risveglio'].includes(P.stato.fase);
 
-  Object.assign(P, { $, app, campo, velo, pannello, calmo, PUBBLICA, inGioco });
+  Object.assign(P, { $, app, campo, velo, pannello, calmo, PUBBLICA, PIXEL_MASSIMI, inGioco });
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

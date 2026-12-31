@@ -333,10 +333,13 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     const quale = () => p.evaluate(() => document.querySelector('.passi span').getAttribute('aria-label')), titolo = () => p.textContent('.spiega h3');
     await p.evaluate(() => { window.suoni = 0; const vero = Suoni.suona; Suoni.suona = (e) => { window.suoni++; return vero(e); }; });
     const partita = () => p.evaluate(() => JSON.stringify([Peng.stato.tappa, Peng.stato.lanci, Peng.stato.punti, localStorage.getItem('peng.partita'), localStorage.getItem('peng.record')])), prima = await partita();
-    await p.click('#bGuida'); assert.equal(await vista(p), 'guida'); assert.equal(await quale(), '1 di 6'); assert.equal(await titolo(), 'Muoviti'); assert.equal((await p.textContent('.spiega p')).includes('pollice'), tocco); assert.equal(await p.locator('.mani kbd').count(), tocco ? 0 : 4);
-    const colori = () => p.evaluate(() => { const t = document.getElementById('schermo'); return new Set(t.getContext('2d').getImageData(0, 0, t.width, t.height).data).size; }); await quando(p, () => document.getElementById('schermo').width > 300); assert.ok(await colori() > 50, 'si vede la scena');
-    await quando(p, () => document.querySelector('.passi span').getAttribute('aria-label') === '2 di 6'); await quando(p, () => document.querySelector('.mani [data-b="fuoco"]').classList.contains('acceso')); // da sola
-    await p.click('[data-f="lezione"][data-v="-1"]'); assert.equal(await quale(), '1 di 6'); await p.click('[data-f="lezione"][data-v="-1"]'); assert.equal(await quale(), '6 di 6'); await quando(p, () => document.querySelector('.passi span').getAttribute('aria-label') === '1 di 6');
+    const colori = () => p.evaluate(() => { const t = document.getElementById('schermo'); return new Set(t.getContext('2d').getImageData(0, 0, t.width, t.height).data).size; });
+    // la prima pagina racconta chi è Peng, senza comandi da premere; poi vengono le lezioni
+    await p.click('#bGuida'); assert.equal(await vista(p), 'guida'); assert.equal(await quale(), '1 di 7'); assert.equal(await titolo(), 'Questo è Peng'); assert.match(await p.textContent('.spiega p'), /libertà/); assert.equal(await p.isVisible('.mani'), false); await quando(p, () => document.getElementById('schermo').width > 300); assert.ok(await colori() > 50, 'si vede il disegno');
+    await pannelloPronto(p); await p.click('[data-f="lezione"][data-v="1"]'); assert.equal(await quale(), '2 di 7'); assert.equal(await p.isVisible('.mani'), true); assert.equal(await titolo(), 'Muoviti'); assert.equal((await p.textContent('.spiega p')).includes('pollice'), tocco); assert.equal(await p.locator('.mani kbd').count(), tocco ? 0 : 4);
+    await p.waitForTimeout(60); assert.ok(await colori() > 50, 'si vede la scena');
+    await quando(p, () => document.querySelector('.passi span').getAttribute('aria-label') === '3 di 7'); await quando(p, () => document.querySelector('.mani [data-b="fuoco"]').classList.contains('acceso')); // da sola
+    await p.click('[data-f="lezione"][data-v="-1"]'); assert.equal(await quale(), '2 di 7'); for (const q of ['1 di 7', '7 di 7']) { await p.click('[data-f="lezione"][data-v="-1"]'); assert.equal(await quale(), q); } await quando(p, () => document.querySelector('.passi span').getAttribute('aria-label') === '1 di 7');
     for (const [width, height] of tocco ? [[412, 915], [360, 640], [915, 412], [740, 360]] : [[1280, 800], [1024, 600], [480, 760]]) { await p.setViewportSize({ width, height }); await p.waitForTimeout(80); const r = await p.evaluate(() => { const q = document.getElementById('pannello'), b = q.querySelector('.forte').getBoundingClientRect(); return [q.scrollHeight - q.clientHeight, q.scrollWidth - q.clientWidth, b.bottom <= innerHeight]; }); assert.deepEqual(r, [0, 0, true], `${width}x${height}`); }
     assert.equal(await p.evaluate(() => window.suoni), 0); await p.click('[data-f="esci"]'); assert.equal(await vista(p), 'titolo'); assert.equal(await partita(), prima);
     await p.click('#bGuida'); await p.keyboard.press('Escape'); assert.equal(await vista(p), 'titolo'); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco');
@@ -414,7 +417,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.tap('#bGioca'); await quando(p, () => Peng.stato.fase === 'gioco'); assert.deepEqual(await p.evaluate(() => [Peng.stato.livello, Peng.stato.gomitoli.length, Peng.stato.vite]), [0, 1, 3]);
   }));
 
-  test('menu principale: in verticale il campo sta sopra i pulsanti, e fuori dal sito pubblico si provano altre disposizioni', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } }, async (p) => {
+  test('menu principale: in verticale il campo sta sopra i pulsanti', () => conPagina({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } }, async (p) => {
     // Dove finisce il campo si legge da quello che la pagina chiede di disegnare.
     await p.evaluate(() => { const vera = Disegno.scena; Disegno.scena = (c, st, k, t, fx, q) => { window.quadro = { x: q.x / q.w, y: q.y / q.h, giu: (q.y + 638 * k) / q.h, destra: (q.x + 460 * k) / q.w }; return vera(c, st, k, t, fx, q); }; });
     for (const [width, height] of [[448, 998], [412, 915], [360, 640], [320, 568], [800, 1280]]) for (const tutti of [false, true]) {
@@ -422,8 +425,6 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
       const [q, su] = await p.evaluate(() => [window.quadro, [...document.querySelectorAll('#titolo p, #titolo .menu')].find((e) => e.offsetHeight).getBoundingClientRect().top / innerHeight]), dove = `${width}x${height}${tutti ? ' con tutti i pulsanti' : ''}`;
       assert.ok(q.x >= -0.01 && q.destra <= 1.01 && q.y >= -0.01 && q.giu <= su + 0.005 && q.giu - q.y > 0.3, `${dove}: ${JSON.stringify(q)}, scritte da ${su}`);
     }
-    for (const n of [2, 3, 1]) { await p.tap('#bDisposizione'); assert.equal(await p.textContent('#bDisposizione'), `Menu ${n} di 3`); }
-    await p.setViewportSize({ width: 915, height: 412 }); await p.waitForTimeout(80); assert.equal(await p.isVisible('#bDisposizione'), false);
   }));
 
   test('menu principale: chi ha chiesto meno movimento vede la scena ferma', () => conPagina({ reducedMotion: 'reduce' }, async (p) => {
