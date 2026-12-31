@@ -1,7 +1,7 @@
 /* Peng: lo svolgimento della partita: vite, livelli, che cosa succede a ogni passo. */
 (function (L) {
   'use strict';
-  const { LIVELLI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
+  const { LIVELLI, PARTI, parteDi, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
     bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
@@ -42,7 +42,7 @@
     st.livello = n;
     st.cattura = !st.panico && n >= CATTURA.da ? CATTURA.tempo : null; // secondi che restano; null = qui non c'è
     st.avviso = st.cattura !== null && !st.avvisato; if (st.avviso) st.avvisato = true; // la prima volta lo si dice, in mezzo al campo
-    st.catturato = false;
+    st.catturato = st.inCasa = false; // inCasa: ripreso alla fine della prima parte e riportato in cucina
     const l = scenario(st);
     st.gomitoli = l.gomitoli.map(([t, x, y, v, dentro]) => Object.assign(gomitolo(t, x, y, v), { dentro: dentro || null }));
     st.piattaforme = l.piattaforme.map((p) => ({ ...p }));
@@ -92,9 +92,23 @@
     const difesa = caselle && caselle.difesa, finito = !!scelta && livello < LIVELLI.length - 1;
     if (OGGETTI[difesa] && OGGETTI[difesa].casella === 'difesa') st.caselle.difesa = difesa;
     st.vite = vite;
-    if (finito) { st.gomitoli = []; st.oggetti = []; fase(st, 'scelta'); }
+    if (finito) { st.gomitoli = []; st.oggetti = []; if (ripreso(st)) riportaACasa(st); fase(st, 'scelta'); }
     st.tappa = fotografa(st, finito);
     return st;
+  }
+
+  // Fra la prima parte e la seconda: in cortile cala la rete, buio, e Peng si ritrova in cucina. Non costa vite. buio = quando si cambia stanza.
+  const RIPRESA = { buio: 2.3, salta: 0.8 };
+  const ripreso = (st) => !st.panico && st.livello === PARTI[1].da - 1;
+  function riportaACasa(st) {
+    for (const k of ['gomitoli', 'piattaforme', 'fondi', 'cavi', 'graffi', 'segni', 'oggetti', 'cuscini', 'bucato', 'oblo', 'pozze', 'letti']) st[k] = [];
+    st.robot = st.vento = null; st.inCasa = true;
+    Object.assign(st.gatto, { x: CAMPO.w / 2, vx: 0, dir: 1, moto: 0, passo: 0, sparo: 0 });
+  }
+  // Il titolo della parte, prima di «Pronti…». Lo chiede la pagina: le regole e le prove non ne hanno bisogno.
+  function annuncia(st) {
+    if (st.panico || st.fase !== 'pronti' || st.parte === parteDi(st.livello)) return;
+    st.parte = parteDi(st.livello); fase(st, 'parte'); evento(st, 'parte');
   }
 
   function colpisciGatto(st) {
@@ -161,6 +175,13 @@
 
   function passo(st, comandi, dt) {
     st.tFase += dt;
+    const salta = comandi.fuoco && st.tFase > RIPRESA.salta; // titolo e scena si possono saltare graffiando
+    if (st.fase === 'parte') { if (salta || st.tFase >= FASI.parte) fase(st, 'pronti'); return; }
+    if (st.fase === 'ripresa') {
+      if (!st.inCasa && (salta || st.tFase >= RIPRESA.buio)) { riportaACasa(st); evento(st, 'aCasa'); }
+      if (salta || st.tFase >= FASI.ripresa) fase(st, 'scelta');
+      return;
+    }
     if (st.fase === 'pronti') {
       if (st.tFase >= FASI.pronti) fase(st, 'gioco');
       return;
@@ -176,7 +197,7 @@
     if (st.fase === 'ripulito') {
       festeggia(st, comandi, dt);
       if (st.tFase >= FASI.ripulito) {
-        const ultimo = st.livello === LIVELLI.length - 1; fase(st, ultimo ? 'vittoria' : 'scelta');
+        const ultimo = st.livello === LIVELLI.length - 1; fase(st, ultimo ? 'vittoria' : ripreso(st) ? 'ripresa' : 'scelta'); if (st.fase === 'ripresa') evento(st, 'ripreso');
         segna(st, () => (ultimo ? nuovaPartita().tappa : fotografa(st, true))); // con quello che si è raccolto festeggiando
       }
       return;
@@ -255,5 +276,5 @@
     return true;
   }
 
-  Object.assign(L, { CATTURA, VITE_INIZIALI, inizioStanza, nuovaPartita, nuovoPanico, riprendi, caricaLivello, passo, scegli });
+  Object.assign(L, { CATTURA, RIPRESA, annuncia, VITE_INIZIALI, inizioStanza, nuovaPartita, nuovoPanico, riprendi, caricaLivello, passo, scegli });
 })(globalThis.Logica = globalThis.Logica || {});

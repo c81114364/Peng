@@ -1,6 +1,7 @@
 /* Peng: la rete dell'accalappiagatti, quando scade il tempo. */
 (function (L, D) {
   'use strict';
+  const { CAMPO } = L;
   const { NERO, disco, tratto } = D;
 
   const LARGA = 52, ALTA = 94; // mezza larghezza in basso e altezza della rete posata
@@ -19,5 +20,11 @@
     c.restore();
   }
 
-  Object.assign(D, { rete });
+  // Il buio si chiude attorno a un punto, come alla fine dei cartoni animati. aperto = da 0 (tutto buio) a 1.
+  function sipario(c, x, y, aperto) {
+    if (aperto >= 1) return;
+    c.save(); c.beginPath(); c.rect(0, 0, CAMPO.w, CAMPO.h); const r = aperto * aperto * 640; if (r > 0) { c.moveTo(x + r, y); c.arc(x, y, r, 0, Math.PI * 2); } c.fillStyle = '#1a0d18'; c.fill('evenodd'); c.restore();
+  }
+
+  Object.assign(D, { rete, sipario });
 })(Logica, globalThis.Disegno = globalThis.Disegno || {});

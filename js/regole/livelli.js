@@ -219,11 +219,17 @@
     },
   ];
 
+  // La storia, in tre parti: il titolo compare quando ne comincia una, e riprendendo una partita. da = il primo livello, contando da 0.
+  // Alla fine della prima Peng viene ripreso in cortile e riportato in casa.
+  const PARTI = [{ da: 0, nome: 'Tentativo di fuga' }, { da: 10, nome: 'Di nuovo in casa' }, { da: 20, nome: 'La grande fuga' }];
+  const parteDi = (n) => PARTI.filter((p) => n >= p.da).length - 1;
+  const CASA = { stanza: LIVELLI[PARTI[1].da].stanza, quale: 0, gomitoli: [], piattaforme: [] };
+
   // Panico (panico.js) si gioca in stanze vuote, una ogni dieci livelli: qui l'ordine, con i numeri di STANZE.
   const VUOTE = [0, 5, 3, 6, 2, 7, 8, 4, 10, 11].map((stanza) => ({ stanza, quale: 0, gomitoli: [], piattaforme: [] }));
   const RISVEGLIO = { stanza: 8, quale: 1, gomitoli: [], piattaforme: [], letti: [[135, 190]] }; // la fine di Panico: il gatto si sveglia nel suo letto
   // Dove si sta giocando: chi vuole sapere com'è fatto il livello passa di qui, mai da LIVELLI[st.livello].
-  const scenario = (st) => (!st.panico ? LIVELLI[st.livello] : st.panico.sveglio ? RISVEGLIO : VUOTE[Math.floor(st.livello / 10)]);
+  const scenario = (st) => (!st.panico ? (st.inCasa ? CASA : LIVELLI[st.livello]) : st.panico.sveglio ? RISVEGLIO : VUOTE[Math.floor(st.livello / 10)]);
 
-  Object.assign(L, { STANZE, LIVELLI, scenario });
+  Object.assign(L, { STANZE, LIVELLI, PARTI, parteDi, scenario });
 })(globalThis.Logica = globalThis.Logica || {});

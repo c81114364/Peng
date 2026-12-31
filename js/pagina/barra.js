@@ -10,11 +10,11 @@
   function seCambia(chiave, valore, f) { if (mostrato[chiave] !== valore) { mostrato[chiave] = valore; f(valore); } }
   function icona(tela, tipo) { const k = tela.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, tela.width, tela.height); if (!tipo) return; k.translate(tela.width / 2, tela.height / 2); D.gettone(k, tipo, tela.width * 0.98); }
   function aggiornaStato() {
-    seCambia('livello', (!P.stato.panico ? '' : P.stato.panico.sveglio ? 'Risveglio ' : 'Panico ') + P.stato.livello, () => { const s = scenario(P.stato).stanza; app.dataset.stanza = s; $('nomeLivello').textContent = 'Livello ' + (P.stato.livello + 1); $('nomeStanza').textContent = P.stato.panico ? PANICO.nome : STANZE[s].nome; });
+    seCambia('livello', (!P.stato.panico ? '' : P.stato.panico.sveglio ? 'Risveglio ' : 'Panico ') + P.stato.livello + (P.stato.inCasa ? ' in casa' : ''), () => { const s = scenario(P.stato).stanza; app.dataset.stanza = s; $('nomeLivello').textContent = 'Livello ' + (P.stato.livello + 1); $('nomeStanza').textContent = P.stato.panico ? PANICO.nome : STANZE[s].nome; });
     seCambia('vite', P.stato.vite, (n) => { $('vite').innerHTML = n > 4 ? MUSO + '× ' + n : MUSO.repeat(n); $('vite').setAttribute('aria-label', n === 1 ? '1 vita' : n + ' vite'); });
     seCambia('punti', P.stato.punti, (n) => { $('punti').textContent = cifra(n); $('punti').setAttribute('aria-label', cifra(n) + ' punti'); });
     // Durante «Pronti…» il conto non c'è ancora: dove lo spazio è poco, lì si legge il nome della stanza.
-    const resta = P.stato.cattura === null || P.stato.fase === 'pronti' || (P.stato.fase === 'colpito' && !P.stato.catturato) ? null : Math.ceil(P.stato.cattura);
+    const resta = P.stato.cattura === null || ['parte', 'pronti'].includes(P.stato.fase) || (P.stato.fase === 'colpito' && !P.stato.catturato) ? null : Math.ceil(P.stato.cattura);
     seCambia('cattura', resta, (n) => { const el = $('cattura'); el.hidden = n === null; if (n !== null) el.querySelector('b').textContent = n; el.classList.toggle('allarme', n !== null && n <= CATTURA.allarme); });
     for (const el of document.querySelectorAll('.casella')) {
       const k = el.dataset.c, primo = P.stato.tempi[0], o = k === 'tempo' ? (primo ? primo.tipo : null) : P.stato.caselle[k]; // di focus ed erba si vede il primo preso

@@ -1,10 +1,10 @@
 /* Peng: mette insieme tutto quello che si vede durante il gioco. */
 (function (L, D) {
   'use strict';
-  const { LIVELLI, STANZE, PANICO, CATTURA, inIncubo, scenario, effetto, quotaCeste } = L;
+  const { LIVELLI, STANZE, PARTI, PANICO, CATTURA, RIPRESA, FASI, inIncubo, scenario, effetto, quotaCeste } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
     disegnaPozza, increspa, letto, aspirapolvere, vento, proietta, ombra, carrucole, cavi, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
-    disco, gatto, rete, LANA } = D;
+    disco, gatto, rete, sipario, LANA } = D;
 
   function stanza(c, n, quale) {
     const a = AMBIENTI[n], ora = a.ore[quale], w = 860; // w = larghezza della parete
@@ -57,7 +57,7 @@
   function scena(c, st, k, t, fx, quadro) {
     preparaSprite(k);
     const livello = scenario(st), n = livello.stanza, quale = livello.quale ?? (LIVELLI[st.livello - 1]?.stanza === n ? 1 : 0);
-    const luogo = st.panico ? 'p' + n : st.livello, chiave = luogo + ':' + k, ambiente = AMBIENTI[n], ora = ambiente.ore[quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
+    const luogo = st.panico ? 'p' + n : st.inCasa ? 'casa' : st.livello, chiave = luogo + ':' + k, ambiente = AMBIENTI[n], ora = ambiente.ore[quale], ante = st.piattaforme.filter((p) => p.aspetto === 'anta');
     // Lo sfondo si disegna una volta sola: poi ci si aggiungono i segni dei graffi, finché non cambia livello o misura.
     if (chiave !== chiaveFondo || segniFatti !== st.segni) {
       uscente = st.panico && ultima === st && chiave !== chiaveFondo ? { fondo, contorno, da: t } : null;
@@ -93,7 +93,7 @@
     if (uscente) { c.globalAlpha = vecchia; c.drawImage(uscente.fondo, 0, 0, W, H); c.globalAlpha = 1; }
     const gk = st.gatto, focus = effetto(st, 'focus'), erba = !!effetto(st, 'erba'), fermo = !!focus;
     // A livello finito la stanza si spegne: pozze asciutte e lavatrici ferme.
-    const finito = ['ripulito', 'scelta', 'vittoria'].includes(st.fase), resta = !finito ? 1 : st.fase === 'ripulito' ? Math.max(0, 1 - st.tFase / 0.6) : 0;
+    const finito = ['ripulito', 'ripresa', 'scelta', 'vittoria'].includes(st.fase), resta = !finito ? 1 : st.fase === 'ripulito' ? Math.max(0, 1 - st.tFase / 0.6) : 0;
     for (const p of ante) { const q = quantoAperta(p, t, fermo); if (q > 0) { interno(c, p, ora); if (p.chiusa) ribalta(c, p, k, t, fermo, fondo); } }
     if (st.oblo.length) { inViaggio(c, st, t, true); st.oblo.forEach((_, i) => oblo(c, st, i, k, t, fermo, finito, fondo)); }
     if (resta > 0) st.pozze.forEach((p, i) => { c.save(); c.translate(0, GIU); disegnaPozza(c, p, resta); increspa(c, p, i, st.mondo); c.restore(); });
@@ -126,7 +126,7 @@
     }
 
     // gatto
-    const perso = st.fase === 'colpito' || st.fase === 'finita', preso = perso && st.catturato, ko = perso && !preso, furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
+    const perso = st.fase === 'colpito' || st.fase === 'finita', ripresa = st.fase === 'ripresa' && !st.inCasa, preso = (perso && st.catturato) || ripresa, ko = perso && !preso, furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
     const sveglio = !!st.panico && st.panico.sveglio, spavento = sveglio && st.fase === 'risveglio' && st.tFase < 1.6; // sul letto, prima col pelo dritto e poi tranquillo
     if (!(st.fase === 'gioco' && gk.riparo && !furia && !soffio && !fermo && Math.sin(t * 40) > 0.3)) {
       let x = gk.x, y = PAV + 4, rot = 0;
@@ -136,19 +136,27 @@
       disco(c, x, PAV + 5 - (sveglio ? ALTO_LETTO : 0), furia || soffio || spavento || preso ? 32 : 17, 4, 'rgba(30,12,24,.3)');
       if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t, inGioco: true, slancio: true }); c.restore(); } c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.rotate(rot);
-      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito && !sveglio, furia, soffio: soffio || spavento || preso, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito && !sveglio && !st.inCasa && !ripresa, furia, soffio: soffio || spavento || preso, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }
     if (preso) rete(c, gk.x, PAV + 8, st.fase === 'finita' ? 9 : st.tFase);
     if (fx) fx(c);
+    if (st.fase === 'ripresa') { // la rete, il buio, la cucina
+      const q = st.tFase - RIPRESA.buio; sipario(c, gk.x, PAV - 40, Math.min(1, Math.abs(q < 0 ? q : Math.max(0, q - 0.15)) / 0.7)); if (q > 0.7) cartello(c, 'Riportato a casa!');
+    }
+    if (st.fase === 'parte') titoloParte(c, st);
     if (st.fase === 'pronti') cartello(c, st.tFase < 0.75 ? 'Pronti…' : 'Via!');
-    if (preso && (st.fase === 'finita' || st.tFase > 0.3)) cartello(c, 'Catturato!');
+    if (preso && !ripresa && (st.fase === 'finita' || st.tFase > 0.3)) cartello(c, 'Catturato!');
     if (st.avviso && (st.fase === 'pronti' || (st.fase === 'gioco' && st.tempoLivello < 1.8))) { cartello(c, `Hai ${CATTURA.tempo} secondi`, 418, 28); cartello(c, 'prima della cattura', 450, 28); }
     if (st.fase === 'ripulito') cartello(c, STANZE[n].finale);
     if (st.fase === 'risveglio' && st.tFase > 0.7) cartello(c, 'Era solo un incubo!');
     if (st.panico && !st.panico.sveglio) barraPanico(c, st.panico.barra / PANICO.scoppi);
     c.restore();
+  }
+  function titoloParte(c, st) {
+    const va = Math.min(1, st.tFase / 0.3, (FASI.parte - st.tFase) / 0.3); c.save(); c.globalAlpha = Math.max(0, va);
+    c.fillStyle = 'rgba(26,13,24,.72)'; c.fillRect(0, 0, W, H); cartello(c, `Parte ${st.parte + 1}`, 256, 26); cartello(c, PARTI[st.parte].nome, 300); c.restore();
   }
   // La barra di Panico, in cima al campo: un colore per taglia, piena si sale di livello.
   function barraPanico(c, piena) {

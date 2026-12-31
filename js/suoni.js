@@ -62,6 +62,8 @@
     zampate: () => fruscio(0.09, 1300 + Math.random() * 900, 0.32, 3400),
     colpito: () => { nota(760, 300, 0.18, 'sawtooth', 0.09); nota(520, 110, 0.5, 'triangle', 0.24, 0.12); },
     ticchettio: (e) => { const forte = e.resta <= 3; nota(forte ? 1900 : 1500, forte ? 1700 : 1350, 0.035, 'square', forte ? 0.09 : 0.055); },
+    parte: () => [392, 523, 659].forEach((f, i) => nota(f, f, 0.3, 'triangle', 0.13, i * 0.15)),
+    aCasa: () => { fruscio(0.16, 420, 0.7, 0, 0.25); nota(120, 55, 0.22, 'triangle', 0.3, 0.25); nota(900, 700, 0.05, 'square', 0.05, 0.62); }, // la porta che si chiude, e la chiave
     catturato: () => { fruscio(0.28, 3200, 0.5, 700); nota(200, 70, 0.2, 'triangle', 0.24, 0.26); [440, 349, 262].forEach((f, i) => nota(f, f * 0.97, 0.22, 'triangle', 0.13, 0.5 + i * 0.17)); },
     risveglio: () => { nota(300, 880, 0.16, 'triangle', 0.16); [523, 440, 349, 262].forEach((f, i) => nota(f, f * 0.99, 0.34, 'sine', 0.13, 0.75 + i * 0.26)); }, // un sobbalzo, poi torna la calma
     ripulito: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, f, 0.2, 'triangle', 0.16, i * 0.11)),
@@ -69,6 +71,7 @@
     vitaExtra: () => [784, 988, 1175, 1568].forEach((f, i) => nota(f, f, i === 3 ? 0.32 : 0.1, 'triangle', 0.17, 0.12 + i * 0.09)),
     tempoFinito: () => nota(600, 400, 0.12, 'sine', 0.1),
   };
+  EFFETTI.ripreso = EFFETTI.catturato;
   // Suoni uguali nello stesso istante si sommerebbero fino a gracchiare: ne basta uno.
   let istante = -1; const suonati = new Set();
   function suona(e) {

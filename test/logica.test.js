@@ -1179,7 +1179,7 @@ test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () 
   const st = inGioco();
   for (let l = 0; l < L.LIVELLI.length; l++) {
     st.gomitoli = [L.gomitolo('XS', st.gatto.x, P - 72, 1)]; // sotto le piattaforme
-    st.gomitoli[0].vx = 0; L.passo(st, FUOCO, L.PASSO); avanza(st, 2.5);
+    st.gomitoli[0].vx = 0; L.passo(st, FUOCO, L.PASSO); avanza(st, 2.5); if (st.fase === 'ripresa') avanza(st, L.FASI.ripresa);
     if (l < L.LIVELLI.length - 1) {
       assert.equal(st.fase, 'scelta'); const v = L.velocitaGatto(st);
       assert.equal(L.scegli(st, 'gatto'), l < L.GRADO_MAX); if (l >= L.GRADO_MAX) assert.ok(L.scegli(st, l < 2 * L.GRADO_MAX ? 'durata' : 'graffio')); else assert.ok(L.velocitaGatto(st) > v); assert.equal(st.livello, l + 1); avanza(st, 1.2);
@@ -1331,3 +1331,25 @@ test('panico: colpito mentre entra dal soffitto, si divide dentro il campo', () 
 });
 
 test('panico: le vite extra arrivano alle stesse soglie', () => { const st = inPanico(); L.guadagna(st, 50000); assert.equal(st.vite, 5); });
+
+test('le parti della storia: il titolo compare quando ne comincia una, poi si gioca', () => {
+  assert.deepEqual([0, 9, 10, 19, 20, L.LIVELLI.length - 1].map(L.parteDi), [0, 0, 1, 1, 2, 2]);
+  const st = L.nuovaPartita(); L.annuncia(st); assert.deepEqual([st.fase, st.parte], ['parte', 0]);
+  const y = st.gomitoli[0].y; avanza(st, L.FASI.parte + 0.05); assert.equal(st.fase, 'pronti'); assert.equal(st.gomitoli[0].y, y); L.annuncia(st); assert.equal(st.fase, 'pronti', 'una volta sola');
+  const vede = (n) => { L.caricaLivello(st, n); L.annuncia(st); return st.fase === 'parte'; }; assert.deepEqual([0, 5, 9, 10, 10, 19, 20, 25].map(vede), [false, false, false, true, false, false, true, false]);
+  const torna = L.riprendi(L.nuovaPartita(14).tappa); L.annuncia(torna); assert.deepEqual([torna.fase, torna.parte], ['parte', 1], 'anche riprendendo a metà');
+  L.passo(torna, FUOCO, L.PASSO); assert.equal(torna.fase, 'parte', 'un graffio dato per sbaglio non lo salta'); avanza(torna, L.RIPRESA.salta); L.passo(torna, FUOCO, L.PASSO); assert.deepEqual([torna.fase, torna.lanci], ['pronti', 0]);
+  const panico = L.nuovoPanico(1); L.annuncia(panico); assert.equal(panico.fase, 'pronti');
+});
+
+test('finito il livello 10 Peng viene riportato in casa, senza perdere niente', () => {
+  const fine = (n) => { const st = inGioco(n); st.caselle.difesa = 'soffio'; st.punti = 3000; st.gomitoli = []; avanza(st, L.FASI.ripulito + 0.1); return st; };
+  assert.equal(fine(8).fase, 'scelta'); assert.equal(fine(10).fase, 'scelta');
+  const st = fine(9), punti = st.punti, avere = () => [st.vite, st.morti, st.punti, st.caselle.difesa, st.livello]; assert.deepEqual([st.fase, st.inCasa], ['ripresa', false]); assert.ok(st.eventi.some((e) => e.tipo === 'ripreso'));
+  avanza(st, L.RIPRESA.buio); assert.deepEqual([st.fase, st.inCasa, L.STANZE[L.scenario(st).stanza].nome, st.piattaforme.length, st.fondi.length], ['ripresa', true, 'Cucina', 0, 0]);
+  avanza(st, L.FASI.ripresa - L.RIPRESA.buio); assert.equal(st.fase, 'scelta'); assert.deepEqual(avere(), [3, 0, punti, 'soffio', 9]);
+  const torna = L.riprendi(JSON.parse(JSON.stringify(st.tappa))); assert.deepEqual([torna.fase, torna.inCasa, torna.livello, torna.caselle.difesa], ['scelta', true, 9, 'soffio']);
+  assert.ok(L.scegli(torna, 'gatto')); assert.deepEqual([torna.livello, torna.inCasa, torna.gomitoli.length > 0], [10, false, true]);
+  const presto = fine(9); avanza(presto, L.RIPRESA.salta); L.passo(presto, FUOCO, L.PASSO); assert.deepEqual([presto.fase, presto.inCasa, presto.lanci], ['scelta', true, 0], 'si può saltare');
+  const interrotta = L.riprendi(JSON.parse(JSON.stringify(fine(9).tappa))); assert.deepEqual([interrotta.fase, interrotta.inCasa], ['scelta', true], 'chiudendo il gioco durante la scena');
+});

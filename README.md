@@ -57,6 +57,8 @@ Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuo
 
 ## Livelli
 
+La storia è in tre parti (`PARTI`, dentro `js/regole/livelli.js`): "Tentativo di fuga" (1-10), "Di nuovo in casa" (11-20), "La grande fuga" (dal 21). Il titolo compare quando ne comincia una e riprendendo una partita. Finito il livello 10 Peng viene ripreso con la rete e riportato in casa (`RIPRESA`, dentro `js/regole/partita.js`): non costa vite. Titoli e scena si saltano graffiando.
+
 Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto, vicolo buio, strada. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
 Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 

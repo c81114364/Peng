@@ -423,6 +423,14 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     }
   }));
 
+  test('storia: titolo della parte, ripresa dopo il livello 10 e seconda parte', () => conPagina({}, async (p) => {
+    const fase = () => p.evaluate(() => Peng.stato.fase); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'parte'); await p.waitForTimeout(900); await p.keyboard.press('Space'); await quando(p, () => Peng.stato.fase !== 'parte'); assert.equal(await p.evaluate(() => Peng.stato.lanci), 0);
+    await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, 9); s.fase = 'gioco'; s.gomitoli = []; }); await quando(p, () => Peng.stato.fase === 'ripresa');
+    await p.keyboard.press('KeyP'); assert.equal(await vista(p), 'pausa'); await pannelloPronto(p); await p.click('[data-f="chiudi"]'); assert.deepEqual([await fase(), await p.evaluate(() => Peng.attesa)], ['ripresa', 0]);
+    await quando(p, () => Peng.stato.inCasa); await quando(p, () => document.getElementById('nomeStanza').textContent === 'Cucina'); await quando(p, () => Peng.vista === 'scelta'); await pannelloPronto(p); await p.click('[data-v="gatto"]');
+    await quando(p, () => Peng.stato.livello === 10 && Peng.stato.fase === 'parte' && Peng.stato.parte === 1); await quando(p, () => Peng.stato.fase === 'gioco');
+  }));
+
   test('caricamento: se lo schermo cambia misura mentre arrivano i file non succede niente, e poi il gioco si adatta', () => conPagina({ prima: () => document.addEventListener('load', (e) => { if (e.target.tagName === 'SCRIPT') window.dispatchEvent(new Event('resize')); }, true) }, async (p) => {
     await p.setViewportSize({ width: 700, height: 500 }); await quando(p, () => document.getElementById('app').style.width === '700px');
   }));
