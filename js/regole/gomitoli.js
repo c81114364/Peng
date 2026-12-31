@@ -16,6 +16,7 @@
   };
   for (const t of TAGLIE) GOMITOLI[t].vr = Math.sqrt(2 * GRAVITA * GOMITOLI[t].rimbalzo);
   const CALATA = 80;       // in Panico, velocità con cui un gomitolo scende dal soffitto appeso al filo
+  const URTO = { su: 430, giu: 260 }; // il treno che arriva addosso a un gomitolo lo fa saltare sopra il tetto o tuffare sotto, dalla parte più vicina
   const VR_MIN = Math.sqrt(2 * GRAVITA * 45); // rimbalzo minimo sulle piattaforme
   function gomitolo(t, x, y, verso, vy) {
     return { id: nuovoId(), t, x, y, vx: VX * verso, vy: vy || 0, r: GOMITOLI[t].r, rot: x * 0.05, scampo: 0, paura: 0, libero: false, dentro: null, arriva: false, giro: null, sopra: [-1, -1], sotto: [-1, -1], fessura: {} };
@@ -25,12 +26,16 @@
   const finiti = (st) => !st.gomitoli.length && !st.bucato.length && !st.cuscini.length;
 
   function urtaPiattaforme(st, g) {
-    const r = g.r, vr = GOMITOLI[g.t].vr;
+    const r = g.r, vr = GOMITOLI[g.t].vr; let davanti = false;
     for (const p of st.piattaforme) {
       if (p.chiusa) continue;
       const cx = limita(g.x, p.x, p.x + p.w), cy = limita(g.y, p.y, p.y + p.h);
       const dx = g.x - cx, dy = g.y - cy, d2 = dx * dx + dy * dy;
       if (d2 >= r * r) continue;
+      if (p.scarto !== undefined && (g.scavalca || (p.vx > 0 && (!d2 || (dx > 0 && dx > Math.abs(dy)))))) { // finché scavalca gli passa davanti, così nessuno viene schiacciato né spostato di colpo
+        if (!g.scavalca) { g.vy = g.y < p.y + p.h / 2 ? -URTO.su : URTO.giu; g.vx = Math.abs(g.vx); evento(st, 'investito', { x: g.x, y: g.y, t: g.t }); }
+        g.scavalca = davanti = true; continue;
+      }
       let nx = 0, ny = g.y < p.y + p.h / 2 ? -1 : 1;
       if (d2 > 0) {
         const d = Math.sqrt(d2);
@@ -49,6 +54,7 @@
         if ((nx < 0 ? p.x : CAMPO.w - p.x - p.w) < 2 * r) { if (ny < 0 && g.vy > 0) g.vy = -limita(g.vy, VR_MIN, vr); else if (ny > 0 && g.vy < 0) g.vy = -g.vy; }
       }
     }
+    if (!davanti) g.scavalca = false;
     // Tocca quasi insieme i due bordi di un buco più stretto di lui: rimbalza, altrimenti ci resterebbe incastrato.
     const incastrato = (bordi) => st.mondo - Math.min(...bordi) < 0.05;
     if (g.vy > 0 && incastrato(g.sopra)) g.vy = -limita(g.vy, VR_MIN, vr);

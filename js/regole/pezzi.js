@@ -82,6 +82,30 @@
     return [{ x, y, w, h: s }, { x, y: y + s, w: s, h: h - 2 * s }, { x: x + w - s, y: y + s, w: s, h: h - 2 * s }, { x, y: y + h - s, w, h: s, colpi: 1 }].map((p) => ({ ...p, aspetto: p.colpi ? 'vetrino' : 'lanterna', dentro }));
   };
 
+  // Tubi e solette dei sotterranei: fissi, fermano graffi e gomitoli.
+  // vano = quanto è largo dentro il tubo di cui questo pezzo è la parete sinistra: serve solo per il disegno.
+  const tubo = (x, y, w, h, vano) => ({ x, y, w, h, aspetto: 'tubo', ...(vano ? { vano } : {}) });
+  // Una valvola comanda due paratoie: una è sempre aperta, e ogni graffio che la colpisce le scambia. chiusa vale come per le ante:
+  // tirata su, non ferma niente. vuole = come deve diventare appena nessuno la blocca.
+  const valvola = (x, y) => ({ x: x - 17, y, w: 34, h: 32, aspetto: 'valvola', giri: 0, giro: 0 }); // giri = quante volte l'hanno colpita, giro = a che punto è il volantino
+  const paratoia = (x, y, w, aperta) => ({ x, y, w, h: 12, aspetto: 'paratoia', chiusa: aperta, vuole: aperta, apertura: aperta ? 1 : 0 });
+  // Livello 27: una soletta da parete a parete con due bocche, e sotto ognuna un tubo. da = dove comincia la bocca di sinistra, l'altra è a specchio.
+  const bivio = (da = 72, larga = 70, y = 190, fondo = 308) => {
+    const a = CAMPO.w - da - larga;
+    return [tubo(0, y, da, 12), tubo(da + larga, y, a - da - larga, 12), tubo(a + larga, y, CAMPO.w - a - larga, 12), paratoia(da, y, larga, true), paratoia(a, y, larga, false),
+      ...[da, a].flatMap((x) => [tubo(x - 12, y + 12, 12, fondo - y - 12, larga), tubo(x + larga, y + 12, 12, fondo - y - 12)]), valvola(CAMPO.w / 2, y + 12)];
+  };
+  // Livello 28: tre tubi verticali, aperti in alto, con i tappi da rompere: uno in fondo a quelli di fuori, tre lungo quello di mezzo.
+  const tappo = (x, y, w) => ({ x, y, w, h: 12, colpi: 1, aspetto: 'tappo' });
+  const tubature = () => [
+    tubo(0, 118, 52, 12), tubo(110, 118, 88, 12), tubo(262, 118, 88, 12), tubo(408, 118, 52, 12), tubo(40, 130, 12, 240, 58), tubo(110, 130, 12, 240), tubo(186, 130, 12, 178, 64), tubo(262, 130, 12, 178), tubo(338, 130, 12, 240, 58), tubo(408, 130, 12, 240),
+    tubo(122, 296, 64, 12), tubo(274, 296, 64, 12), tappo(52, 358, 58), tappo(350, 358, 58), ...conta(3, (i) => tappo(198, 176 + i * 60, 64)),
+  ];
+  const colonna = (x, h) => ({ x, y: 0, w: 26, h, aspetto: 'colonna' });
+  // Treno appeso a una rotaia: due carrozze con una porta ciascuna. scarto = dove sta ogni pezzo rispetto alla coda; le porte aperte
+  // non fermano niente. Come si muove sta in ostacoli.js.
+  const treno = (y, h = 74) => [[0, 82], [82, 60, true], [142, 156], [298, 60, true], [358, 82]].map(([scarto, w, porta]) => ({ x: -999, y, w, h, scarto, vx: 0, aspetto: porta ? 'porta' : 'carrozza', ...(porta ? { chiusa: false, apertura: 0 } : {}) }));
+
   Object.assign(L, { mensola, cartone, fioriera, telo, cuscino, vaso, assicella, conta, riquadro, aperto, cesta, canna, graticcio, fila, staffa, rotolo,
-    anta, ventaglio, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione });
+    anta, ventaglio, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione, bivio, tubature, colonna, treno });
 })(globalThis.Logica = globalThis.Logica || {});

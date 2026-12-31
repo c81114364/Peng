@@ -3,7 +3,7 @@
   'use strict';
   const { LIVELLI, STANZE, PARTI, PANICO, CATTURA, RIPRESA, FASI, inIncubo, scenario, effetto, quotaCeste } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
-    disegnaPozza, increspa, letto, aspirapolvere, vento, proietta, ombra, carrucole, cavi, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
+    disegnaPozza, increspa, letto, tappeti, rotaia, aspirapolvere, vento, proietta, ombra, carrucole, cavi, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
     disco, gatto, rete, sipario, LANA } = D;
 
   function stanza(c, n, quale) {
@@ -98,7 +98,7 @@
     if (st.oblo.length) { inViaggio(c, st, t, true); st.oblo.forEach((_, i) => oblo(c, st, i, k, t, fermo, finito, fondo)); }
     if (resta > 0) st.pozze.forEach((p, i) => { c.save(); c.translate(0, GIU); disegnaPozza(c, p, resta); increspa(c, p, i, st.mondo); c.restore(); });
     c.save(); c.translate(0, GIU); for (const l of st.letti) letto(c, l, gk.x, resta); c.restore();
-    if (st.robot) aspirapolvere(c, st, t, fermo, finito);
+    if (st.tappeti.length) tappeti(c, st); if (st.robot) aspirapolvere(c, st, t, fermo, finito);
     if (st.vento) vento(c, st, finito);
     if (erba) { c.fillStyle = 'rgba(170,230,90,.13)'; c.fillRect(0, 0, W, H); }
     if (fermo) { c.fillStyle = 'rgba(150,215,255,.16)'; c.fillRect(0, 0, W, H); }
@@ -106,7 +106,7 @@
     const inVista = st.oggetti.filter((o) => o.resta >= 2 || Math.sin(t * 20) <= 0.2);
     const ombre = [...st.gomitoli.map((g) => proietta(st, g.x, g.y, g.r)), ...st.cuscini.map((q) => proietta(st, q.x + q.w / 2, q.y + q.h / 2, q.w / 2)), ...inVista.map((o) => proietta(st, o.x, o.y, 15))].flat();
     for (const o of ombre) if (!o.p) ombra(c, o);
-    carrucole(c, st); cavi(c, st);
+    carrucole(c, st); cavi(c, st); rotaia(c, st);
     for (const { dentro, aspetto, corsa } of st.fondi) fondale(c, dentro, aspetto, corsa && corsa * quotaCeste(st));
     for (const a of st.graffi) graffio(c, a, t, STANZE[n].materiale);
     for (const p of st.piattaforme) if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, fermo, fondo);

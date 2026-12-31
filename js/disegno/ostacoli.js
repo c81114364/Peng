@@ -1,7 +1,7 @@
 /* Peng: ante, lavatrici, pozze, letti, aspirapolvere, vento. */
 (function (L, D) {
   'use strict';
-  const { ANTA, LAVATRICE, LETTO, ASPIRAPOLVERE } = L;
+  const { ANTA, LAVATRICE, LETTO, ASPIRAPOLVERE, TRENO } = L;
   const { NERO, FISSO, W, GIU, TAU, PAV, COLMO, rett, tratto, disco, poli, gomitolo, gettone } = D;
 
   const ANTA_COL = ['#94a88f', '#7c927a', '#aebfa6'];
@@ -179,5 +179,24 @@
     c.restore();
   }
 
-  Object.assign(D, { pensile, interno, ribalta, quantoAperta, lavatrice, oblo, inViaggio, disegnaPozza, increspa, letto, aspirapolvere, vento });
+  // Tappeti mobili: il bordo è esattamente la zona che porta. Le frecce seguono il tempo del gioco, quindi si fermano con il focus.
+  function tappeti(c, st) {
+    for (const p of st.tappeti) {
+      const y = PAV - 1, h = 15, d = Math.sign(p.v), passo = 24, da = ((st.mondo * p.v) % passo + passo) % passo;
+      rett(c, p.x - 1.6, y - 1.6, p.w + 3.2, h + 3.2, 6, NERO); c.save(); rett(c, p.x, y, p.w, h, 5, '#4a5068'); c.clip(); c.fillStyle = '#6d7592'; c.fillRect(p.x, y, p.w, 2.6);
+      for (let x = p.x - passo + da; x < p.x + p.w + passo; x += passo) poli(c, [[x - 5 * d, y + 4], [x + d, y + 4], [x + 7 * d, y + 8.4], [x + d, y + 12.8], [x - 5 * d, y + 12.8], [x + d, y + 8.4]], '#e3b84f');
+      c.fillStyle = '#363b50'; for (const x of [p.x, p.x + p.w - 5]) c.fillRect(x, y, 5, h); c.restore();
+    }
+  }
+  // La rotaia a cui è appeso il treno, i bracci delle carrozze e il semaforo che lampeggia prima dell'arrivo. Non fermano niente: niente contorno.
+  function rotaia(c, st) {
+    const t = st.treno; if (!t) return; const y = 188, s = '#3b4159', pezzi = st.piattaforme.filter((p) => p.scarto !== undefined), coda = pezzi[0].x, arrivo = t.fase === 'via' ? Math.max(0, 1 - (TRENO.via - t.t) / TRENO.avviso) : t.fase === 'arriva' ? 1 : 0;
+    for (let x = 57; x < W; x += 115) { c.fillStyle = s; c.fillRect(x - 4, 0, 8, y); c.fillRect(x - 11, y - 9, 22, 5); }
+    c.fillStyle = s; c.fillRect(0, y - 5, W, 9); c.fillStyle = '#6a7290'; c.fillRect(0, y - 5, W, 2.4);
+    for (const x of [44, 176, 264, 396]) { const q = coda + x; if (q < -20 || q > W + 20) continue; c.fillStyle = '#2c3146'; c.fillRect(q - 5, y + 2, 10, 26); for (const d of [-9, 9]) { disco(c, q + d, y - 9, 6, undefined, '#2c3146'); disco(c, q + d, y - 9, 2, undefined, '#7a82a0'); } }
+    if (arrivo > 0 && t.fase === 'via') { const g = c.createLinearGradient(0, 0, 190 * arrivo, 0); g.addColorStop(0, `rgba(255,236,170,${0.5 * arrivo})`); g.addColorStop(1, 'rgba(255,236,170,0)'); poli(c, [[0, 236], [190, 212], [190, 296], [0, 268]], g); } // il fanale, prima del treno
+    const acceso = arrivo > 0 && Math.sin(st.mondo * 18) > -0.2; rett(c, 12, 150, 18, 32, 5, '#2c3146'); disco(c, 21, 159, 5.4, undefined, acceso ? '#ff6a55' : '#5a3a42'); disco(c, 21, 173, 5.4, undefined, arrivo > 0 || t.fase !== 'via' ? '#35503f' : '#7fc98a'); if (acceso) disco(c, 21, 159, 14, undefined, 'rgba(255,110,85,.28)');
+  }
+
+  Object.assign(D, { tappeti, rotaia, pensile, interno, ribalta, quantoAperta, lavatrice, oblo, inViaggio, disegnaPozza, increspa, letto, aspirapolvere, vento });
 })(Logica, globalThis.Disegno = globalThis.Disegno || {});

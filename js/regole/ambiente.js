@@ -28,5 +28,11 @@
     v.soffio = limita(Math.min(v.t - soffia, soffia + VENTO.raffica - v.t) / VENTO.sale, 0, 1);
   }
 
-  Object.assign(L, { POZZA, LETTO, VENTO, pozza, spintaLetto, muoviVento });
+  // Tappeti mobili: portano il gatto e gli oggetti a terra, non i gomitoli, che li toccano solo per un istante. v = pixel al secondo.
+  function muoviTappeti(st, dt) {
+    const porta = (o, bordo) => { const n = qui(st.tappeti, o.x); if (n) o.x = limita(o.x + n.v * dt, bordo, CAMPO.w - bordo); };
+    porta(st.gatto, 18); for (const o of st.oggetti) if (o.terra) porta(o, 18);
+  }
+
+  Object.assign(L, { POZZA, LETTO, VENTO, pozza, spintaLetto, muoviVento, muoviTappeti });
 })(globalThis.Logica = globalThis.Logica || {});

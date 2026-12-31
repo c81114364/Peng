@@ -69,6 +69,47 @@
     for (const p of st.piattaforme) if (p.v) { p.x += p.v * dt; if (p.v > 0 && p.x >= CAMPO.w) p.x -= p.giro; else if (p.v < 0 && p.x <= -p.w) p.x += p.giro; }
   }
 
+  // Paratoie dei sotterranei: la valvola le scambia, ma una non si chiude addosso a un gomitolo; aspetta che passi.
+  const PARATOIA = { giro: 0.18 };
+  const ingombra = (st, p) => st.gomitoli.some((g) => Math.hypot(g.x - limita(g.x, p.x, p.x + p.w), g.y - limita(g.y, p.y, p.y + p.h)) < g.r + 1);
+  function giraValvola(st, v) {
+    for (const p of st.piattaforme) if (p.aspetto === 'paratoia') p.vuole = !p.vuole;
+    v.giri++;
+    evento(st, 'valvola', { x: v.x + v.w / 2, y: v.y + v.h });
+  }
+  function muoviParatoie(st, dt) {
+    for (const p of st.piattaforme) {
+      if (p.aspetto === 'valvola') p.giro = Math.min(p.giri, p.giro + dt / PARATOIA.giro);
+      if (p.aspetto !== 'paratoia') continue;
+      if (p.vuole !== p.chiusa && (p.vuole || !ingombra(st, p))) p.chiusa = p.vuole;
+      p.apertura = limita(p.apertura + (p.chiusa ? dt : -dt) / PARATOIA.giro, 0, 1);
+    }
+  }
+
+  // Il treno: via (non c'è), arriva, fermo con le porte aperte, parte. avviso = secondi prima dell'arrivo in cui le luci lampeggiano.
+  // Fermo chiude tutto il campo, porte a parte: sopra restano i gomitoli grandi, dalle porte scendono gli M e i più piccoli.
+  const TRENO = { lungo: 440, fermata: 10, via: 5, avviso: 1.4, arriva: 2.4, aperte: 5, parte: 2.2, porte: 0.35 };
+  const postoTreno = (t) => { // dove sta la coda: arriva frenando, riparte accelerando
+    if (t.fase === 'fermo') return TRENO.fermata;
+    if (t.fase === 'arriva') { const q = 1 - t.t / TRENO.arriva; return TRENO.fermata - (TRENO.fermata + TRENO.lungo + 20) * q * q; }
+    if (t.fase === 'parte') { const q = t.t / TRENO.parte; return TRENO.fermata + (CAMPO.w + 20) * q * q; }
+    return TRENO.fermata - (TRENO.fermata + TRENO.lungo + 20);
+  };
+  function muoviTreno(st, dt) {
+    if (!dt) return; // con il focus sta fermo
+    const t = st.treno, pezzi = st.piattaforme.filter((p) => p.scarto !== undefined), porte = pezzi.filter((p) => p.aspetto === 'porta'), prima = t.t; t.t += dt;
+    const passa = (fase) => { t.fase = fase; t.t = 0; };
+    if (t.fase === 'via') { if (prima < TRENO.via - TRENO.avviso && t.t >= TRENO.via - TRENO.avviso) evento(st, 'trenoArriva'); if (t.t >= TRENO.via) passa('arriva'); }
+    else if (t.fase === 'arriva') { if (t.t >= TRENO.arriva) { passa('fermo'); evento(st, 'porte', { aperte: true }); } }
+    else if (t.fase === 'fermo') {
+      const chiude = t.t >= TRENO.porte + TRENO.aperte;
+      for (const p of porte) { const apre = !chiude; if (apre) p.chiusa = p.apertura >= 1; else if (p.chiusa && !ingombra(st, p)) p.chiusa = false; p.apertura = limita(p.apertura + (apre || p.chiusa ? dt : -dt) / TRENO.porte, 0, 1); }
+      if (prima < TRENO.porte + TRENO.aperte && chiude) evento(st, 'porte', { aperte: false });
+      if (chiude && porte.every((p) => !p.chiusa && p.apertura === 0)) { passa('parte'); evento(st, 'trenoParte'); }
+    } else if (t.t >= TRENO.parte) passa('via');
+    const x = postoTreno(t); for (const p of pezzi) { p.vx = t.fase === 'arriva' || t.fase === 'parte' ? (x + p.scarto - p.x) / dt : 0; p.x = x + p.scarto; }
+  }
+
   // Il cuscino si rompe a terra, su un graffio, sulle zampe del gatto sdraiato o addosso al gatto: lì le XS gli nascono sopra.
   // Segue il tempo dei gomitoli. Chi in quel momento non può essere colpito lo attraversa.
   function muoviCuscini(st, dt) {
@@ -131,5 +172,5 @@
     evento(st, 'mangiato', { x: o.x, oggetto: o.tipo });
   }
 
-  Object.assign(L, { ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, quotaCeste, muoviCartelli, muoviCuscini, aspirato, muoviBucato, muoviRobot });
+  Object.assign(L, { PARATOIA, TRENO, giraValvola, muoviParatoie, muoviTreno, ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, quotaCeste, muoviCartelli, muoviCuscini, aspirato, muoviBucato, muoviRobot });
 })(globalThis.Logica = globalThis.Logica || {});

@@ -2,7 +2,7 @@
 (function (L) {
   'use strict';
   const { STATISTICHE, CAMPO, ZAMPATA, STANZE, scenario, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita,
-    lasciaScelti, dividiContenuto, PUNTI, guadagna } = L;
+    lasciaScelti, dividiContenuto, PUNTI, guadagna, giraValvola } = L;
 
   const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1, taglio: 0.3 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato, taglio = pausa fra una sforbiciata e l'altra
   const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo);
@@ -48,6 +48,7 @@
       const sotto = p.y + p.h;
       // A una cesta che scende incontro al graffio si lascia un pixel: fra un passo e l'altro si sono già incrociati.
       if (p.chiusa || a.x < p.x || a.x > p.x + p.w || prima < sotto - (p.corsa ? 1 : 0) || a.y > sotto) continue;
+      if (p.aspetto === 'valvola') giraValvola(st, p);
       if (!p.colpi) return aggancia(sotto);
       evento(st, p.colpi > 1 ? 'crepa' : 'rottura', { x: p.x, y: p.y, w: p.w, h: p.h, aspetto: p.aspetto, rovinata: !!p.rovinata });
       if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);

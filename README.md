@@ -59,7 +59,7 @@ Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuo
 
 La storia è in tre parti (`PARTI`, dentro `js/regole/livelli.js`): "Verso la libertà" (1-10), "Di nuovo in casa" (11-20), "La grande fuga" (dal 21). Il titolo compare quando ne comincia una e riprendendo una partita. Finito il livello 10 Peng viene ripreso con la rete e riportato in casa (`RIPRESA`, dentro `js/regole/partita.js`): non costa vite. Titoli e scena si saltano graffiando.
 
-Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto, vicolo buio, strada. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
+Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto, vicolo buio, strada, sotterranei, metropolitana. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
 Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 
 - 5: tre scatoloni senza coperchio (`aperto`); dopo una ventina di secondi gli S scavalcano da soli, l'M no
@@ -79,6 +79,10 @@ Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 - 24: un muro in mezzo con una fessura per gli M e una per gli S (`muro`)
 - 25: due file di cartelli che scorrono in versi opposti; fra l'uno e l'altro passano gli M e i più piccoli (`cartelli`)
 - 26: quattro lampioni con un S dentro, che esce solo quando se ne rompe il vetro in fondo, e una fila di cartelli che copre il tiro (`lampione`)
+- 27: una soletta con due bocche, una sola aperta; colpendo la valvola in mezzo si scambiano (`bivio`)
+- 28: tre tubi verticali con i tappi di sughero; i piccoli ci cadono dentro ed escono solo da quelli che si aprono (`tubature`)
+- 29: due colonne che fanno tre corsie, e ai lati due tappeti mobili che portano il gatto verso il centro (`colonna`, `tappeti`)
+- 30: un treno arriva, si ferma con le porte aperte e riparte; finché è lì XL e L restano sopra (`treno`)
 
 Il soffitto sta appena sopra il punto più alto che un gomitolo può raggiungere rimbalzando da terra (`CAMPO`, dentro `js/regole/base.js`). Restando fermi, in ogni livello passano almeno quattro secondi prima di essere toccati: lo controlla una prova.
 
@@ -91,6 +95,8 @@ In corridoio i gomitoli piccoli stanno in corsie verticali: fra i fili di una te
 Nel primo livello del tetto i blocchetti sono appesi a dei cavi (`cavo`): le casette per uccelli si rompono, le scatole elettriche no. Nel secondo la tettoia ha tegole chiare che si rompono e ardesia scura che resta. Il vento soffia a raffiche, una volta per parte, e sposta i gomitoli: i piccoli più dei grandi, il gatto mai. Sposta un po' anche gli oggetti che cadono e, meno, quelli appoggiati: se sono su una piattaforma scivolano fino al bordo e cadono. Un secondo prima la girandola comincia a girare e il nastro si alza dalla parte in cui soffierà (`VENTO`; `vento` nel livello dice quanto spinge).
 Nel vicolo i muri scuri hanno fessure. Un gomitolo passa se è più piccolo della fessura e ci arriva quasi in cima al rimbalzo, quando sale e scende piano: per questo ogni taglia ha la sua, all'altezza a cui rimbalza da terra. Chi è troppo grande torna indietro (`fessura`, dentro `js/regole/gomitoli.js`).
 Nella strada i cartelli scorrono su un cavo: usciti da un lato rientrano dall'altro, vanno più piano dei gomitoli e portano con sé gli oggetti che ci cadono sopra (`muoviCartelli`, dentro `js/regole/ostacoli.js`). L'artiglio appeso invece resta dov'è: lo strappo è sul muro, non sul cartello.
+Nei sotterranei una paratoia non si chiude mai addosso a un gomitolo: aspetta che passi (`muoviParatoie`, dentro `js/regole/ostacoli.js`).
+Nella metropolitana i tappeti mobili portano il gatto e gli oggetti a terra, non i gomitoli (`muoviTappeti`, dentro `js/regole/ambiente.js`). Il treno ripete sempre lo stesso giro: avviso, arrivo, porte aperte per 5 secondi, partenza (`TRENO`, dentro `js/regole/ostacoli.js`). Il gomitolo che si trova davanti salta sul tetto o si tuffa sotto (`URTO`, dentro `js/regole/gomitoli.js`), e le porte aspettano chi ci sta passando.
 Dal livello 23 c'è l'accalappiagatti: 60 secondi, poi si perde una vita (`CATTURA`, dentro `js/regole/partita.js`; la rete è in `js/disegno/cattura.js`). Il conto si ferma con il focus e in pausa, rallenta con l'erba gatta e ticchetta negli ultimi dieci secondi. Scatola e Difesa non salvano. In Gattastrofe non c'è.
 Le piattaforme di colore chiaro si possono rompere, quelle scure sono fisse (`PEZZI` e `FISSO`, dentro `js/disegno/piattaforme.js`). Basta un graffio, tranne per fioriere, vasi e portasciugamani, che ne chiedono due (`colpi`) e dopo il primo si vedono rovinati.
 Gli oggetti che cadono si fermano sulle piattaforme e, come a terra, dopo 6 secondi spariscono. Se prima cede quello che li regge, tornano a cadere e il conto riparte (`cade`, dentro `js/regole/oggetti.js`).
@@ -124,8 +130,8 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `gatto.js` | velocità, Difesa (scatto, pancia, soffio), scatola addosso |
 | `graffi.js` | lancio e salita dei graffi, che cosa succede quando colpiscono |
 | `gomitoli.js` | taglie, velocità e rimbalzi |
-| `ambiente.js` | vento, pozze, letti a molle |
-| `ostacoli.js` | ante, ceste, cuscini che cadono, lavatrici, aspirapolvere |
+| `ambiente.js` | vento, pozze, letti a molle, tappeti mobili |
+| `ostacoli.js` | ante, ceste, cuscini che cadono, lavatrici, aspirapolvere, valvola e paratoie, treno |
 | `punti.js` | quanto vale ogni gomitolo, premi di fine livello, soglie delle vite extra |
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
 | `panico.js` | Gattastrofe: arrivi, difficoltà, gomitoli speciali, e il suo nome (`PANICO.nome`) |

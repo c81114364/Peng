@@ -10,7 +10,7 @@
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, staffa, anta, assicella, telo, rotolo,
-    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione } = L;
+    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione, bivio, tubature, colonna, treno } = L;
 
   // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
   const STANZE = [
@@ -27,6 +27,8 @@
     { nome: 'Tetto', materiale: 'piastrelle', finale: 'Tetto sgombro!' },
     { nome: 'Vicolo buio', materiale: 'piastrelle', finale: 'Vicolo tranquillo!' },
     { nome: 'Strada', materiale: 'piastrelle', finale: 'Strada libera!' },
+    { nome: 'Sotterranei', materiale: 'piastrelle', finale: 'Tubi sgombri!' },
+    { nome: 'Metropolitana', materiale: 'piastrelle', finale: 'Fine corsa!' },
   ];
   const COPPIA = { sx: 'topolino', dx: 'lisca' }; // i due S di ogni M grande, nel livello 24
   const LAMPIONI = [[30, 150], [372, 150], [120, 80], [282, 80, 'doppio']]; // dove stanno nel livello 26, e che cosa ha dentro il loro S
@@ -216,6 +218,34 @@
       gomitoli: [['L', 230, 300, 1, { qui: 'forbici', sx: { dx: 'scatola' } }], ['M', 60, 40, 1, 'pancia'], ...LAMPIONI.map(([x, y, dentro]) => ['S', x + 29, y + 50, 1, dentro])],
       piattaforme: [...LAMPIONI.flatMap(([x, y]) => lampione(x, y)), ...cartelli(350, -50, 96, 190, 'cfc')],
       nascosti: [[149, 161, 'lisca']], sparsi: [[59, 212, 'topolino'], [311, 142, 'topolino']], // il vetro del secondo lampione da sinistra; chiusi nel primo e nel terzo
+    },
+    // ---- 27. Sotterranei
+    // Sopra la soletta i piccoli rimbalzano finché non trovano la bocca aperta. Colpire la valvola apre l'altra, ma lì in mezzo rimbalza l'L.
+    {
+      stanza: 13,
+      gomitoli: [['S', 160, 60, 1], ['S', 215, 110, -1], ['S', 330, 80, -1], ['S', 400, 40, 1], ['L', 280, 380, 1]],
+      piattaforme: bivio(),
+    },
+    // ---- 28. Sotterranei
+    // Tre tubi con i tappi: i piccoli cadono dentro quando capita, ed escono solo da quelli che si aprono.
+    {
+      stanza: 13,
+      gomitoli: [['XS', 24, 80, 1], ['S', 84, 60, 1], ['XS', 150, 90, -1], ['S', 230, 50, -1], ['XS', 300, 88, 1], ['S', 376, 62, -1], ['XS', 436, 82, -1], ['M', 150, 420, -1], ['M', 320, 400, 1]],
+      piattaforme: tubature(),
+    },
+    // ---- 29. Metropolitana
+    // Due colonne fanno tre corsie: i gomitoli cambiano corsia solo quando sono bassi. Ai lati i tappeti mobili portano il gatto verso il centro.
+    {
+      stanza: 14, tappeti: [[0, 168, 60], [292, 168, -60]],
+      gomitoli: [['L', 66, 150, 1], ['L', 394, 190, -1], ['S', 212, 180, -1], ['S', 250, 120, 1]],
+      piattaforme: [colonna(136, 400), colonna(298, 400)],
+    },
+    // ---- 30. Metropolitana
+    // Il treno arriva, si ferma con le porte aperte e riparte: finché è lì, sotto scendono solo gli M e i più piccoli.
+    {
+      stanza: 14, treno: 1,
+      gomitoli: [['XL', 90, 110, -1], ['M', 420, 150, 1]],
+      piattaforme: treno(215),
     },
   ];
 

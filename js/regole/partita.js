@@ -2,7 +2,7 @@
 (function (L) {
   'use strict';
   const { LIVELLI, PARTI, parteDi, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
-    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
+    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviParatoie, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
     bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
 
@@ -55,6 +55,8 @@
     st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
     st.robot = l.robot ? { x: l.robot, dir: l.robot < CAMPO.w / 2 ? 1 : -1, base: l.robot, tipo: null, gusto: 0 } : null; // tipo e gusto: l'oggetto che sta mangiando
     st.vento = l.vento ? { forza: l.vento, dir: 1, t: 0, soffio: 0, giro: 0, vel: 0 } : null; // t = a che punto è il ciclo; soffio = da 0 a 1; giro e vel = la girandola
+    st.treno = l.treno ? { fase: 'via', t: l.treno } : null; // treno = secondi già passati: il primo arriva prima degli altri
+    st.tappeti = (l.tappeti || []).map(([x, w, v]) => ({ x, w, v, giro: 0 }));
     st.corda = 0;                  // secondi di corsa delle ceste appese
     st.cuscini = [];               // cuscini che stanno cadendo
     st.bucato = [];                // gomitoli in viaggio fra due oblò: nessuno li può toccare
@@ -101,8 +103,8 @@
   const RIPRESA = { buio: 2.3, salta: 0.8 };
   const ripreso = (st) => !st.panico && st.livello === PARTI[1].da - 1;
   function riportaACasa(st) {
-    for (const k of ['gomitoli', 'piattaforme', 'fondi', 'cavi', 'graffi', 'segni', 'oggetti', 'cuscini', 'bucato', 'oblo', 'pozze', 'letti']) st[k] = [];
-    st.robot = st.vento = null; st.inCasa = true;
+    for (const k of ['gomitoli', 'piattaforme', 'fondi', 'cavi', 'graffi', 'segni', 'oggetti', 'cuscini', 'bucato', 'oblo', 'pozze', 'letti', 'tappeti']) st[k] = [];
+    st.robot = st.vento = st.treno = null; st.inCasa = true;
     Object.assign(st.gatto, { x: CAMPO.w / 2, vx: 0, dir: 1, moto: 0, passo: 0, sparo: 0 });
   }
   // Il titolo della parte, prima di «Pronti…». Lo chiede la pagina: le regole e le prove non ne hanno bisogno.
@@ -221,7 +223,7 @@
 
     const dtg = dt * ritmo(st) * (st.panico ? velocitaPanico(st) : 1);
     st.mondo += dtg;
-    if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); muoviCartelli(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
+    if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); muoviCartelli(st, dtg); muoviParatoie(st, dtg); if (st.treno) muoviTreno(st, dtg); if (st.tappeti.length) muoviTappeti(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     for (const l of st.letti) l.colpo = Math.max(0, l.colpo - dtg);
     if (dtg > 0 && st.vento) muoviVento(st, dtg);

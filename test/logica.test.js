@@ -21,7 +21,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, C, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 19, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38, 38, 34].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 19, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38, 38, 34, 27, 27, 36, 38].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -608,6 +608,81 @@ test('strada: nessun gomitolo resta schiacciato o fermo fra i cartelli, i lampio
   }
 });
 
+// Sotterranei e metropolitana
+const paratoie = (st) => st.piattaforme.filter((p) => p.aspetto === 'paratoia');
+const vuoto = (n) => { const st = inGioco(n); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; return st; }; // un livello senza gomitoli di mezzo
+
+test('valvola: una bocca è sempre aperta, ogni graffio che la colpisce le scambia e finisce lì', () => {
+  const st = vuoto(26), aperte = () => paratoie(st).map((p) => p.chiusa); assert.deepEqual(aperte(), [true, false]); st.gatto.x = C;
+  for (const dopo of [[false, true], [true, false]]) { L.passo(st, FUOCO, L.PASSO); assert.equal(st.graffi.length, 1); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); avanza(st, 0.3); assert.deepEqual(aperte(), dopo); assert.deepEqual(paratoie(st).map((p) => p.apertura), dopo.map(Number)); }
+  const v = st.piattaforme.find((p) => p.aspetto === 'valvola'); assert.deepEqual([v.giri, v.giro, v.colpi], [2, 2, undefined]);
+  st.gatto.x = C + 60; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); assert.equal(v.giri, 2, 'sulla soletta non succede niente');
+  L.raccogli(st, 'artiglio'); st.gatto.x = C; L.passo(st, FUOCO, L.PASSO); avanza(st, 1.5); assert.equal(v.giri, 3, 'l’artiglio che ci resta appeso la gira una volta sola');
+  assert.equal(L.LIVELLI[26].piattaforme.find((p) => p.aspetto === 'valvola').giri, 0, 'il livello di partenza non cambia');
+});
+
+test('valvola: la paratoia non si chiude addosso a un gomitolo, e con il focus aspetta', () => {
+  const st = vuoto(26), v = st.piattaforme.find((p) => p.aspetto === 'valvola'), [sx, dx] = paratoie(st), g = L.gomitolo('S', sx.x + 35, sx.y + 6, 1); st.gomitoli.push(g); L.raccogli(st, 'focus');
+  L.giraValvola(st, v); avanza(st, 1); assert.deepEqual([sx.chiusa, dx.chiusa], [true, false], 'con il focus è tutto fermo'); st.tempi = []; L.passo(st, FERMO, L.PASSO); assert.deepEqual([sx.chiusa, dx.chiusa], [true, true], 'intanto l’altra si apre');
+  let n = 0; while (sx.chiusa && n++ < 2 / L.PASSO) { assert.ok(Math.abs(g.y - sx.y - 6) < g.r + 12); L.passo(st, FERMO, L.PASSO); } assert.ok(!sx.chiusa && n > 5 && g.y > sx.y + sx.h, 'passato lui si chiude');
+});
+
+test('sotterranei, livello 27: i piccoli escono solo dalla bocca aperta; l’L non entra nei tubi e resta sotto', () => {
+  for (const gira of [false, true]) { const st = inGioco(26); st.invulnerabile = true; if (gira) L.giraValvola(st, st.piattaforme.find((p) => p.aspetto === 'valvola')); let usciti = 0; const fuori = new Set();
+    for (let i = 0; i < 30 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); for (const g of st.gomitoli) { if (g.t === 'L') assert.ok(g.y > 202 + g.r - 2); else if (!fuori.has(g) && g.y > 310) { fuori.add(g); usciti++; assert.equal(g.x > C, gira); } } } assert.ok(usciti >= 3, `${usciti} usciti`); }
+});
+
+test('sotterranei, livello 28: i piccoli restano nei tubi finché non se ne rompe il tappo; rotto quello, scendono', () => {
+  const st = inGioco(27); st.invulnerabile = true; st.gomitoli = st.gomitoli.filter((g) => g.t !== 'M'); for (let i = 0; i < 25 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); for (const g of st.gomitoli) assert.ok(g.y < 360); }
+  const dentro = (x, w) => st.gomitoli.filter((g) => g.x > x && g.x < x + w && g.y > 130).length; assert.ok(dentro(52, 58) + dentro(198, 64) + dentro(350, 58) >= 5, 'quasi tutti sono entrati');
+  st.piattaforme = st.piattaforme.filter((p) => !(p.aspetto === 'tappo' && p.x === 52)); let scesi = 0; for (let i = 0; i < 6 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); scesi = Math.max(scesi, st.gomitoli.filter((g) => g.y > 380 && g.x < 200).length); } assert.ok(scesi >= 1);
+});
+
+test('tappeti mobili: portano verso il centro il gatto e gli oggetti a terra, non i gomitoli; con il focus si fermano', () => {
+  const st = vuoto(28), k = st.gatto; k.x = 60; avanza(st, 1); assert.ok(Math.abs(k.x - 120) < 1.5, String(k.x)); avanza(st, 3); assert.ok(k.x >= 168 && k.x < 170, 'fuori dal tappeto si ferma');
+  k.x = 400; avanza(st, 1); assert.ok(Math.abs(k.x - 340) < 1.5); k.x = 60; avanza(st, 0.5, { dir: -1, fuoco: false, difesa: false }); assert.ok(k.x < 5 + 18, 'camminando controcorrente si va comunque dove si vuole');
+  k.x = C; st.oggetti = []; L.lasciaScelti(st, ['lisca'], 40, 560); avanza(st, 1.5); assert.ok(st.oggetti[0].x > 85); const g = L.gomitolo('S', 60, 580, 1); g.vx = 0; st.gomitoli = [g]; avanza(st, 2); assert.equal(g.x, 60);
+  st.oggetti = []; k.x = 60; L.raccogli(st, 'focus'); avanza(st, 1); assert.equal(k.x, 60);
+});
+
+test('treno: avvisa, arriva frenando, apre le porte, le richiude e riparte; con il focus sta fermo', () => {
+  const st = vuoto(29), T = L.TRENO, visti = []; st.eventi = []; let prima = st.treno.fase; const pezzi = st.piattaforme, quando = {};
+  for (let i = 0; i < 20 / L.PASSO; i++) { const da = pezzi[0].x; st.eventi = []; L.passo(st, FERMO, L.PASSO); for (const e of st.eventi) if (['trenoArriva', 'porte', 'trenoParte'].includes(e.tipo)) { visti.push(e.tipo + (e.aperte === undefined ? '' : e.aperte ? ' aperte' : ' chiuse')); quando[e.tipo] = quando[e.tipo] || i * L.PASSO; }
+    if (st.treno.fase !== prima) { prima = st.treno.fase; if (prima === 'arriva') quando.arriva = quando.arriva || i * L.PASSO; } if (st.treno.fase !== 'via') assert.ok(pezzi[0].x >= da - 1e-6, 'va sempre avanti'); pezzi.forEach((p) => assert.equal(p.x, pezzi[0].x + p.scarto)); }
+  assert.deepEqual(visti.slice(0, 4), ['trenoArriva', 'porte aperte', 'porte chiuse', 'trenoParte']); assert.ok(Math.abs(quando.arriva - quando.trenoArriva - T.avviso) < 0.05, 'l’avviso viene prima');
+  while (st.treno.fase !== 'arriva' || st.treno.t < 1) L.passo(st, FERMO, L.PASSO); const x = pezzi[0].x; L.raccogli(st, 'focus'); avanza(st, 1); assert.equal(pezzi[0].x, x); st.tempi = [];
+  while (st.treno.fase !== 'fermo') L.passo(st, FERMO, L.PASSO); avanza(st, 1); assert.ok(pezzi.filter((p) => p.aspetto === 'porta').every((p) => p.chiusa)); assert.deepEqual([pezzi[0].x, pezzi[4].x + pezzi[4].w], [T.fermata, 450]);
+});
+
+test('treno fermo: dalle porte aperte scendono gli M e i più piccoli e passano i graffi; XL e L restano sopra', () => {
+  const scende = (t) => { let n = 0; for (let k = 0; k < 4; k++) { const st = inGioco(29); st.invulnerabile = true; st.treno = { fase: 'fermo', t: 0 }; L.TRENO.aperte += 60; const g = L.gomitolo(t, 90 + k * 80, 120, k % 2 ? 1 : -1); st.gomitoli = [g]; for (let i = 0; i < 40 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); if (g.y > 320) { n++; break; } } L.TRENO.aperte -= 60; } return n; };
+  assert.deepEqual(['XL', 'L'].map(scende), [0, 0]); for (const t of ['M', 'S', 'XS']) assert.ok(scende(t) >= 3, `${t}: ${scende(t)}`);
+  const st = vuoto(29); st.treno = { fase: 'fermo', t: 0 }; avanza(st, 1); const cima = (x) => { let y = 999; st.gatto.x = x; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) { y = Math.min(y, st.graffi[0].y); L.passo(st, FERMO, L.PASSO); } return y; }; assert.ok(cima(122) < 50, 'dalla porta passa'); assert.ok(cima(60) > 285, 'la carrozza lo ferma');
+});
+
+test('treno: chi si trova davanti salta sopra o si tuffa sotto senza essere schiacciato; le porte aspettano chi ci passa; il tetto porta gli oggetti', () => {
+  let investiti = 0; for (const t of ['XL', 'L', 'M', 'S', 'XS']) for (let k = 0; k < 8; k++) {
+    const st = inGioco(29), r = L.GOMITOLI[t].r, g = L.gomitolo(t, r + 1 + k * (458 - 2 * r) / 7, 150 + k * 25, k % 2 ? 1 : -1); st.invulnerabile = true; st.gomitoli = [g]; st.treno = { fase: 'arriva', t: 0 }; let fermo = 0, x = 0, y = 0, dentro = 0;
+    for (let i = 0; i < 26 / L.PASSO; i++) {
+      const p = [g.x, g.y]; st.eventi = []; L.passo(st, FERMO, L.PASSO); investiti += st.eventi.filter((e) => e.tipo === 'investito').length; assert.ok(Math.hypot(g.x - p[0], g.y - p[1]) < 14 && g.x >= r - 1 && g.x <= L.CAMPO.w - r + 1, `${t}: salta a ${g.x.toFixed()}, ${g.y.toFixed()}`);
+      if (Math.hypot(g.x - x, g.y - y) > 12) { x = g.x; y = g.y; fermo = 0; } else fermo += L.PASSO; dentro = !g.scavalca && st.piattaforme.some((q) => !q.chiusa && g.x > q.x && g.x < q.x + q.w && g.y > q.y && g.y < q.y + q.h) ? dentro + 1 : 0; assert.ok(fermo < 1 && dentro < 13, `${t} da ${k}: ${g.x.toFixed()}, ${g.y.toFixed()}, ${st.treno.fase}`);
+    }
+  } assert.ok(investiti > 10, String(investiti));
+  const st = vuoto(29), porta = st.piattaforme[1]; st.treno = { fase: 'fermo', t: 0 }; avanza(st, 1); const g = L.gomitolo('M', porta.x + 30, porta.y + 30, 1); g.vx = 0; st.gomitoli.push(g); st.treno.t = L.TRENO.porte + L.TRENO.aperte; g.vy = -120;
+  let n = 0; while (porta.chiusa && n++ < 5 / L.PASSO) L.passo(st, FERMO, L.PASSO); assert.ok(n > 20 && (g.y - g.r > porta.y + porta.h - 2 || g.y + g.r < porta.y + 2), 'si chiude solo quando è passato'); avanza(st, 0.5); assert.equal(st.treno.fase, 'parte');
+  const su = vuoto(29); su.treno = { fase: 'fermo', t: 0 }; avanza(su, 5); su.oggetti = []; L.lasciaScelti(su, ['lisca'], 60, 190); const o = su.oggetti[0]; o.resta = 60; while (su.treno.fase !== 'parte') L.passo(su, FERMO, L.PASSO); const da = o.x; avanza(su, 1); assert.ok(o.su && o.x > da + 40 && Math.abs(o.x - da - (su.piattaforme[0].x - L.TRENO.fermata)) < 3, `${da} ${o.x}`);
+});
+
+test('sotterranei e colonne: nessun gomitolo resta schiacciato o fermo', () => {
+  for (const n of [26, 27, 28]) for (const t of ['XL', 'L', 'M', 'S', 'XS']) for (let k = 0; k < 6; k++) {
+    const st = inGioco(n), r = L.GOMITOLI[t].r, g = L.gomitolo(t, r + 1 + k * (458 - 2 * r) / 5, k % 2 ? r + 20 : 560 - r, k % 3 ? 1 : -1); st.invulnerabile = true; st.gomitoli = [g]; if (k % 2) st.piattaforme = st.piattaforme.filter((p) => !p.colpi); if (st.piattaforme.some((p) => g.x > p.x - r && g.x < p.x + p.w + r && g.y > p.y - r && g.y < p.y + p.h + r)) continue;
+    const v = st.piattaforme.find((p) => p.aspetto === 'valvola'); let x = g.x, y = g.y, fermo = 0, dentro = 0; for (let i = 0; i < 25 / L.PASSO; i++) {
+      if (v && i % 300 === 299) L.giraValvola(st, v); const p = [g.x, g.y]; L.passo(st, FERMO, L.PASSO); if (i > 60) assert.ok(Math.hypot(g.x - p[0], g.y - p[1]) < 14, `livello ${n + 1}, ${t}: salta`);
+      if (Math.hypot(g.x - x, g.y - y) > 12) { x = g.x; y = g.y; fermo = 0; } else fermo += L.PASSO; dentro = st.piattaforme.some((q) => !q.chiusa && g.x > q.x && g.x < q.x + q.w && g.y > q.y && g.y < q.y + q.h) ? dentro + 1 : 0; assert.ok(fermo < 1 && dentro < 3, `livello ${n + 1}, ${t} da ${k}: ${g.x.toFixed()}, ${g.y.toFixed()}`);
+    }
+  }
+});
+
 test('una fessura in un muro più stretta del gomitolo non lo incastra: torna indietro', () => {
   for (const [t, alta] of [['XL', 90], ['XL', 38], ['L', 64], ['L', 38], ['M', 38], ['M', 30], ['S', 20]]) for (const v of [1, -1]) for (let dy = -30; dy <= 30; dy += 3) {
     const st = inGioco(0); st.invulnerabile = true; st.piattaforme = [{ x: 217, y: 0, w: 26, h: 300 }, { x: 217, y: 300 + alta, w: 26, h: 260 - alta }]; const g = L.gomitolo(t, C - v * 120, 300 + alta / 2 + dy, v, -100); st.gomitoli = [g];
@@ -629,7 +704,7 @@ test('soffitto e pareti: nessun gomitolo esce dal campo, e il soffitto sta appen
   const { r, rimbalzo } = L.GOMITOLI.XL, cima = rimbalzo + r + 225 ** 2 / 1040 + L.GOMITOLI.L.r; assert.ok(cima < P - 5 && cima > P - 30, `${cima}`);
   for (let n = 0; n < L.LIVELLI.length; n++) {
     const st = inGioco(n); st.invulnerabile = true;
-    for (const p of st.piattaforme) assert.ok(p.v || (p.x >= 0 && p.x + p.w <= L.CAMPO.w), `livello ${n + 1}`); // solo i cartelli della strada entrano ed escono
+    for (const p of st.piattaforme) assert.ok(p.v || p.scarto !== undefined || (p.x >= 0 && p.x + p.w <= L.CAMPO.w), `livello ${n + 1}`); // solo i cartelli della strada e il treno entrano ed escono
     for (let i = 0; i < 2400; i++) { L.passo(st, i % 90 ? FERMO : FUOCO, L.PASSO); for (const g of st.gomitoli) assert.ok(g.x >= g.r - 1 && g.x <= L.CAMPO.w - g.r + 1 && g.y >= g.r - 1 && g.y <= P, `livello ${n + 1}`); }
   }
   const st = inGioco(L.LIVELLI.findIndex((l) => l.letti)), l = st.letti[0]; st.invulnerabile = true; st.piattaforme = []; let alto = 1e9;

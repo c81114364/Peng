@@ -15,7 +15,7 @@ function seme(a) {
 }
 
 // Gioca un livello con una vita sola. Opzioni: livello (da 0), giocatore, gradi, difesa, graffio, scatola,
-// senza (lista fra ante, oblo, pozze, letti, robot, vento). Con panico gioca una partita intera di Panico.
+// senza (lista fra ante, oblo, pozze, letti, robot, vento, tappeti, treno). Con panico gioca una partita intera di Panico.
 function gioca(o, numero) {
   const caso = seme(numero * 7919 + 17);
   const st = o.panico ? L.nuovoPanico(numero, o.difesa || undefined) : L.nuovaPartita(), senza = o.senza || [];
@@ -27,6 +27,8 @@ function gioca(o, numero) {
   if (senza.includes('letti')) st.letti = [];
   if (senza.includes('robot')) st.robot = null;
   if (senza.includes('vento')) st.vento = null;
+  if (senza.includes('tappeti')) st.tappeti = [];
+  if (senza.includes('treno')) { st.treno = null; st.piattaforme = st.piattaforme.filter((p) => p.scarto === undefined); }
   if (!o.panico) { st.caselle.difesa = o.difesa || null; st.caselle.graffio = o.graffio || null; st.scatola = !!o.scatola; }
 
   const r = { raccolti: 0, difese: 0, morti: [], salite: [] }, fasi = o.panico ? ['pronti', 'gioco', 'colpito'] : ['pronti', 'gioco'], automa = L.nuovoAutoma(o.giocatore || 'pronto', caso);

@@ -110,6 +110,7 @@
     o.su = !!p;
     if (p && o.tipo === 'topolino') scappa(st, o, dt); else { spostaOggetto(st, o, p ? VENTO.aTerra : VENTO.inAria, dt); scansa(st, o, dt); }
     if (p && p.v && st.fase === 'gioco') o.x = limita(o.x + p.v * ritmo(st) * dt, 18, CAMPO.w - 18); // un cartello che scorre lo porta con sé fino alla parete
+    if (p && p.vx && st.fase === 'gioco') o.x = limita(o.x + p.vx * ritmo(st) * dt, 18, CAMPO.w - 18); // e così il tetto del treno
     if (p) { o.y = Math.max(p.y - OGGETTO.r, o.y - OGGETTO.scansa * dt); return; }
     o.y += CADUTA.v * dt;
     if (o.y >= CAMPO.pavimento - OGGETTO.r) { o.y = CAMPO.pavimento - OGGETTO.r; o.terra = true; }
