@@ -183,7 +183,7 @@
     {
       stanza: 10, vento: 45, gomitoli: folla(),
       piattaforme: [...assi(), ...cavo(78, 150, 76, 'csssc'), ...cavo(40, 230, 76, 'sccccs'), ...cavo(78, 310, 76, 'ccccc'), ...cavo(40, 390, 76, 'cccccc')],
-      nascosti: [[115, 76, 'lisca'], [207, 76, 'topolino'], [345, 76, 'croccantini'], [78, 163, 'focus'], [230, 323, 'doppio'], [344, 403, 'scatola']],
+      nascosti: [[115, 76, 'lisca'], [207, 76, 'topolino'], [345, 76, 'croccantini'], [78, 163, 'focus'], [230, 323, 'doppio'], [344, 403, 'scatola']], tutteRotte: 'vita',
     },
     // ---- 22. Tetto
     // Una tettoia a gradini aperta ai lati: durante la raffica i gomitoli scendono circa 7 volte su 10 dalla parte in cui soffia il vento.
