@@ -984,12 +984,12 @@ test('di livello in livello passa solo la Difesa; i miglioramenti restano', () =
   for (const difesa of ['scatto', 'pancia', 'soffio']) for (const graffio of ['doppio', 'artiglio', 'tiragraffi']) {
     const st = inGioco(0); st.gradi.graffio = 2;
     for (const o of [difesa, graffio, 'scatola', 'erba']) L.raccogli(st, o);
-    st.gatto.ricarica = 5; st.gatto.soffi = 3;
+    st.gatto.ricarica = 5;
     st.gomitoli = []; avanza(st, L.FASI.ripulito + 0.1);
     assert.equal(st.fase, 'scelta');
     L.scegli(st, 'gatto'); assert.equal(st.livello, 1);
     assert.deepEqual(st.caselle, { graffio: null, difesa }); assert.deepEqual(st.tempi, []);
-    assert.equal(st.scatola, false); assert.equal(st.gatto.ricarica, 0); assert.equal(st.gatto.soffi, 0);
+    assert.equal(st.scatola, false); assert.equal(st.gatto.ricarica, 0);
     assert.equal(st.gradi.graffio, 2); assert.equal(st.gradi.gatto, 1);
   }
 });
@@ -1094,7 +1094,7 @@ test('soffio: salva anche con il gomitolo già addosso o con il gatto contro il 
   }
 });
 
-test('soffio: fermo e senza graffi, rompe la scatola, ricarica più lenta a ogni uso', () => {
+test('soffio: fermo e senza graffi, rompe la scatola, ricarica sempre di 10 secondi', () => {
   const st = inGioco(); L.raccogli(st, 'soffio'); L.raccogli(st, 'scatola'); st.gatto.x = 300;
   st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0;
   L.passo(st, DIFESA, L.PASSO); assert.equal(st.scatola, false); assert.equal(st.caselle.difesa, 'soffio');
@@ -1102,10 +1102,7 @@ test('soffio: fermo e senza graffi, rompe la scatola, ricarica più lenta a ogni
   avanza(st, 0.3, { dir: 1 }); assert.ok(st.gatto.x > 300);
   const ricariche = [st.gatto.ricaricaPiena];
   for (let i = 0; i < 5; i++) { avanza(st, st.gatto.ricarica + 0.05); L.passo(st, DIFESA, L.PASSO); ricariche.push(st.gatto.ricaricaPiena); avanza(st, 1.1); }
-  assert.deepEqual(ricariche, [10, 15, 20, 25, 30, 30]);
-  // cambiare oggetto e tornare al soffio non azzera il conto; il livello nuovo sì
-  L.raccogli(st, 'scatto'); L.raccogli(st, 'soffio'); L.passo(st, DIFESA, L.PASSO); assert.equal(st.gatto.ricaricaPiena, 30);
-  L.caricaLivello(st, 1); avanza(st, 2); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; L.passo(st, DIFESA, L.PASSO); assert.equal(st.gatto.ricaricaPiena, 10);
+  assert.deepEqual(ricariche, [10, 10, 10, 10, 10, 10]);
 });
 
 test('soffio: allontana i gomitoli anche fermi o rallentati, senza infilarli nelle piattaforme', () => {
@@ -1437,7 +1434,7 @@ test('panico: gli speciali si colpiscono col graffio e con la furia felina', () 
 
 test('panico: la mossa scelta resta salendo di livello e perdendo una vita, e la cambia solo il gomitolo d’argento', () => {
   assert.equal(L.nuovoPanico(1).caselle.difesa, 'scatto'); const st = L.nuovoPanico(3, 'soffio'); st.invulnerabile = true; avanza(st, 1.2); assert.equal(st.caselle.difesa, 'soffio');
-  L.caricaLivello(st, 8); st.fase = 'gioco'; st.gatto.soffi = 3; sale(st); assert.deepEqual([st.livello, st.caselle.difesa, st.gatto.soffi], [9, 'soffio', 3]); sale(st); assert.deepEqual([st.livello, st.caselle.difesa, st.gatto.soffi], [10, 'soffio', 0], 'il Soffio torna veloce a ogni stanza');
+  L.caricaLivello(st, 8); st.fase = 'gioco'; sale(st); assert.deepEqual([st.livello, st.caselle.difesa], [9, 'soffio']); sale(st); assert.deepEqual([st.livello, st.caselle.difesa], [10, 'soffio']);
   const muore = () => { st.invulnerabile = false; Object.assign(st.gatto, { protetto: 0, riparo: false, scatto: 0 }); st.gomitoli = [L.gomitolo('L', st.gatto.x, P - 40, 1)]; passa(st); assert.equal(st.fase, 'colpito'); const d = st.caselle.difesa; avanza(st, 2.5); st.invulnerabile = true; return [d, st.fase, st.caselle.difesa]; };
   assert.deepEqual(muore(), ['soffio', 'gioco', 'soffio']);
   const g = conGiro(100, 200, ['pancia', 'soffio', 'scatto']); st.gomitoli = [g]; L.apriSpeciale(st, g); assert.equal(st.caselle.difesa, 'pancia'); assert.deepEqual(muore(), ['pancia', 'gioco', 'pancia']);

@@ -12,7 +12,7 @@
     scatola: { nome: 'Scatola di cartone', casella: null, testo: 'Assorbe un colpo, poi si rompe; si rompe anche usando la Difesa' },
     scatto: { nome: 'Scatto felino', casella: 'difesa', testo: 'Scatto invulnerabile, con ricarica' },
     pancia: { nome: 'Furia felina', casella: 'difesa', testo: 'Per 2 secondi graffia con tutte le zampe chi si avvicina. Ricarica lenta' },
-    soffio: { nome: 'Soffio', casella: 'difesa', testo: 'Per 1 secondo respinge i gomitoli. Ricarica sempre più lenta a ogni uso' },
+    soffio: { nome: 'Soffio', casella: 'difesa', testo: 'Per 1 secondo respinge i gomitoli. Ricarica media' },
     focus: { nome: 'Focus', casella: 'tempo', durata: 4, testo: 'Blocca i gomitoli e li rende innocui' },
     erba: { nome: 'Erba gatta', casella: 'tempo', durata: 8, testo: 'Il tempo rallenta: gomitoli molto più lenti' },
     vita: { nome: 'Ottava vita', casella: null, testo: 'Una vita in più' },

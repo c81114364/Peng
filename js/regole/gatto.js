@@ -10,8 +10,8 @@
   // un gomitolo appena diviso non può essere colpito di nuovo: nasce ancora sopra il gatto.
   // Con il focus non può allontanarsi: lo scampo dura di più, altrimenti la pancia svuoterebbe la stanza.
   const PANCIA = { durata: 2, ricarica: 15, mezzo: 34, alto: 74, ritmo: 0.13, scampo: 0.35, scampoFermo: 0.7, rialzo: 0.3 };
-  // Soffio: area rotonda attorno al gatto. Ogni uso nello stesso livello allunga la ricarica di aggravio.
-  const SOFFIO = { durata: 1, raggio: 58, centro: 24, spinta: 420, paura: 0.9, ricarica: 10, aggravio: 5, ricaricaMax: 30 };
+  // Soffio: area rotonda attorno al gatto.
+  const SOFFIO = { durata: 1, raggio: 58, centro: 24, spinta: 420, paura: 0.9, ricarica: 10 };
   const velocitaGatto = (st) => GATTO.v * (1 + st.gradi.gatto * STATISTICHE.gatto.passo);
 
   // Con la furia felina o durante il soffio il gatto non si muove e non lancia graffi.
@@ -27,7 +27,7 @@
     if (!o || k.ricarica > 0 || (o !== 'scatto' && (st.fase !== 'gioco' || k.scatto > 0))) return;
     if (o === 'scatto') { k.scatto = SCATTO.durata; k.ricarica = SCATTO.ricarica; }
     if (o === 'pancia') { k.pancia = PANCIA.durata; k.ricarica = PANCIA.ricarica; }
-    if (o === 'soffio') { k.soffio = SOFFIO.durata; k.ricarica = Math.min(SOFFIO.ricaricaMax, SOFFIO.ricarica + SOFFIO.aggravio * k.soffi++); }
+    if (o === 'soffio') { k.soffio = SOFFIO.durata; k.ricarica = SOFFIO.ricarica; }
     k.ricaricaPiena = k.ricarica;
     evento(st, o, { x: k.x });
     if (st.scatola) rompiScatola(st); // usare la Difesa la rompe sempre, senza protezione in più

@@ -50,8 +50,8 @@ Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuo
 - Ogni scoppio riempie la barra in cima al campo; dopo 12 si sale di livello, fino al 99.
 - Il 99 è un incubo e non si può vincere (`INCUBO`): i gomitoli scendono sempre più fitti e la barra non serve più. Alla prima morte, qualunque sia il numero di vite, viene giù una valanga e il gatto si sveglia nel suo letto (`risveglia`, in `js/regole/partita.js`). Ogni vita avanzata diventa 5.000 punti (`PANICO.vita`). Arrivare al 99 conta come partita finita.
 - Salendo, i gomitoli sono più grandi, più veloci, più numerosi e più fitti (`taglia`, `velocitaPanico`, `limite`, `intervallo`). Chi non colpisce niente per qualche secondo se ne trova di più, e più in fretta (`OZIO`).
-- I gomitoli speciali non si dividono, cambiano a ogni rimbalzo e danno subito quello che mostrano quando li si colpisce (`SPECIALI`). Valgono 1.000 punti. Ogni 10 livelli arriva quello d'oro: l'occhio ferma tutto come il focus, le forbici fanno sparire tutti i gomitoli. Ogni 15 quello d'argento, con una mossa di Difesa: scatto, pancia o soffio.
-- La mossa di Difesa (scatto, pancia o soffio) si sceglie prima di cominciare e non si perde mai, nemmeno con una vita: la cambia solo il gomitolo d'argento, che resta in campo finché non lo si scoppia. Ogni scoppio accorcia la ricarica di mezzo secondo (`PANICO.ricarica`). Quella del Soffio, che si allunga a ogni uso, torna quella iniziale quando cambia la stanza.
+- I gomitoli speciali non si dividono, cambiano a ogni rimbalzo e danno subito quello che mostrano quando li si colpisce (`SPECIALI`). Valgono 1.000 punti. Ogni 10 livelli arriva quello d'oro: l'occhio ferma tutto come il focus, le forbici fanno sparire tutti i gomitoli. Ogni 15 quello d'argento, con una mossa di Difesa: scatto, furia o soffio.
+- La mossa di Difesa (scatto, furia o soffio) si sceglie prima di cominciare e non si perde mai, nemmeno con una vita: la cambia solo il gomitolo d'argento, che resta in campo finché non lo si scoppia. Ogni scoppio accorcia la ricarica di mezzo secondo (`PANICO.ricarica`).
 - Dopo ogni 10 livelli cambia la stanza (`VUOTE`, in fondo a `js/regole/livelli.js`), senza fermare il gioco: quella nuova si disegna un pezzo alla volta durante il livello prima (`preparaDopo`, in `js/disegno/scena.js`) e al cambio l'altra sfuma.
 - Persa una vita il campo si svuota e la barra torna a zero; livello e punti restano. Le vite extra arrivano alle stesse soglie della partita normale.
 - Il record è separato. Una partita di Gattastrofe non si riprende: uscendo finisce. Quella normale resta dov'era.
@@ -141,7 +141,7 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `livelli.js` | **la disposizione dei livelli** e i nomi delle stanze |
 | `pezzi.js` | i pezzi con cui si compongono le piattaforme: mensole, scatoloni, vasi, tende… |
 | `oggetti.js` | quali oggetti esistono, da dove escono, dove si fermano, che effetto fanno |
-| `gatto.js` | velocità, Difesa (scatto, pancia, soffio), scatola addosso |
+| `gatto.js` | velocità, Difesa (scatto, furia, soffio), scatola addosso |
 | `graffi.js` | lancio e salita dei graffi, che cosa succede quando colpiscono |
 | `gomitoli.js` | taglie, velocità e rimbalzi |
 | `ambiente.js` | vento, pozze, letti a molle, tappeti mobili |
@@ -220,5 +220,5 @@ node strumenti/banco.js --panico --difesa pancia --partite 24
 ### Da rivedere
 
 - **Zampe veloci**: nessun vantaggio misurabile nemmeno al grado 10, e giocando non si sente la differenza. Lasciato com'è per ora.
-- **Scatto felino**: nelle misure aiuta quanto pancia e soffio (69% di livelli vinti contro il 54% senza niente, misurati prima di mettere gli oggetti nei livelli), ma giocando si usa poco. Lasciato com'è per ora.
+- **Scatto felino**: nelle misure aiuta quanto furia e soffio (69% di livelli vinti contro il 54% senza niente, misurati prima di mettere gli oggetti nei livelli), ma giocando si usa poco. Lasciato com'è per ora.
 - **Livelli più difficili**: 14, vinto due volte su cinque, poi 18 e 19, poco più di una su due (giocatore automatico, 40 partite a livello, margine di circa 15 punti); i più facili sono 5 e 13 (90%).

@@ -62,7 +62,7 @@
   function sali(st) {
     st.livello++; evento(st, 'livelloSu', { livello: st.livello });
     st.panico.attesi = [...st.panico.attesi, ...speciali(st)];
-    if (st.livello % PANICO.stanza === 0) { st.segni = []; st.gatto.soffi = 0; evento(st, 'stanza', { stanza: scenario(st).stanza }); } // si continua a giocare: la stanza sfuma nell'altra
+    if (st.livello % PANICO.stanza === 0) { st.segni = []; evento(st, 'stanza', { stanza: scenario(st).stanza }); } // si continua a giocare: la stanza sfuma nell'altra
     comincia(st);
   }
 

@@ -69,7 +69,7 @@
     for (const [x, y, oggetto] of l.sparsi || []) lasciaScelti(st, [oggetto], x, y);
     // Di livello in livello passa solo la Difesa, la mossa speciale: il resto si ritrova giocando.
     posaOggetti(st);
-    st.gatto = { x: l.gatto || CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
+    st.gatto = { x: l.gatto || CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0 };
     st.attesaSparo = 0;
     preparaRete(st);               // solo nel finale, che si comincia con lo scatto felino
     st.taglio = null;              // forbici al lavoro: secondi che mancano al prossimo taglio
