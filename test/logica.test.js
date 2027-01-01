@@ -1203,7 +1203,7 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
         26: ['1 sx dx: scatola', '1: forbici', '2: pancia', '6: doppio'], // il sesto è l'S del terzo lampione da sinistra
     27: ['1 dx dx: focus', '1 sx: scatola', '1: lisca', '2 dx sx: soffio', '2 sx: artiglio', '2: croccantini', '3: lisca'],
     28: ['1 dx dx dx: croccantini', '1 dx sx: pancia', '1 sx dx: erba', '1 sx: tiragraffi', '2 sx: scatola'],
-    29: ['1 dx sx: lisca', '1 sx: pancia', '2: erba', '4: scatola'],
+    29: ['1 dx sx: lisca', '1 sx: scatto', '2: erba', '4: scatola'],
     30: ['1 dx: lisca', '4 sx dx: focus', '6 sx: lisca', '7: doppio', '8: forbici'],
   };
   L.LIVELLI.forEach((_, n) => assert.deepEqual(cadono(n), attesi[n + 1] || [], `livello ${n + 1}`));

@@ -246,7 +246,7 @@
     // La ruota panoramica: ogni cabina è una cesta che raccoglie i gomitoli in basso e li versa in cima. Un graffio la rovescia prima.
     {
       stanza: 14, quale: 0,
-      gomitoli: [['L', 230, 60, 1, { sx: 'pancia', dx: { sx: 'lisca' } }], ['M', 60, 120, 1, 'erba'], ['M', 400, 120, -1], ['S', 310, 400, -1, 'scatola']],
+      gomitoli: [['L', 230, 60, 1, { sx: 'scatto', dx: { sx: 'lisca' } }], ['M', 60, 120, 1, 'erba'], ['M', 400, 120, -1], ['S', 310, 400, -1, 'scatola']],
       piattaforme: cabine(6), nascosti: [[90, 330, 'doppio'], [160, 451, 'croccantini'], [160, 451, 'croccantini']], // le ceste a ore 9 e a ore 7
     },
     // ---- 30. Parco
