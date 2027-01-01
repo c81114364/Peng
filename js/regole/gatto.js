@@ -6,7 +6,7 @@
   const GATTO = { mezzo: 12, alto: 45, v: 200, piano: 0.4 }; // piano = quanta velocità resta al passo lento della levetta
   const ZAMPATA = 0.3;     // durata del gesto, solo per il disegno
   const SCATTO = { v: 640, durata: 0.2, ricarica: 1.6 };
-  // Pancia all'aria: zona graffiata attorno al gatto e ritmo delle zampate. scampo = tempo in cui
+  // Furia felina: zona graffiata attorno al gatto e ritmo delle zampate. scampo = tempo in cui
   // un gomitolo appena diviso non può essere colpito di nuovo: nasce ancora sopra il gatto.
   // Con il focus non può allontanarsi: lo scampo dura di più, altrimenti la pancia svuoterebbe la stanza.
   const PANCIA = { durata: 2, ricarica: 15, mezzo: 34, alto: 74, ritmo: 0.13, scampo: 0.35, scampoFermo: 0.7, rialzo: 0.3 };
@@ -14,7 +14,7 @@
   const SOFFIO = { durata: 1, raggio: 58, centro: 24, spinta: 420, paura: 0.9, ricarica: 10, aggravio: 5, ricaricaMax: 30 };
   const velocitaGatto = (st) => GATTO.v * (1 + st.gradi.gatto * STATISTICHE.gatto.passo);
 
-  // Con la pancia all'aria o durante il soffio il gatto non si muove e non lancia graffi.
+  // Con la furia felina o durante il soffio il gatto non si muove e non lancia graffi.
   const bloccato = (k) => k.pancia > 0 || k.soffio > 0;
 
   function rompiScatola(st) {

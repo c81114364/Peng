@@ -1004,7 +1004,7 @@ test('scatto felino: invulnerabile mentre scatta, poi ricarica', () => {
 
 const DIFESA = { dir: 0, fuoco: false, difesa: true };
 
-test('pancia all’aria: due secondi fermi a graffiare, poi una ricarica lenta', () => {
+test('furia felina: due secondi fermi a graffiare, poi una ricarica lenta', () => {
   const st = inGioco(); L.raccogli(st, 'pancia'); st.gatto.x = 300;
   st.gomitoli = [L.gomitolo('XS', 440, 300, 1)]; st.gomitoli[0].vx = 0;
   L.passo(st, DIFESA, L.PASSO); assert.equal(st.caselle.difesa, 'pancia');
@@ -1019,7 +1019,7 @@ test('pancia all’aria: due secondi fermi a graffiare, poi una ricarica lenta',
   avanza(st, 2.5); L.raccogli(st, 'scatto'); assert.equal(st.caselle.difesa, 'scatto'); assert.equal(st.gatto.ricarica, 0);
 });
 
-test('pancia all’aria: divide come un graffio, una taglia per volta, senza ferire il gatto', () => {
+test('furia felina: divide come un graffio, una taglia per volta, senza ferire il gatto', () => {
   const st = inGioco(); L.raccogli(st, 'pancia'); st.gatto.x = C;
   st.gomitoli = [L.gomitolo('XL', C, P - 112, 1)]; st.gomitoli[0].vx = 0;
   L.passo(st, DIFESA, L.PASSO); assert.deepEqual(st.gomitoli.map((g) => g.t), ['L', 'L']);
@@ -1058,7 +1058,7 @@ test('fine livello: gli effetti si spengono subito; il gatto si muove ancora per
   const [conPensile, p] = conAnta(false); conPensile.gomitoli = []; avanza(conPensile, 0.5); assert.equal(p.apertura, 0, 'le ante si richiudono');
 });
 
-test('pancia all’aria: rompe la scatola, finisce il livello e protegge mentre ci si rialza', () => {
+test('furia felina: rompe la scatola, finisce il livello e protegge mentre ci si rialza', () => {
   let st = inGioco(); L.raccogli(st, 'scatola'); L.raccogli(st, 'pancia');
   st.gomitoli = [L.gomitolo('XS', st.gatto.x, P - 42, 1)]; L.passo(st, DIFESA, L.PASSO);
   assert.equal(st.scatola, false); assert.equal(st.fase, 'ripulito'); assert.equal(st.gatto.pancia, 0);
@@ -1122,7 +1122,7 @@ test('soffio: allontana i gomitoli anche fermi o rallentati, senza infilarli nel
   }
 });
 
-test('focus e pancia all’aria: continua a graffiare chi le sta sopra, ma senza strage a catena', () => {
+test('focus e furia felina: continua a graffiare chi le sta sopra, ma senza strage a catena', () => {
   for (const t of ['M', 'L', 'XL']) {
     const st = inGioco(); L.raccogli(st, 'pancia'); L.raccogli(st, 'focus');
     st.gomitoli = [L.gomitolo(t, C, P - L.GOMITOLI[t].r - 40, 1), L.gomitolo('XS', 440, 200, 1)];
@@ -1430,7 +1430,7 @@ test('panico: colpiti, danno subito quello che mostrano e non si dividono', () =
   assert.deepEqual(apri(['focus'], [L.gomitolo('XL', 200, 200, 1)]), ['XL', P1, 1]); assert.ok(L.effetto(st, 'focus')); const { x, y } = st.gomitoli[0]; avanza(st, 2); assert.deepEqual([st.gomitoli.length, st.gomitoli[0].x, st.gomitoli[0].y], [1, x, y], 'col focus non arriva nessuno');
 });
 
-test('panico: gli speciali si colpiscono col graffio e con la pancia all’aria', () => {
+test('panico: gli speciali si colpiscono col graffio e con la furia felina', () => {
   const st = inPanico(); st.gomitoli = [Object.assign(conGiro(C, 200, ['forbici']), { vx: 0 }), L.gomitolo('L', 40, 100, 1)]; st.panico.attesa = 99; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.8); assert.ok(!st.gomitoli.some((g) => g.giro || g.t === 'L'));
   const due = inPanico(); due.panico.attesa = 99; due.caselle.difesa = 'pancia'; const vicino = (g) => Object.assign(g, { vx: 0, vy: 0 }); due.gomitoli = [vicino(conGiro(C, P - 60, ['forbici'])), vicino(L.gomitolo('S', C + 5, P - 50, 1)), vicino(L.gomitolo('XL', 60, 120, 1))]; L.passo(due, { ...FERMO, difesa: true }, L.PASSO); avanza(due, 0.2); assert.equal(due.gomitoli.length, 0, 'le forbici li tolgono tutti, senza inciampare in quelli già spariti');
 });

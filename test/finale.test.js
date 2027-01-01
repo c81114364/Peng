@@ -55,7 +55,7 @@ test('a metà la rete lo prende sempre, da ogni punto e anche mentre scatta; all
   const finta = aMeta(), vera = nelFinale(); cala(vera); for (const st of [finta, vera]) { finche(st, (s) => s.rete.fa === 'presa'); avanza(st, L.RETE.tiene - 0.05); } assert.deepEqual([finta.fase, finta.rete.dono < 0], [vera.fase, true]);
 });
 
-test('poi cade la pancia all’aria, in fretta: usandola ci si libera e comincia la seconda fase; senza, dopo cinque secondi si perde la vita', () => {
+test('poi cade la furia felina, in fretta: usandola ci si libera e comincia la seconda fase; senza, dopo cinque secondi si perde la vita', () => {
   const st = aMeta(); finche(st, (s) => s.rete.fa === 'presa'); let t = 0; while (st.rete.aspetta === null) { L.passo(st, FERMO, L.PASSO); t += L.PASSO; } assert.ok(t < L.RETE.tiene + 0.5, `${t}`); assert.deepEqual([st.caselle.difesa, L.aspettaPancia(st)], ['pancia', true]);
   avanza(st, 4.8); assert.equal(st.fase, 'gioco'); L.passo(st, DIFESA, L.PASSO); finche(st, (s) => s.rete.fa === 'sale'); assert.deepEqual([st.vite, st.rete.seconda, st.rete.vita, L.aspettaPancia(st)], [L.VITE_INIZIALI, true, L.RETE.vita / 2, false]); assert.ok(st.gatto.ricarica > 13, 'si comincia scoperti');
   const lento = aMeta(); finche(lento, (s) => s.rete.aspetta !== null); avanza(lento, L.RETE.aspetta + 0.05); assert.deepEqual([lento.fase, lento.vite], ['colpito', L.VITE_INIZIALI - 1]);

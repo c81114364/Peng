@@ -87,7 +87,7 @@
   }
 
   function decidi(vista, oggetti, margine) {
-    if (vista.rete) { // sotto la rete usa la pancia all'aria; quando sta per calare sceglie un lato e scappa da quello
+    if (vista.rete) { // sotto la rete usa la furia felina; quando sta per calare sceglie un lato e scappa da quello
       const r = vista.rete, { x } = vista.gatto; if (r.fa === 'presa') return { dir: 0, fuoco: false, difesa: r.aspetta !== null };
       if (['scossa', 'cala'].includes(r.fa)) return { dir: Math.abs(x - r.x) > 75 ? 0 : r.x < 150 ? 1 : r.x > CAMPO.w - 150 || x < r.x ? -1 : 1, fuoco: false, difesa: false };
     }

@@ -217,7 +217,7 @@
     }
     c.globalAlpha = 1;
   }
-  // Pancia all'aria: sdraiato sulla schiena, quattro zampe che graffiano verso l'alto.
+  // Furia felina: sdraiato sulla schiena, quattro zampe che graffiano verso l'alto.
   function sdraiato(c, { dir, t }) {
     c.save(); c.scale(dir, 1); c.translate(Math.sin(t * 47) * 0.8, 0);
     const coda = () => { c.moveTo(-20, -7); c.bezierCurveTo(-30, -2, -38, -4, -41, -13 + Math.sin(t * 19) * 5); };

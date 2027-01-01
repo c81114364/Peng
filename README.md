@@ -23,7 +23,7 @@ Durante il gioco i tasti `1`-`9` e `0` fanno cadere un oggetto di prova. Sul sit
 
 ## Oggetti e miglioramenti
 
-Gli oggetti escono dai gomitoli colpiti e dalle piattaforme rotte: li scegliamo noi, livello per livello, e non ne cadono a caso, tranne i topolini del treno. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, pancia all'aria o soffio); morendo si perde anche quella. Prima della scelta il gatto festeggia per due secondi e intanto si può muovere, anche per raccogliere una vita o una Difesa rimaste in giro.
+Gli oggetti escono dai gomitoli colpiti e dalle piattaforme rotte: li scegliamo noi, livello per livello, e non ne cadono a caso, tranne i topolini del treno. Appena il livello finisce si perdono tutti tranne la Difesa (scatto, furia felina o soffio); morendo si perde anche quella. Prima della scelta il gatto festeggia per due secondi e intanto si può muovere, anche per raccogliere una vita o una Difesa rimaste in giro.
 Le forbici tagliano tutti i gomitoli una taglia alla volta fino agli XS: ogni taglio vale come un colpo, con i suoi punti e i suoi oggetti (`taglia`, dentro `js/regole/graffi.js`).
 Topolino, croccantini e lisca di pesce danno 250 punti l'uno e basta. Il topolino appena tocca terra scappa dalla parte opposta al gatto, più veloce di lui: si prende al volo, oppure con l'erba gatta o il focus. Chiuso fra due pareti corre avanti e indietro senza scadere, finché non gli si rompe il pavimento (`TOPO` e `scappa`, dentro `js/regole/oggetti.js`).
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
@@ -123,8 +123,8 @@ Per aggiungere un livello basta una voce in `LIVELLI`, dentro `js/regole/livelli
 Il livello 31 non è sulla mappa: ci si arriva solo finendo il 30. Le regole stanno in `js/regole/finale.js`, i tempi in `RETE` e `ANDATURE`, le prove in `test/finale.test.js`.
 
 - La rete segue il gatto dall'alto con il sacco che pende, e i graffi lo strappano. Ogni tanto trema, si rovescia a bocca in giù e cala: uscendo in tempo resta a terra un attimo e poi risale. Si comincia con lo scatto felino e niente altro; se la rete prende il gatto si perde una vita e si ricomincia il livello.
-- A metà degli strappi cala senza avviso e lo prende sempre. Dall'alto cade la pancia all'aria, che prende il posto dello scatto: ci sono 5 secondi per usarla e liberarsi. Questa cattura non costa niente e non conta come essere toccati.
-- Nella seconda fase la rete è più veloce e cala più spesso; l'avviso non cambia. La pancia all'aria libera chi è già sotto, oppure respinge la rete se la si usa mentre cala: vale tre strappi. Mentre si ricarica non c'è difesa.
+- A metà degli strappi cala senza avviso e lo prende sempre. Dall'alto cade la furia felina, che prende il posto dello scatto: ci sono 5 secondi per usarla e liberarsi. Questa cattura non costa niente e non conta come essere toccati.
+- Nella seconda fase la rete è più veloce e cala più spesso; l'avviso non cambia. La furia felina libera chi è già sotto, oppure respinge la rete se la si usa mentre cala: vale tre strappi. Mentre si ricarica non c'è difesa.
 - Ogni strappo schiarisce il cielo: la stanza è disegnata due volte, di notte e all'alba, e la seconda sfuma sopra la prima (`js/disegno/stanze/collina.js`).
 - Rotta la rete Peng scappa ed è libero; ogni vita avanzata diventa 5.000 punti. Finite le vite viene portato via sul furgone e si torna al menu principale, da dove si riparte dal 29.
 - La fine buona è un elenco di quadri, `CODA` in `js/regole/finale.js`: i punti, quello che pensa Peng, il ritorno verso casa e i titoli di coda davanti alla porta. Testi, ordine e durate si cambiano lì. Va avanti da sola; con un graffio, o toccando lo schermo, si passa al quadro dopo. Dopo l'ultimo si torna al menu. Le immagini sono in `js/disegno/finali.js`, le dissolvenze e le scritte in `js/disegno/coda.js`.

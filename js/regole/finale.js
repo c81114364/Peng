@@ -1,18 +1,18 @@
 /* Peng: il livello finale. Niente gomitoli: c'è la rete dell'accalappiagatti, che segue il gatto dall'alto con il sacco che pende, e i graffi la strappano.
    Ogni tanto trema, si rovescia a bocca in giù e cala.
-   A metà lo prende sempre, e dall'alto cade la pancia all'aria: l'unico modo di liberarsi. Da lì comincia la seconda fase. */
+   A metà lo prende sempre, e dall'alto cade la furia felina: l'unico modo di liberarsi. Da lì comincia la seconda fase. */
 (function (L) {
   'use strict';
   const { CAMPO, GATTO, FASI, LIVELLI, limita, evento, fase, guadagna, caso } = L;
 
   // larga = mezza larghezza, alta = altezza, su = dove sta il cerchio mentre segue il gatto, giro = quanto si abbassa rovesciandosi, vita = graffi che regge, respinta = quanti ne vale respingerla
-  // con la pancia all'aria, prende = a che distanza dal centro il gatto è dentro, punti = per ogni strappo. In secondi: scossa = l'avviso prima di calare, e rovescia = da quando a quando, intanto, si rovescia;
+  // con la furia felina, prende = a che distanza dal centro il gatto è dentro, punti = per ogni strappo. In secondi: scossa = l'avviso prima di calare, e rovescia = da quando a quando, intanto, si rovescia;
   // cala, posa = quanto resta a terra se non ha preso niente, sale, scatta = la calata senza avviso di metà partita, tiene = da quando prende a quando
   // è persa, aspetta = quanto si ha per liberarsi, libera = zampate che servono.
   const RETE = { larga: 52, alta: 94, su: 62, giro: 88, vita: 32, respinta: 3, prende: 40, punti: 200, scossa: 0.75, rovescia: [0.22, 0.6], cala: 0.36, posa: 0.55, sale: 0.85, scatta: 0.28, tiene: 0.8, aspetta: 5, libera: 0.5 };
   // Le due fasi: insegue = quanto è pronta a seguire il gatto, v = la sua velocità massima, ogni = secondi fra una calata e l'altra. L'avviso e la calata non cambiano.
   const ANDATURE = [{ insegue: 2.4, v: 170, ogni: 3.4 }, { insegue: 3.6, v: 230, ogni: 2.6 }];
-  const DONO = { da: -30, v: 1500 }; // la pancia all'aria che cade durante la cattura di metà partita, molto più veloce degli altri oggetti
+  const DONO = { da: -30, v: 1500 }; // la furia felina che cade durante la cattura di metà partita, molto più veloce degli altri oggetti
   const SCENE = { salta: 0.8, scende: 0.5, soffia: 1.5, festa: 1, corre: 270 }; // salta = da quando si possono saltare graffiando; il resto è il ritmo di avvistamento e fuga
 
   const eFinale = (st) => !st.panico && !!LIVELLI[st.livello].finale;
@@ -32,7 +32,7 @@
 
   const presa = (st) => !!st.rete && st.rete.fa === 'presa';
   const aspettaPancia = (st) => presa(st) && st.fase === 'gioco' && st.rete.aspetta !== null && st.gatto.pancia <= 0; // è il momento di premere
-  // Sotto la rete non ci si muove e non si graffia: si può solo usare la pancia all'aria, se c'è.
+  // Sotto la rete non ci si muove e non si graffia: si può solo usare la furia felina, se c'è.
   const daSotto = (st, comandi) => ({ dir: 0, piano: false, fuoco: false, difesa: !!comandi.difesa && st.caselle.difesa === 'pancia' });
 
   function strappa(st, x, y, quanti) {
