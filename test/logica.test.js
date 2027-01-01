@@ -1472,6 +1472,13 @@ test('panico: chi non colpisce niente si trova più gomitoli addosso', () => {
 });
 
 const ORO = ['focus', 'forbici'], ARGENTO = ['scatto', 'pancia', 'soffio'], conGiro = (x, y, giro) => Object.assign(L.gomitolo('M', x, y, 1), { giro });
+test('panico: i gomitoli speciali arrivano mostrando una figura a caso, non sempre la stessa', () => {
+  for (const [giro, livello] of [[ORO, 9], [ARGENTO, 14]]) {
+    const conta = {}; for (let k = 0; k < 300; k++) { const st = inPanico(1000 + k, livello); let g; while (!(g = st.gomitoli.find((x) => x.giro))) passa(st); conta[g.giro[0]] = (conta[g.giro[0]] || 0) + 1; const da = giro.indexOf(g.giro[0]); assert.deepEqual(g.giro, [...giro.slice(da), ...giro.slice(0, da)], 'poi il turno è sempre quello'); }
+    for (const t of giro) assert.ok(Math.abs(conta[t] / 300 - 1 / giro.length) < 0.12, JSON.stringify(conta));
+  }
+});
+
 test('panico: i gomitoli speciali arrivano ai livelli giusti, uno per volta, e a ogni rimbalzo mostrano la cosa dopo', () => {
   const quali = (livello) => { const st = inPanico(4, livello), visti = []; for (let i = 0; i < 6 / L.PASSO; i++) { passa(st); st.panico.ozio = 0; assert.ok(st.gomitoli.filter((g) => g.giro && g.arriva).length <= 1); for (const g of st.gomitoli) if (g.giro && !visti.includes(g)) visti.push(g); } return visti.map((g) => [...g.giro].sort().join()); };
   const oro = [...ORO].sort().join(), argento = [...ARGENTO].sort().join(); for (const [n, attesi] of [[9, []], [10, [oro]], [15, [argento]], [20, [oro]], [30, [oro, argento]], [45, [argento]], [99, []]]) assert.deepEqual(quali(n - 1), attesi, `livello ${n}`);

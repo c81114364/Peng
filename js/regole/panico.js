@@ -8,7 +8,7 @@
   // nome = come si chiama dappertutto, scoppi = quanti ne servono per un livello, stanza = ogni quanti livelli si cambia stanza,
   // premio = punti di un gomitolo speciale, ricarica = secondi di ricarica della Difesa risparmiati a ogni scoppio
   const PANICO = { nome: 'Gattastrofe', livelli: 99, scoppi: 12, stanza: 10, premio: 1000, ricarica: 0.5, vita: 5000, focus: 9 }; // vita = punti per ogni vita avanzata al risveglio, focus = secondi: con i 4 dei livelli non conveniva mai
-  // I gomitoli speciali: ogni quanti livelli arrivano e che cosa mostrano, a turno, a ogni rimbalzo. Colpiti, danno quello che mostrano.
+  // I gomitoli speciali: ogni quanti livelli arrivano e che cosa mostrano, a turno, a ogni rimbalzo, cominciando da una a caso. Colpiti, danno quello che mostrano.
   const SPECIALI = [{ ogni: 10, giro: ['focus', 'forbici'] }, { ogni: 15, giro: ['scatto', 'pancia', 'soffio'] }];
   // Quanti scoppi restano da fare in un gomitolo, contando quelli in cui si divide.
   const PESO = { XS: 1, S: 3, M: 7, L: 15, XL: 31 };
@@ -56,7 +56,8 @@
   // Il gomitolo scende dal soffitto appeso a un filo, poi si stacca (arriva, in gomitoli.js).
   function cala(st, t, giro = null) {
     const p = st.panico, r = GOMITOLI[t].r, g = gomitolo(t, r + 8 + caso(p) * (CAMPO.w - 2 * r - 16), -r, caso(p) < 0.5 ? -1 : 1);
-    g.arriva = true; g.giro = giro; st.gomitoli.push(g);
+    if (giro) { const da = Math.floor(caso(p) * giro.length); g.giro = [...giro.slice(da), ...giro.slice(0, da)]; } // comincia da una figura a caso: spesso lo si colpisce prima che rimbalzi
+    g.arriva = true; st.gomitoli.push(g);
   }
 
   function sali(st) {
