@@ -11,7 +11,7 @@
   const telo = (x, y) => ({ x, y, w: 96, h: 44, colpi: 2, resto: { h: 7 }, aspetto: 'telo' });
   const cuscino = (x, y) => ({ x, y, w: 104, h: 38, colpi: 1, aspetto: 'cuscino' }); // mensola con un cuscino sopra: si rompe la mensola e lui cade
   const vaso = (x, y) => ({ x, y, w: 62, h: 38, colpi: 2, aspetto: 'vaso' });
-  const assicella = (x, y) => ({ x, y, w: 50, h: 12, colpi: 1, aspetto: 'assicella' });
+  const assicella = (x, y, w = 50) => ({ x, y, w, h: 12, colpi: 1, aspetto: 'assicella' });
   // Pezzi piccoli da un colpo, come i mattoncini: chiudono i gomitoli o li guidano, e ogni graffio rompe solo quello che tocca.
   // dentro = contorno di tutto il gruppo, serve solo al disegno. PEZZO = lunghezza di un pezzo.
   const PEZZO = 24;

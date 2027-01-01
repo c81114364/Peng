@@ -120,11 +120,12 @@
     },
     // ---- 14. Lavanderia
     // Tante XS chiuse fra il soffitto e una fila di assicelle da parete a parete: ogni assicella rotta è un buco da cui possono cadere.
+    // Il gatto parte sotto una giuntura: sotto il centro di un'assicella, il graffio passerebbe in mezzo al buco e basterebbe stare fermi.
     {
       stanza: 6,
-      gomitoli: conta(28, (i) => ['XS', Math.round((i + 0.5) * 460 / 28), 9 + (i * 29) % 68, i % 3 ? 1 : -1]),
-      piattaforme: conta(9, (i) => assicella(5 + i * 50, 119)), oblo: [[100, 542], [356, 438]],
-      nascosti: [[230, 125, 'lisca'], [430, 125, 'doppio'], [30, 125, 'pancia']],
+      gomitoli: conta(28, (i) => ['XS', Math.round((i + 0.5) * 460 / 28), 9 + (i * 29) % 38, i % 3 ? 1 : -1]),
+      piattaforme: conta(10, (i) => assicella(i * 46, 70, 46)), oblo: [[100, 542], [356, 438]],
+      nascosti: [[230, 76, 'lisca'], [430, 76, 'doppio'], [30, 76, 'pancia']],
     },
     // ---- 15. Bagno
     // pozze: inizio e larghezza. quale = ambientazione, se non segue l'ordine: qui prima la sera, poi il giorno.
