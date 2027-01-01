@@ -201,6 +201,7 @@ node strumenti/banco.js --panico --difesa pancia --partite 24
 - Gioca con una vita sola. Gli oggetti del livello va a prenderli.
 - Fra parentesi c'è il margine: se due margini si sovrappongono molto, la differenza può essere un caso. Più partite lo stringono.
 - Serve a confrontare livelli e meccaniche fra loro, non a prevedere come andrà a una persona: stima male le posizioni, ma non si distrae e non si fa sorprendere.
+- In un certo senso bara: quindici volte al secondo prova le mosse in anticipo con le regole vere. Per questo non sa dire quanto vale quello che a una persona regala tempo per pensare, come l'erba gatta: nel livello 29 per lui è indifferente, giocando è l'oggetto più utile.
 
 ### Da rivedere
 
