@@ -33,6 +33,8 @@
   ];
   const COPPIA = { sx: 'topolino', dx: 'lisca' }; // i due S di ogni M grande, nel livello 24
   const LAMPIONI = [[30, 150], [372, 150], [120, 80], [282, 80, 'doppio']]; // dove stanno nel livello 26, e che cosa ha dentro il loro S
+  // Nei livelli 14 e 21: tante XS chiuse fra il soffitto e una fila di assicelle.
+  const folla = () => conta(28, (i) => ['XS', Math.round((i + 0.5) * 460 / 28), 9 + (i * 29) % 38, i % 3 ? 1 : -1]), assi = () => conta(10, (i) => assicella(i * 46, 70, 46));
   const LIVELLI = [
     // ---- 1. Soggiorno
     { stanza: 0, gomitoli: [['L', 120, 150, -1, { sx: { qui: 'doppio', dx: 'topolino' }, dx: { sx: 'erba' } }]], piattaforme: [] },
@@ -123,8 +125,8 @@
     // Il gatto parte sotto una giuntura: sotto il centro di un'assicella, il graffio passerebbe in mezzo al buco e basterebbe stare fermi.
     {
       stanza: 6,
-      gomitoli: conta(28, (i) => ['XS', Math.round((i + 0.5) * 460 / 28), 9 + (i * 29) % 38, i % 3 ? 1 : -1]),
-      piattaforme: conta(10, (i) => assicella(i * 46, 70, 46)), oblo: [[100, 542], [356, 438]],
+      gomitoli: folla(),
+      piattaforme: assi(), oblo: [[100, 542], [356, 438]],
       nascosti: [[230, 76, 'lisca'], [430, 76, 'doppio'], [30, 76, 'pancia']],
     },
     // ---- 15. Bagno
@@ -175,12 +177,12 @@
       sparsi: [[130, 291, 'topolino'], [330, 291, 'topolino']], // chiusi in due cassetti, sotto un S
     },
     // ---- 21. Tetto
-    // vento: quanto spinge, in pixel al secondo. File sfalsate di blocchetti, come in Pang: il gomitolo grande ci rimbalza sopra.
-    // Le file stanno lontane: più vicine, un L si appoggia su un blocchetto fra due di quelli sopra e non si muove più.
+    // vento: quanto spinge, in pixel al secondo. Come un pachinko: le XS chiuse in alto, come nel 14, e sotto file sfalsate di perni.
+    // Con quattro file ogni XS rimbalza una quindicina di volte prima di arrivare a terra; con cinque, più vicine, resta fra i perni per mezzo minuto.
     {
-      stanza: 10, vento: 45, gomitoli: [['XL', 370, 90, -1, { sx: { dx: 'focus' }, dx: 'tiragraffi' }], ['M', 70, 100, 1, { sx: 'scatola' }]],
-      piattaforme: [...cavo(80, 200, 100, 'cscs'), ...cavo(30, 295, 100, 'scccs'), ...cavo(80, 390, 100, 'cscc')],
-      nascosti: [[80, 213, 'lisca'], [230, 308, 'topolino'], [380, 403, 'croccantini']],
+      stanza: 10, vento: 45, gomitoli: folla(),
+      piattaforme: [...assi(), ...cavo(78, 150, 76, 'ccscc'), ...cavo(40, 230, 76, 'sccccs'), ...cavo(78, 310, 76, 'cscsc'), ...cavo(40, 390, 76, 'cccccc')],
+      nascosti: [[115, 76, 'focus'], [207, 76, 'tiragraffi'], [345, 76, 'scatola'], [78, 163, 'lisca'], [230, 323, 'topolino'], [344, 403, 'croccantini']],
     },
     // ---- 22. Tetto
     // Una tettoia a gradini aperta ai lati: durante la raffica i gomitoli scendono circa 7 volte su 10 dalla parte in cui soffia il vento.

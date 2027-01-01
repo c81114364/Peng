@@ -21,7 +21,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, C, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 19, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38, 40, 34, 36, 38, 32, 44].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 19, 38, 28, 28, 30, 21, 30, 38, 22, 23, 28, 29, 35, 38, 40, 34, 36, 38, 32, 44].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -464,7 +464,7 @@ test('vento: un oggetto fermo su una scatola che non si rompe viene buttato giù
 });
 
 test('tetto: le casette e le tegole si rompono, le scatole e l’ardesia no', () => {
-  for (const [x, resta] of [[80, 12], [180, 13]]) { const st = inGioco(20); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; L.passo(st, { dir: 0, fuoco: true }, L.PASSO); avanza(st, 0.7); assert.equal(st.piattaforme.length, resta); }
+  for (const [x, resta] of [[80, 31], [154, 32]]) { const st = inGioco(20); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; L.passo(st, { dir: 0, fuoco: true }, L.PASSO); avanza(st, 0.7); assert.equal(st.piattaforme.length, resta); }
   for (const [x, resta] of [[98, 7], [142, 6], [230, 7]]) { const st = inGioco(21); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.9); assert.equal(st.piattaforme.length, resta, `da ${x}`); }
 });
 
@@ -1187,7 +1187,6 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
     18: ['1 dx dx dx: focus', '1 dx sx sx: scatola', '1 sx: tiragraffi', '2 dx: soffio'],
     19: ['2: erba', '4: scatto', '6: doppio'],
     20: ['12: soffio', '6: scatola'],
-    21: ['1 dx: tiragraffi', '1 sx dx: focus', '2 sx: scatola'],
     22: ['1 dx sx: erba', '1 sx: artiglio', '2 sx: scatto', '3 dx: scatola'],
     23: ['1 dx dx: focus', '1 sx: artiglio', '2 sx: scatola', '5: pancia'],
     24: ['1 dx dx dx: lisca', '1 dx dx sx: topolino', '1 dx dx: topolino', '1 dx sx dx: lisca', '1 dx sx sx: topolino', '1 dx: forbici', '1 sx dx dx: lisca', '1 sx dx sx: topolino',
@@ -1203,9 +1202,11 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
 });
 // Lo stesso per le piattaforme, graffiate una per una da sinistra a destra finché ce ne sono: [oggetto, x del pezzo rotto, quanti ne restano, y].
 function rompono(n) {
-  const st = inGioco(n), r = []; st.oggetti = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0;
+  const st = inGioco(n), r = []; st.oggetti = []; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; if (st.vento) st.vento.forza = 0; // se no il vento porta la XS davanti al graffio
   for (let p; (p = st.piattaforme.filter((q) => q.colpi).sort((a, b) => a.x - b.x || b.y - a.y)[0]);) {
-    const prima = [...st.piattaforme]; st.gatto.x = p.x + p.w / 2; for (let c = p.colpi; c > 0; c--) { L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); } const rotto = prima.find((q) => !st.piattaforme.includes(q)); assert.ok(rotto, `livello ${n + 1}: non si arriva a ${p.x}, ${p.y}`);
+    const prima = [...st.piattaforme], mezzo = p.x + p.w / 2, coperto = (x) => st.piattaforme.some((q) => !q.colpi && q.y > p.y && x >= q.x && x <= q.x + q.w); // dal centro, o dal punto più vicino che non abbia sotto qualcosa di fisso
+    st.gatto.x = mezzo; for (let d = 1; d < p.w / 2 && coperto(st.gatto.x); d++) st.gatto.x = [mezzo + d, mezzo - d].find((x) => !coperto(x)) || mezzo;
+    for (let c = p.colpi; c > 0; c--) { L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); } const rotto = prima.find((q) => !st.piattaforme.includes(q)); assert.ok(rotto, `livello ${n + 1}: non si arriva a ${p.x}, ${p.y}`);
     r.push(...presi(st).map((o) => [o, rotto.x, st.piattaforme.filter((q) => q.colpi).length, rotto.y]));
   }
   return r;
@@ -1219,7 +1220,7 @@ test('oggetti: dove li ha messi chi ha fatto i livelli, nelle piattaforme; quell
     10: ['erba 2 386', 'erba 138 118', 'pancia 206 413', 'topolino 328 252', 'lisca 396 243'], 11: ['soffio 356 375', 'topolino 390 375'], 12: ['focus 337 260'],
     13: ['scatto 135 290', 'forbici 363 290'], 14: ['pancia 0 70', 'lisca 184 70', 'doppio 414 70'], 15: ['topolino 28 330'], 16: ['forbici 315 447'],
     17: ['croccantini 86 384', 'lisca 350 250'], 18: ['topolino 24 320', 'croccantini 332 320'], 19: ['scatto 46 380', 'scatola 104 228', 'scatto 402 304'], 20: [],
-    21: ['lisca 67 200', 'topolino 217 295', 'croccantini 367 390'], 22: ['croccantini 120 262', 'lisca 296 262'], 23: ['forbici 83 310', 'croccantini 205 250'], 24: [],
+    21: ['focus 92 70', 'tiragraffi 184 70', 'scatola 322 70', 'lisca 65 150', 'topolino 217 310', 'croccantini 331 390'], 22: ['croccantini 120 262', 'lisca 296 262'], 23: ['forbici 83 310', 'croccantini 205 250'], 24: [],
   }, premi = { 6: ['lisca'], 7: ['croccantini'], 8: ['vita'], 10: ['topolino', 'topolino', 'topolino'], 12: ['croccantini'], 16: ['vita'], 19: ['vita'] };
   for (const [n, dove] of Object.entries(altri)) {
     const tutti = rompono(n - 1), p = premi[n] || [], ceste = +n === 9 ? tutti.filter(([o]) => o === 'topolino') : [], r = tutti.filter((q) => !ceste.includes(q)), resto = r.slice(0, r.length - p.length); assert.deepEqual(resto.map(([o, x, , y]) => `${o} ${x} ${y}`).sort(), [...dove].sort(), `livello ${n}`);
@@ -1373,8 +1374,18 @@ test('il graffio non passa mai sopra a un pezzo che si rompe: se l’unghia di m
   const k = st.gatto.x; assert.equal(st.piattaforme.length, 44); assert.ok(st.piattaforme.every((p) => k + U < p.x || k - U > p.x + p.w), 'livello 6: si parte sulla giuntura, due graffi per piano aprono un passaggio pulito');
 });
 
-test('i livelli 7 e 14 non si vincono restando fermi alla partenza a graffiare', () => {
-  for (const n of [6, 13]) for (const graffio of [0, 3, 5]) for (let ritardo = 0; ritardo < 1; ritardo += 0.2) {
+test('livello 21, come un pachinko: aperte le assicelle, le XS rimbalzano fra i perni, arrivano a terra poche alla volta e non ne resta nessuna', () => {
+  const st = inGioco(20), giu = new Map(), urti = new Map(); st.invulnerabile = true; avanza(st, 2); assert.ok(st.gomitoli.every((g) => g.y < 70), 'chiuse in alto'); st.piattaforme = st.piattaforme.filter((p) => p.aspetto !== 'assicella'); st.gatto.x = -500;
+  for (let t = 0; t < 40 && giu.size < 28; t += L.PASSO) {
+    const vy = new Map(st.gomitoli.map((g) => [g.id, g.vy])); L.passo(st, FERMO, L.PASSO); st.gatto.x = -500;
+    for (const g of st.gomitoli) if (!giu.has(g.id)) { if (g.y + g.r > P - 2) giu.set(g.id, t); else if (vy.get(g.id) > 0 && g.vy < 0) urti.set(g.id, (urti.get(g.id) || 0) + 1); }
+  }
+  const arrivi = [...giu.values()].sort((a, b) => a - b), somma = [...urti.values()].reduce((a, b) => a + b, 0); assert.equal(arrivi.length, 28);
+  assert.ok(somma / 28 > 4, `${somma} rimbalzi`); assert.ok(arrivi[14] > 4 && arrivi[27] < 30, `metà in ${arrivi[14]}, tutte in ${arrivi[27]}`);
+});
+
+test('i livelli 7, 14 e 21 non si vincono restando fermi alla partenza a graffiare', () => {
+  for (const n of [6, 13, 20]) for (const graffio of [0, 3, 5]) for (let ritardo = 0; ritardo < 1; ritardo += 0.2) {
     const st = inGioco(n); st.gradi.graffio = graffio; assert.equal(st.gatto.x, 230); avanza(st, ritardo);
     for (let t = 0; t < 60 && st.fase === 'gioco'; t += L.PASSO) L.passo(st, FUOCO, L.PASSO);
     assert.notEqual(st.fase, 'ripulito', `livello ${n + 1}, graffio ${graffio}, ritardo ${ritardo.toFixed(1)}`);

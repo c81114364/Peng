@@ -74,7 +74,7 @@ Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 - 13: gomitoli chiusi in alto, l'uscita è la lavatrice
 - 14: tante XS fra il soffitto e una fila di assicelle
 - 16: due strisce di carta igienica
-- 21: tre file di blocchetti appesi, lontane abbastanza da non incastrare i gomitoli
+- 21: un pachinko: le XS e le assicelle del 14, e sotto quattro file di casette e scatole elettriche sfalsate (`folla`, `assi`, `cavo`)
 - 22: una tettoia a gradini aperta ai lati (`tettoia`); con la raffica i gomitoli scendono circa 7 volte su 10 dalla parte in cui soffia
 - 23: due stanze sospese con le pareti a fessure (`stanzetta`), e un L nel pozzo in mezzo, retto da due assicelle
 - 24: un muro in mezzo con una fessura per gli M e una per gli S (`muro`)
@@ -223,7 +223,7 @@ node strumenti/banco.js --panico --difesa pancia --partite 24
 - **Miglioramenti**: con dieci gradi ciascuno solo Sguardo Fisso sembrava servire, lo dicono anche i primi che hanno provato il gioco. Zampe veloci ora ha 3 gradi e Graffio rapido 5, con lo stesso massimo di prima. Per il giocatore automatico cambia poco (24 partite a livello, giocatore lento: 73% di livelli vinti senza niente, 69% con il gatto al massimo, 76% con il graffio, 75% con la durata; margine di circa 3 punti): conta la prova di chi gioca.
 - **Scatto felino**: nelle misure aiuta quanto furia e soffio (69% di livelli vinti contro il 54% senza niente, misurati prima di mettere gli oggetti nei livelli), ma giocando si usa poco. Lasciato com'è per ora.
 - **Primi commenti di chi prova il gioco** (gennaio 2027, poche persone):
-  - 15, 16 e 19 sono i meno amati, perché si scivola o ci sono molti gomitoli piccoli; nel 16 dà fastidio la pozza al centro. Anche il 21 piace poco. Sono difficili, non sbagliati: restano così.
+  - 15, 16 e 19 sono i meno amati, perché si scivola o ci sono molti gomitoli piccoli; nel 16 dà fastidio la pozza al centro. Sono difficili, non sbagliati: restano così. Piaceva poco anche il vecchio 21, con tre file di blocchetti e un XL: rifatto come un pachinko.
   - 25 e 26 annoiano. Il 26 resta, è il più interessante dei due; il 25 è stato rifatto con il semaforo. Prima aveva due file di cartelli che lasciavano libero circa il 13% del campo, quindi quasi ogni graffio finiva su un cartello; nel 26 è libera circa metà.
   - Gattastrofe: se si schiva e basta, dopo una decina di secondi non scende più niente. È voluto (`limite`): senza scoppi non si fanno punti e non si sale.
 - **Livelli più difficili**: 14, vinto due volte su cinque, poi 18 e 19, poco più di una su due (giocatore automatico, 40 partite a livello, margine di circa 15 punti); i più facili sono 5 e 13 (90%).

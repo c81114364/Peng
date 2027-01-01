@@ -63,7 +63,7 @@
     },
     attrezzi(c, livello, ora) {
       const tettoia = livello.piattaforme.filter((p) => p.aspetto === 'ardesia'); if (tettoia.length) { altana(c, tettoia, ora); return; }
-      for (const y of new Set(livello.piattaforme.map((p) => p.y))) filo(c, y - 9); // i cavi a cui sono appesi i blocchetti
+      for (const y of new Set(livello.piattaforme.map((p) => (p.aspetto === 'assicella' ? p.y + p.h + 5 : p.y - 9)))) filo(c, y); // i cavi: i blocchetti ci sono appesi, le assicelle ci stanno sopra
     },
   };
 })(Logica, globalThis.Disegno = globalThis.Disegno || {});
