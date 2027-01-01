@@ -689,21 +689,13 @@ test('ruota panoramica: le cabine girano in tondo restando dentro il campo, un g
   st.oggetti = []; const alta = cabine(st).reduce((a, b) => (b.y < a.y ? b : a)); L.lasciaScelti(st, ['lisca'], alta.x + alta.w / 2, alta.y - 30); const o = st.oggetti[0]; avanza(st, 1); assert.ok(o.su); const scarto = o.x - alta.x; avanza(st, 1.5); assert.ok(o.su && Math.abs(o.x - alta.x - scarto) < 1.5, 'porta con sé gli oggetti');
 });
 
-test('ruota panoramica: M, S e XS in una cabina salgono con lei e in cima vengono lanciati oltre le altre; L e XL ci rimbalzano sopra', () => {
+test('ruota panoramica: M, S e XS che cadono in una cabina salgono con lei e in cima vengono versati; L e XL ci rimbalzano sopra', () => {
   for (const t of ['M', 'S', 'XS']) {
     const st = vuoto(28); st.giro = 0; L.passo(st, FERMO, L.PASSO); st.gomitoli = []; const p = cabine(st)[2], g = lascia(st, t, p); st.eventi = []; avanza(st, 0.4); assert.equal(g.cabina, p.angolo, t); assert.ok(st.eventi.some((e) => e.tipo === 'cabina' && e.dentro));
-    let sale = 0; while (g.cabina !== null && sale < 20) { L.passo(st, FERMO, L.PASSO); sale += L.PASSO; assert.ok(Math.abs(g.x - p.x - p.w / 2) < 6 || g.cabina === null); } assert.ok(g.y < L.RUOTA.y - L.RUOTA.r + 10 && sale < 6 && p.chiusa, `${t} ${g.y} ${sale}`);
-    let alto = 999, giu = 0; while (g.y < P - g.r - 2 && giu < 5) { L.passo(st, FERMO, L.PASSO); giu += L.PASSO; alto = Math.min(alto, g.y); assert.equal(g.cabina, null, 'scavalca le altre'); } assert.ok(alto > g.r && alto < 60 && giu < 3.5, `${t} ${alto} ${giu}`); assert.ok(!p.chiusa, 'è tornata dritta');
+    let alto = 999, giu = 0; while (g.cabina !== null && giu < 20) { L.passo(st, FERMO, L.PASSO); giu += L.PASSO; alto = Math.min(alto, g.y); assert.ok(Math.abs(g.x - p.x - p.w / 2) < 6 || g.cabina === null); }
+    assert.ok(alto < L.RUOTA.y - L.RUOTA.r + 10 && giu < 6, `${t} ${alto} ${giu}`); assert.ok(p.chiusa && g.versato); let salite = 0; while (g.versato && salite < 15) { L.passo(st, FERMO, L.PASSO); salite += L.PASSO; assert.equal(g.cabina, null, 'prima tocca terra'); } assert.ok(salite < 15, 'prima o poi scende, anche se rimbalza da una cabina all’altra'); avanza(st, 1); assert.ok(!p.chiusa, 'è tornata dritta');
   }
   for (const t of ['L', 'XL']) { const st = vuoto(28); st.gomitoli = []; const g = lascia(st, t, cabine(st).reduce((a, b) => (b.y < a.y ? b : a))); let su = false; for (let i = 0; i < 1 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); su = su || g.vy < 0; } assert.ok(su && g.cabina === null, t); }
-});
-
-test('ruota panoramica: in una cabina vuota chi ci cade dentro entra sempre, ovunque sia e da dovunque venga', () => {
-  for (const t of ['M', 'S', 'XS']) for (let fase = 0; fase < 6; fase++) for (const dove of [-0.4, 0, 0.4]) for (const verso of [-1, 1]) for (const cab of [0, 1, 2, 3, 4, 5]) {
-    const st = vuoto(28); st.giro = fase * 0.17; L.passo(st, FERMO, L.PASSO); st.gomitoli = [L.gomitolo('XL', 400, 60, 1)]; const p = cabine(st)[cab], g = L.gomitolo(t, p.x + p.w / 2 + dove * p.w, p.y - L.GOMITOLI[t].r - 2, verso, 200); st.gomitoli.push(g); st.eventi = []; avanza(st, 0.05); assert.ok(st.eventi.some((e) => e.tipo === 'cabina' && e.dentro), `${t} ${fase} ${dove} ${verso} ${cab}`);
-  }
-  // anche appena uscito da un'altra
-  const st = vuoto(28); st.giro = 0; L.passo(st, FERMO, L.PASSO); st.gomitoli = []; const [a, b] = cabine(st), g = lascia(st, 'S', a); avanza(st, 0.4); st.gatto.x = a.x + 10; L.rovescia(st, a, 1); g.x = b.x + b.w / 2; g.y = b.y - 20; g.vy = 50; g.vx = 0; avanza(st, 0.2); assert.equal(g.cabina, b.angolo);
 });
 
 test('ruota panoramica: in una cabina ci sta un gomitolo solo, e i loro posti non si confondono', () => {

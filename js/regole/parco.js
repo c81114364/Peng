@@ -4,23 +4,22 @@
   const { CAMPO, evento } = L, GIRO = 2 * Math.PI;
 
   // Ruota panoramica: le cabine sono ceste che girano attorno al perno (x, y) a distanza r e restano dritte. periodo = secondi per un giro.
-  // Vuota, raccoglie sempre un gomitolo fino a entra pixel di raggio che ci cade dentro. Lo porta su e in cima lo lancia: abbastanza in alto da
-  // scavalcare le altre cabine, sennò non scenderebbe più. Un graffio la rovescia prima, e solo così esce quello che c'è nascosto (graffi.js).
-  // versa = secondi in cui resta rovesciata e non ferma niente, fondo = quanto è spesso il fondo, sporge = i piccoli non affondano più di così,
-  // corre, salta e lancia = velocità di lato e in alto di chi ne esce, con un graffio o in cima.
-  const RUOTA = { x: 230, y: 330, r: 140, periodo: 14, w: 66, h: 26, entra: 24, versa: 0.7, fondo: 5, sporge: 3, corre: 105, salta: 60, lancia: 385 };
+  // Ognuna raccoglie un gomitolo fino a entra pixel di raggio che ci cade dentro, lo porta su e in cima lo rovescia. Un graffio la rovescia prima,
+  // e solo così esce quello che c'è nascosto (graffi.js). versa = secondi in cui resta rovesciata e non ferma niente, fondo = quanto è spesso il
+  // fondo, sporge = i piccoli non affondano più di così, corre e salta = velocità di lato e in alto di chi viene versato.
+  const RUOTA = { x: 230, y: 330, r: 140, periodo: 14, w: 66, h: 26, entra: 24, versa: 0.7, fondo: 5, sporge: 3, corre: 105, salta: 60 };
   const posto = (a) => ({ x: RUOTA.x + Math.cos(a) * RUOTA.r - RUOTA.w / 2, y: RUOTA.y + Math.sin(a) * RUOTA.r - RUOTA.h / 2 });
   const cabine = (n) => Array.from({ length: n }, (_, i) => { const angolo = i * GIRO / n; return { ...posto(angolo), w: RUOTA.w, h: RUOTA.h, angolo, vx: 0, vy: 0, versa: 0, verso: 1, aspetto: 'cabina' }; });
   // Chi è dentro una cabina ha g.cabina = il suo angolo di partenza, che la distingue dalle altre.
   const passeggero = (st, p) => st.gomitoli.find((g) => g.cabina === p.angolo);
-  // Un gomitolo tocca una cabina da sopra: ci entra?
+  // Un gomitolo tocca una cabina da sopra: ci entra? Chi è appena stato versato prima deve toccare terra: fino ad allora rimbalza sulle altre, e resta in giro.
   function sale(st, g, p) {
-    if (g.r > RUOTA.entra || g.vy < p.vy || Math.abs(g.x - p.x - p.w / 2) > p.w / 2 || passeggero(st, p)) return false;
+    if (g.r > RUOTA.entra || g.versato || g.vy < p.vy || Math.abs(g.x - p.x - p.w / 2) > p.w / 2 || passeggero(st, p)) return false;
     g.cabina = p.angolo; evento(st, 'cabina', { x: g.x, y: p.y, dentro: true }); return true;
   }
-  function rovescia(st, p, verso, inCima) {
+  function rovescia(st, p, verso) {
     const g = passeggero(st, p); Object.assign(p, { versa: RUOTA.versa, verso, chiusa: true });
-    if (g) Object.assign(g, { cabina: null, vx: RUOTA.corre * verso, vy: p.vy - (inCima ? RUOTA.lancia : RUOTA.salta) });
+    if (g) Object.assign(g, { cabina: null, versato: true, vx: RUOTA.corre * verso, vy: p.vy - RUOTA.salta });
     for (const o of st.oggetti) if (o.cabina === p.angolo) Object.assign(o, { cabina: null, versato: true });
     evento(st, 'cabina', { x: p.x + p.w / 2, y: p.y, dentro: false });
   }
@@ -33,7 +32,7 @@
       if (p.chiusa) { p.versa = Math.max(0, p.versa - dt); p.chiusa = p.versa > 0 || st.gomitoli.some((g) => Math.abs(g.x - p.x - p.w / 2) < p.w / 2 + g.r && Math.abs(g.y - p.y - p.h / 2) < p.h / 2 + g.r); }
       const g = passeggero(st, p); if (!g) continue;
       const x = p.x + p.w / 2, y = p.y + Math.min(RUOTA.h - RUOTA.fondo - g.r, RUOTA.sporge), k = Math.min(1, dt * 14); g.x += p.vx * dt + (x - g.x) * k; g.y += p.vy * dt + (y - g.y) * k; g.vy = p.vy;
-      if (inCima(p, st.giro) > inCima(p, prima)) rovescia(st, p, 1, true);
+      if (inCima(p, st.giro) > inCima(p, prima)) rovescia(st, p, 1);
     }
   }
 
