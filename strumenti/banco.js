@@ -11,7 +11,7 @@ const AIUTO = `Uso: node strumenti/banco.js [opzioni]
   --livelli 11-16,3     quali livelli (tutti, se manca)
   --partite 40          quante partite per livello
   --giocatore pronto    pronto (reagisce subito) oppure lento (dopo 0,2 secondi)
-  --gradi gatto=10,graffio=5
+  --gradi gatto=3,graffio=5
   --difesa scatto       parte con scatto, pancia o soffio
   --graffio doppio      parte con doppio, artiglio o tiragraffi
   --scatola             parte con la scatola addosso
@@ -38,7 +38,7 @@ function leggi(argomenti) {
     const [a, b = a] = p.split('-').map((n) => intero('livelli', n, 1, L.LIVELLI.length));
     return Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i - 1);
   });
-  const gradi = Object.fromEntries((o.gradi ? o.gradi.split(',') : []).map((p) => { const [k, v] = p.split('='); return [fra('gradi', k, Object.keys(L.STATISTICHE)), intero('gradi', v, 0, L.GRADO_MAX)]; }));
+  const gradi = Object.fromEntries((o.gradi ? o.gradi.split(',') : []).map((p) => { const [k, v] = p.split('='); return [fra('gradi', k, Object.keys(L.STATISTICHE)), intero('gradi', v, 0, L.STATISTICHE[k].massimo)]; }));
   return {
     livelli: o.panico ? [0] : livelli, partite: intero('partite', o.partite || 40, 1, 100000), da: intero('da', o.da || 0, 0, 1e6),
     gioco: {

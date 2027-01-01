@@ -924,14 +924,14 @@ test('focus ed erba gatta si sovrappongono: conti separati, insieme vince il foc
 });
 
 test('miglioramenti al massimo: gatto 280, graffio 1008, focus 6 s, erba gatta 12 s', () => {
-  const st = inGioco(); for (const g in st.gradi) st.gradi[g] = L.GRADO_MAX;
-  assert.equal(L.GRADO_MAX, 10);
+  const st = inGioco(); for (const g in st.gradi) st.gradi[g] = L.STATISTICHE[g].massimo;
+  assert.deepEqual(st.gradi, { gatto: 3, graffio: 5, durata: 10 });
   assert.equal(Math.round(L.velocitaGatto(st)), 280); assert.equal(Math.round(L.velocitaGraffio(st)), 1008);
   for (const [o, s] of [['focus', 6], ['erba', 12]]) { L.raccogli(st, o); assert.ok(Math.abs(L.effetto(st, o).resto - s) < 1e-6, o); }
   st.gomitoli = []; avanza(st, L.FASI.ripulito + 0.1); assert.equal(st.fase, 'scelta');
   // una al massimo non si può scegliere; con tutte al massimo si va avanti lo stesso
   st.gradi.durata = 9; assert.equal(L.scegli(st, 'gatto'), false); assert.equal(st.livello, 0);
-  st.gradi.durata = 10; assert.equal(L.scegli(st), true); assert.equal(st.livello, 1); assert.deepEqual(st.gradi, { gatto: 10, graffio: 10, durata: 10 });
+  st.gradi.durata = 10; assert.equal(L.scegli(st), true); assert.equal(st.livello, 1); assert.deepEqual(st.gradi, { gatto: 3, graffio: 5, durata: 10 });
 });
 
 test('morte: si perdono gli oggetti, non le statistiche; dopo tre è finita', () => {
@@ -1185,7 +1185,8 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
     23: ['1 dx dx: focus', '1 sx: artiglio', '2 sx: scatola', '5: pancia'],
     24: ['1 dx dx dx: lisca', '1 dx dx sx: topolino', '1 dx dx: topolino', '1 dx sx dx: lisca', '1 dx sx sx: topolino', '1 dx: forbici', '1 sx dx dx: lisca', '1 sx dx sx: topolino',
       '1 sx dx: lisca', '1 sx sx dx: lisca', '1 sx sx sx: topolino', '1 sx sx: focus', '2 dx: scatola', '2 sx: lisca', '2: erba'],
-    26: ['1 sx dx: scatola', '1: forbici', '2: pancia', '6: doppio'], // il sesto è l'S del terzo lampione da sinistra
+25: ['1 sx: croccantini', '2 dx sx: croccantini', '3: soffio', '4: croccantini'],
+        26: ['1 sx dx: scatola', '1: forbici', '2: pancia', '6: doppio'], // il sesto è l'S del terzo lampione da sinistra
     27: ['1 dx dx: focus', '1 sx: scatola', '1: lisca', '2 dx sx: soffio', '2 sx: artiglio', '2: croccantini', '3: lisca'],
     28: ['1 dx dx dx: croccantini', '1 dx sx: pancia', '1 sx dx: erba', '1 sx: tiragraffi', '2 sx: scatola'],
     29: ['1 dx sx: lisca', '1 sx: pancia', '2: erba', '4: scatola'],
@@ -1290,7 +1291,7 @@ test('topolino: al volo si prende; a terra scappa lontano dal gatto e non lo si 
     const normale = corsa(gatto, x, null, verso); assert.equal(normale.verso, verso); assert.equal(normale.preso, false); assert.ok(normale.s < 1.2, 'esce dallo schermo');
     assert.equal(corsa(gatto, x, 'erba', verso).preso, true); assert.equal(corsa(gatto, x, 'focus', verso).preso, true);
   }
-  assert.ok(L.TOPO > 200 * (1 + L.GRADO_MAX * L.STATISTICHE.gatto.passo) && L.TOPO * 0.4 < 200, 'più veloce del gatto più veloce, più lento con l’erba');
+  assert.ok(L.TOPO > 200 * (1 + L.STATISTICHE.gatto.massimo * L.STATISTICHE.gatto.passo) && L.TOPO * 0.4 < 200, 'più veloce del gatto più veloce, più lento con l’erba');
   // da una piattaforma corre fino al bordo e ricade; chiuso fra due pareti va avanti e indietro finché non gli si apre il pavimento
   conLivello({ gomitoli: [['XS', 451, 500, 1]], piattaforme: [{ x: 100, y: 300, w: 120, h: 12, aspetto: 'mensola' }] }, (st) => { st.gomitoli[0].vx = 0; st.gatto.x = 20; L.lasciaOggetto(st, 'topolino', 150, 270); const o = st.oggetti[0]; avanza(st, 0.7); assert.ok(o.x > 220 && !o.su && o.y > 290, `${o.x}, ${o.y}`); });
   const st = inGioco(6); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = 20; L.lasciaOggetto(st, 'topolino', 230, 300); const o = st.oggetti[0], versi = new Set(); for (let i = 0; i < 5 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); if (o.verso) versi.add(o.verso); assert.ok(o.x >= 148 + 14 && o.x <= 312 - 14, String(o.x)); } assert.equal(versi.size, 2);
@@ -1318,7 +1319,7 @@ test('interrotta, la partita riprende dall’inizio del livello con quello che s
   L.caricaLivello(st, 7); avanza(st, 1.2); st.vite = 1; st.gomitoli = [L.gomitolo('S', st.gatto.x, P - 30, 1)]; L.passo(st, FERMO, L.PASSO); assert.deepEqual(di(torna(st)).slice(0, 6), [6, 'pronti', 0, 3, 0, null]);
   const ultimo = inGioco(L.LIVELLI.length - 1); assert.equal(torna(ultimo).fase, 'pronti'); Object.assign(ultimo.rete, { seconda: true, vita: 0 }); avanza(ultimo, 3); assert.equal(ultimo.fase, 'libero'); assert.equal(torna(ultimo).livello, 0);
   for (const male of [null, undefined, {}, 7, 'x', { livello: 99, vite: 3 }, { livello: 2, vite: 0 }, { livello: 2, vite: 'tre' }, { livello: -1, vite: 3 }, { livello: 'length', vite: 3 }]) assert.equal(L.riprendi(male), null);
-  assert.deepEqual(di(L.riprendi({ livello: 2, vite: 2, gradi: { graffio: 99 }, caselle: { difesa: 'inesistente' }, conti: { punti: 'tanti' } })).slice(0, 6), [2, 'pronti', 0, 2, 10, null]);
+  assert.deepEqual(di(L.riprendi({ livello: 2, vite: 2, gradi: { graffio: 99 }, caselle: { difesa: 'inesistente' }, conti: { punti: 'tanti' } })).slice(0, 6), [2, 'pronti', 0, 2, 5, null]);
 });
 
 test('come si gioca: ogni scenetta mostra quello che spiega, e il gatto non viene mai toccato', () => {
@@ -1347,7 +1348,8 @@ test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () 
     st.gomitoli[0].vx = 0; L.passo(st, FUOCO, L.PASSO); avanza(st, 2.5); if (st.fase === 'ripresa') avanza(st, L.FASI.ripresa);
     if (l < L.LIVELLI.length - 1) {
       assert.equal(st.fase, 'scelta'); const v = L.velocitaGatto(st);
-      const finite = l >= 3 * L.GRADO_MAX; assert.equal(L.scegli(st, 'gatto'), l < L.GRADO_MAX || finite); /* finite le caratteristiche si passa avanti e basta */ if (l >= L.GRADO_MAX) assert.ok(finite || L.scegli(st, l < 2 * L.GRADO_MAX ? 'durata' : 'graffio')); else assert.ok(L.velocitaGatto(st) > v); assert.equal(st.livello, l + 1); avanza(st, 1.2);
+      const k = l < 3 ? 'gatto' : l < 8 ? 'graffio' : l < 18 ? 'durata' : null; // 3, 5 e 10 gradi: dopo il livello 18 non c'è più niente da scegliere e si passa avanti
+      if (k) { for (const g in st.gradi) if (L.pieno(st.gradi, g)) assert.equal(L.scegli(st, g), false, g); assert.ok(L.scegli(st, k)); if (k === 'gatto') assert.ok(L.velocitaGatto(st) > v * 1.09); } else assert.ok(L.scegli(st)); assert.equal(st.livello, l + 1); avanza(st, 1.2);
     }
   }
   assert.equal(st.fase, 'vittoria');
@@ -1446,6 +1448,11 @@ test('panico: la mossa scelta resta salendo di livello e perdendo una vita, e la
   const muore = () => { st.invulnerabile = false; Object.assign(st.gatto, { protetto: 0, riparo: false, scatto: 0 }); st.gomitoli = [L.gomitolo('L', st.gatto.x, P - 40, 1)]; passa(st); assert.equal(st.fase, 'colpito'); const d = st.caselle.difesa; avanza(st, 2.5); st.invulnerabile = true; return [d, st.fase, st.caselle.difesa]; };
   assert.deepEqual(muore(), ['soffio', 'gioco', 'soffio']);
   const g = conGiro(100, 200, ['pancia', 'soffio', 'scatto']); st.gomitoli = [g]; L.apriSpeciale(st, g); assert.equal(st.caselle.difesa, 'pancia'); assert.deepEqual(muore(), ['pancia', 'gioco', 'pancia']);
+});
+
+test('panico: il focus del gomitolo d’oro dura 9 secondi, nei livelli resta di 4', () => {
+  const st = inPanico(); st.panico.attesa = 99; st.gomitoli = [conGiro(C, 200, ORO)]; L.apriSpeciale(st, st.gomitoli[0]); const e = L.effetto(st, 'focus'); assert.deepEqual([e.resto, e.pieno], [9, 9]);
+  avanza(st, 8.9); assert.ok(L.effetto(st, 'focus')); avanza(st, 0.2); assert.ok(!L.effetto(st, 'focus')); const altro = inGioco(); L.raccogli(altro, 'focus'); assert.equal(L.effetto(altro, 'focus').resto, 4);
 });
 
 test('panico: il gomitolo d’argento resta in campo finché non lo si scoppia', () => {

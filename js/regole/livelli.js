@@ -209,7 +209,7 @@
     // Il gatto parte lì sotto, così il primo graffio fa capire a che cosa serve.
     {
       stanza: 12,
-      gomitoli: [['L', 75, 120, 1], ['L', 385, 90, -1], ['M', 140, 250, -1], ['S', 330, 260, 1]],
+      gomitoli: [['L', 75, 120, 1, { sx: 'croccantini' }], ['L', 385, 90, -1, { dx: { sx: 'croccantini' } }], ['M', 140, 250, -1, 'soffio'], ['S', 330, 260, 1, 'croccantini']],
       piattaforme: [semaforo(230, 130)],
     },
     // ---- 26. Strada

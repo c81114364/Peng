@@ -1,7 +1,7 @@
 /* Peng: lo svolgimento della partita: vite, livelli, che cosa succede a ogni passo. */
 (function (L) {
   'use strict';
-  const { LIVELLI, PARTI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
+  const { LIVELLI, PARTI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, STATISTICHE, pieno, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviSemaforo, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, fermi, alMassimo, guadagna,
     preparaParco, muoviParco, bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO,
@@ -94,7 +94,7 @@
     const { livello, vite, gradi, caselle, scelta, conti } = tappa || {};
     if (!Number.isInteger(livello) || !LIVELLI[livello] || !Number.isInteger(vite) || vite < 1) return null;
     const st = nuovaPartita(livello), numero = (n) => Number.isFinite(n) && n >= 0;
-    for (const k in st.gradi) if (gradi && numero(gradi[k])) st.gradi[k] = Math.min(GRADO_MAX, Math.floor(gradi[k]));
+    for (const k in st.gradi) if (gradi && numero(gradi[k])) st.gradi[k] = Math.min(STATISTICHE[k].massimo, Math.floor(gradi[k]));
     for (const k of CONTI) if (conti && typeof conti[k] === typeof st[k] && (typeof st[k] === 'boolean' || numero(conti[k]))) st[k] = conti[k];
     const difesa = caselle && caselle.difesa, finito = !!scelta && livello < LIVELLI.length - 1;
     if (OGGETTI[difesa] && OGGETTI[difesa].casella === 'difesa') st.caselle.difesa = difesa;
@@ -301,7 +301,7 @@
   function scegli(st, stat) {
     if (st.fase !== 'scelta') return false;
     if (!alMassimo(st)) {
-      if (!(stat in st.gradi) || st.gradi[stat] >= GRADO_MAX) return false;
+      if (!(stat in st.gradi) || pieno(st.gradi, stat)) return false;
       st.gradi[stat]++;
     }
     caricaLivello(st, st.livello + 1);

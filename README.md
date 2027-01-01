@@ -27,7 +27,7 @@ Gli oggetti escono dai gomitoli colpiti e dalle piattaforme rotte: li scegliamo 
 Le forbici tagliano tutti i gomitoli una taglia alla volta fino agli XS: ogni taglio vale come un colpo, con i suoi punti e i suoi oggetti (`taglia`, dentro `js/regole/graffi.js`).
 Topolino, croccantini e lisca di pesce danno 250 punti l'uno e basta. Il topolino appena tocca terra scappa dalla parte opposta al gatto, più veloce di lui: si prende al volo, oppure con l'erba gatta o il focus. Chiuso fra due pareti corre avanti e indietro senza scadere, finché non gli si rompe il pavimento (`TOPO` e `scappa`, dentro `js/regole/oggetti.js`).
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
-I miglioramenti scelti a fine livello restano fino a fine partita. Finite le vite si può ripartire dal primo livello della stanza in cui si è arrivati, come in una partita nuova: 0 punti, 3 vite, nessun miglioramento.
+I miglioramenti scelti a fine livello restano fino a fine partita. Zampe veloci ha 3 gradi, Graffio rapido 5 e Sguardo Fisso 10 (`massimo`, in `js/regole/miglioramenti.js`): 18 in tutto, quindi chi non perde mai li ha tutti dopo il livello 18. Finite le vite si può ripartire dal primo livello della stanza in cui si è arrivati, come in una partita nuova: 0 punti, 3 vite, nessun miglioramento.
 Dalla Mappa, nel menu principale, si riparte allo stesso modo da qualsiasi stanza già raggiunta: una partita nuova, che prende il posto di quella in corso. Fin dove si è arrivati si salva a parte (`arrivo`, dentro `js/pagina/record.js`) e non conta quello che si è visto con il menu di prova. Le zone stanno in `ZONE`, dentro `js/disegno/mappa/mappa.js`: una per stanza.
 La partita si salva sul dispositivo a ogni livello cominciato o finito e a ogni vita persa. Uscendo al menu o chiudendo il gioco, il livello ricomincia dall'inizio con i punti e gli oggetti che si avevano allora; le vite perse restano perse. La pausa invece riprende da dove si era (`fotografa` e `riprendi`, dentro `js/regole/partita.js`).
 
@@ -50,7 +50,7 @@ Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuo
 - Ogni scoppio riempie la barra in cima al campo; dopo 12 si sale di livello, fino al 99.
 - Il 99 è un incubo e non si può vincere (`INCUBO`): i gomitoli scendono sempre più fitti e la barra non serve più. Alla prima morte, qualunque sia il numero di vite, viene giù una valanga e il gatto si sveglia nel suo letto (`risveglia`, in `js/regole/partita.js`). Ogni vita avanzata diventa 5.000 punti (`PANICO.vita`). Arrivare al 99 conta come partita finita.
 - Salendo, i gomitoli sono più grandi, più veloci, più numerosi e più fitti (`taglia`, `velocitaPanico`, `limite`, `intervallo`). Chi non colpisce niente per qualche secondo se ne trova di più, e più in fretta (`OZIO`).
-- I gomitoli speciali non si dividono, cambiano a ogni rimbalzo e danno subito quello che mostrano quando li si colpisce (`SPECIALI`). Valgono 1.000 punti. Ogni 10 livelli arriva quello d'oro: l'occhio ferma tutto come il focus, le forbici fanno sparire tutti i gomitoli. Ogni 15 quello d'argento, con una mossa di Difesa: scatto, furia o soffio.
+- I gomitoli speciali non si dividono, cambiano a ogni rimbalzo e danno subito quello che mostrano quando li si colpisce (`SPECIALI`). Valgono 1.000 punti. Ogni 10 livelli arriva quello d'oro: l'occhio ferma tutto come il focus, ma per 9 secondi (`PANICO.focus`), le forbici fanno sparire tutti i gomitoli. Ogni 15 quello d'argento, con una mossa di Difesa: scatto, furia o soffio.
 - La mossa di Difesa (scatto, furia o soffio) si sceglie prima di cominciare e non si perde mai, nemmeno con una vita: la cambia solo il gomitolo d'argento, che resta in campo finché non lo si scoppia. Ogni scoppio accorcia la ricarica di mezzo secondo (`PANICO.ricarica`).
 - Dopo ogni 10 livelli cambia la stanza (`VUOTE`, in fondo a `js/regole/livelli.js`), senza fermare il gioco: quella nuova si disegna un pezzo alla volta durante il livello prima (`preparaDopo`, in `js/disegno/scena.js`) e al cambio l'altra sfuma.
 - Persa una vita il campo si svuota e la barra torna a zero; livello e punti restano. Le vite extra arrivano alle stesse soglie della partita normale.
@@ -205,7 +205,7 @@ Una versione nuova si carica da sola nel menu principale; se c'è una partita in
 
 ```bash
 node strumenti/banco.js --livelli 11-16 --partite 120
-node strumenti/banco.js --livelli 8,12 --difesa scatto --gradi gatto=10
+node strumenti/banco.js --livelli 8,12 --difesa scatto --gradi gatto=3
 node strumenti/banco.js --livelli 15,16 --senza pozze
 node strumenti/banco.js --intera gatto,graffio
 node strumenti/banco.js --panico --difesa pancia --partite 24
@@ -220,7 +220,7 @@ node strumenti/banco.js --panico --difesa pancia --partite 24
 
 ### Da rivedere
 
-- **Zampe veloci**: nessun vantaggio misurabile nemmeno al grado 10, e giocando non si sente la differenza. Lasciato com'è per ora.
+- **Miglioramenti**: con dieci gradi ciascuno solo Sguardo Fisso sembrava servire, lo dicono anche i primi che hanno provato il gioco. Zampe veloci ora ha 3 gradi e Graffio rapido 5, con lo stesso massimo di prima. Per il giocatore automatico cambia poco (24 partite a livello, giocatore lento: 73% di livelli vinti senza niente, 69% con il gatto al massimo, 76% con il graffio, 75% con la durata; margine di circa 3 punti): conta la prova di chi gioca.
 - **Scatto felino**: nelle misure aiuta quanto furia e soffio (69% di livelli vinti contro il 54% senza niente, misurati prima di mettere gli oggetti nei livelli), ma giocando si usa poco. Lasciato com'è per ora.
 - **Primi commenti di chi prova il gioco** (gennaio 2027, poche persone):
   - 15, 16 e 19 sono i meno amati, perché si scivola o ci sono molti gomitoli piccoli; nel 16 dà fastidio la pozza al centro. Anche il 21 piace poco. Sono difficili, non sbagliati: restano così.

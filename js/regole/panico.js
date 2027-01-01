@@ -7,7 +7,7 @@
 
   // nome = come si chiama dappertutto, scoppi = quanti ne servono per un livello, stanza = ogni quanti livelli si cambia stanza,
   // premio = punti di un gomitolo speciale, ricarica = secondi di ricarica della Difesa risparmiati a ogni scoppio
-  const PANICO = { nome: 'Gattastrofe', livelli: 99, scoppi: 12, stanza: 10, premio: 1000, ricarica: 0.5, vita: 5000 }; // vita = punti per ogni vita avanzata al risveglio
+  const PANICO = { nome: 'Gattastrofe', livelli: 99, scoppi: 12, stanza: 10, premio: 1000, ricarica: 0.5, vita: 5000, focus: 9 }; // vita = punti per ogni vita avanzata al risveglio, focus = secondi: con i 4 dei livelli non conveniva mai
   // I gomitoli speciali: ogni quanti livelli arrivano e che cosa mostrano, a turno, a ogni rimbalzo. Colpiti, danno quello che mostrano.
   const SPECIALI = [{ ogni: 10, giro: ['focus', 'forbici'] }, { ogni: 15, giro: ['scatto', 'pancia', 'soffio'] }];
   // Quanti scoppi restano da fare in un gomitolo, contando quelli in cui si divide.
@@ -87,7 +87,7 @@
     const via = (x, punti) => { st.colpi++; evento(st, 'scoppio', { x: x.x, y: x.y, t: x.t, punti }); guadagna(st, punti); };
     st.gomitoli.splice(st.gomitoli.indexOf(g), 1); via(g, PANICO.premio);
     if (OGGETTI[g.giro[0]].casella === 'difesa') st.panico.mossa = g.giro[0];
-    if (g.giro[0] !== 'forbici') { raccogli(st, g.giro[0]); return; }
+    if (g.giro[0] !== 'forbici') { raccogli(st, g.giro[0]); if (g.giro[0] === 'focus') Object.assign(effetto(st, 'focus'), { resto: PANICO.focus, pieno: PANICO.focus }); return; }
     for (const x of st.gomitoli.splice(0)) { st.lanci++; via(x, PUNTI[x.t]); }
     evento(st, 'raccolto', { oggetto: 'forbici', x: st.gatto.x });
   }

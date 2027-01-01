@@ -93,7 +93,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.equal(await p.locator('.scelte button').count(), 3);
     await pannelloPronto(p); await p.click('[data-v="graffio"]');
     assert.deepEqual(await p.evaluate(() => [Peng.stato.caselle, Peng.stato.scatola]), [{ graffio: null, difesa: 'soffio' }, false]);
-    await p.evaluate(() => { for (const g in Peng.stato.gradi) Peng.stato.gradi[g] = Logica.GRADO_MAX; });
+    await p.evaluate(() => { for (const g in Peng.stato.gradi) Peng.stato.gradi[g] = Logica.STATISTICHE[g].massimo; });
     await quando(p, () => Peng.stato.fase === 'gioco'); await svuota(p); await quando(p, () => Peng.vista === 'scelta'); await pannelloPronto(p);
     await p.click('#pannello .forte');
     assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello]), ['gioco', 2]);
@@ -540,7 +540,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     dati: { livello: 2, vite: 2, gradi: { gatto: 99, graffio: 1 }, caselle: { difesa: 'inesistente', graffio: 'doppio', tempo: 'focus' }, scatola: true },
   }, async (p) => {
     assert.deepEqual(await p.evaluate(() => { const s = Peng.stato; return [s.livello, s.vite, s.gradi, s.caselle, s.scatola]; }),
-      [2, 2, { gatto: 10, graffio: 1, durata: 0 }, { graffio: null, difesa: null }, false]);
+      [2, 2, { gatto: 3, graffio: 1, durata: 0 }, { graffio: null, difesa: null }, false]);
     assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 3');
   }));
 

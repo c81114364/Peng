@@ -65,8 +65,8 @@ function giocaTutto(o, numero) {
     durata += r.durata; vite += r.viteTrovate;
     conto = { punti: r.punti, viteExtra: r.viteExtra, vitaCaduta: !r.vinta && r.vitaCaduta, intatto: r.vinta };
     if (r.vinta) {
-      const k = o.crescita[livello % o.crescita.length];
-      if (k && gradi[k] < L.GRADO_MAX) gradi[k]++;
+      const k = o.crescita.map((_, i) => o.crescita[(livello + i) % o.crescita.length]).find((x) => x && !L.pieno(gradi, x)); // se tocca a uno già al massimo, il prossimo
+      if (k) gradi[k]++;
       difesa = r.difesa; livello++;
     } else { vite--; difesa = null; morti.push(livello + 1); }
   }
