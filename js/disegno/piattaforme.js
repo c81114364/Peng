@@ -1,7 +1,8 @@
 /* Peng: le piattaforme, intere e rovinate. */
 (function (L, D) {
   'use strict';
-  const { NERO, W, tratto, poli, disco, rett, scalaPronti, tela, pezziParco } = D;
+  const { SEMAFORO } = L;
+  const { NERO, TAU, W, tratto, poli, disco, rett, scalaPronti, tela, pezziParco } = D;
 
   /* ---------- pensili con l'anta a ribalta ----------
      Il mobile chiuso fa parte dello sfondo: niente contorno nero, perché non ferma niente.
@@ -106,7 +107,21 @@
   // Cavi del tram con i carrelli da cui pendono i cartelli: non fermano niente, quindi niente contorno.
   function cavi(c, st) {
     for (const y of st.cavi) tratto(c, '#2f374b', 2, () => { c.moveTo(0, y - 24); c.lineTo(W, y - 24); });
+    const s = st.semaforo && st.piattaforme.find((p) => p.aspetto === 'semaforo'); if (s) tratto(c, '#2f374b', 3, () => { c.moveTo(0, s.y - 20); c.lineTo(W, s.y - 20); c.moveTo(s.x + s.w / 2, s.y - 20); c.lineTo(s.x + s.w / 2, s.y); });
     for (const p of st.piattaforme) if (p.v) for (const x of [p.x + 18, p.x + p.w - 18]) { tratto(c, '#2f374b', 3, () => { c.moveTo(x, p.y - 22); c.lineTo(x, p.y); }); disco(c, x, p.y - 27, 5, undefined, '#2f374b'); const a = p.x / 5; disco(c, x + 2 * Math.cos(a), p.y - 27 + 2 * Math.sin(a), 1.5, undefined, '#8d99ae'); }
+  }
+  // Il giallo si riempie dal basso mentre si ricarica. Il rosso lampeggia quando il tempo sta per ripartire.
+  const LUCI = [['rosso', '#ef5146'], ['giallo', '#f6bf45'], ['verde', '#6ccb62']];
+  function semaforo(c, p, s, t) {
+    const [base, luce, ombra] = FISSO.strada, sta = s.luce === 'rosso' && s.t < 1.2 && Math.sin(t * 22) > 0; c.save(); c.translate(p.x, p.y);
+    rett(c, -1.6, -1.6, p.w + 3.2, p.h + 3.2, 9, NERO); rett(c, 0, 0, p.w, p.h, 8, base); c.fillStyle = luce; c.fillRect(6, 1, p.w - 12, 3); c.fillStyle = ombra; c.fillRect(6, p.h - 4, p.w - 12, 3);
+    LUCI.forEach(([nome, colore], i) => {
+      const x = p.w / 2, y = 19 + i * 33, r = 11.4, piena = nome !== s.luce || sta ? 0 : nome === 'giallo' ? 1 - s.t / SEMAFORO.giallo : 1;
+      disco(c, x, y, r + 1.8, undefined, NERO); disco(c, x, y, r, undefined, '#232839');
+      if (piena > 0) { c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); c.fillStyle = colore; c.fillRect(x - r, y + r - 2 * r * piena, 2 * r, 2 * r * piena); c.restore(); }
+      if (piena === 1) { disco(c, x - 3.4, y - 3.8, 3, undefined, 'rgba(255,255,255,.55)'); const g = c.createRadialGradient(x, y, r, x, y, 44); g.addColorStop(0, colore + (nome === 'rosso' ? '88' : '44')); g.addColorStop(1, colore + '00'); c.fillStyle = g; c.fillRect(x - 44, y - 44, 88, 88); }
+    });
+    c.restore();
   }
   function cartello(c, p) { // le punte dicono da che parte va
     const { w, h } = p, [base, luce, ombra] = p.colpi ? PEZZI.freccia : FISSO.strada, punta = p.colpi ? '#d9705c' : '#7e8aa3', d = Math.sign(p.v);
@@ -246,5 +261,5 @@
     c.restore();
   }
 
-  Object.assign(D, { FISSO, cuscino, fondale, carrucole, cavi, piattaforma });
+  Object.assign(D, { FISSO, cuscino, fondale, carrucole, cavi, semaforo, piattaforma });
 })(Logica, globalThis.Disegno = globalThis.Disegno || {});

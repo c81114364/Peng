@@ -31,7 +31,10 @@
   const OGGETTO = { r: 15, scansa: 160, giuntura: 6 };
   function posaOggetti(st) { st.caselle.graffio = null; st.tempi = []; st.scatola = false; }
   const effetto = (st, tipo) => st.tempi.find((e) => e.tipo === tipo);
-  const ritmo = (st) => st.tempi.reduce((v, e) => Math.min(v, RITMO[e.tipo]), 1); // insieme vince il più lento
+  const rosso = (st) => (st.semaforo && st.semaforo.luce === 'rosso' ? st.semaforo.t : 0); // secondi di semaforo rosso che restano
+  const ritmo = (st) => st.tempi.reduce((v, e) => Math.min(v, RITMO[e.tipo]), rosso(st) ? 0 : 1); // insieme vince il più lento
+  // Per quanto i gomitoli restano ancora fermi e innocui, con il focus o con il semaforo rosso. 0 = si muovono.
+  const fermi = (st) => Math.max(rosso(st), (effetto(st, 'focus') || { resto: 0 }).resto);
 
   function lasciaOggetto(st, tipo, x, y) {
     if (tipo === 'vita') st.vitaCaduta = true;
@@ -129,5 +132,5 @@
     });
   }
 
-  Object.assign(L, { OGGETTI, CADUTA, OGGETTO, TOPO, posaOggetti, effetto, ritmo, lasciaOggetto, lasciaScelti, dividiContenuto, raccogli, muoviOggetti });
+  Object.assign(L, { OGGETTI, CADUTA, OGGETTO, TOPO, posaOggetti, effetto, ritmo, fermi, lasciaOggetto, lasciaScelti, dividiContenuto, raccogli, muoviOggetti });
 })(globalThis.Logica = globalThis.Logica || {});

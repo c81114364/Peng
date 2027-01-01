@@ -2,7 +2,7 @@
 (function (L) {
   'use strict';
   const { STATISTICHE, CAMPO, ZAMPATA, STANZE, scenario, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita,
-    lasciaScelti, dividiContenuto, rovescia, PUNTI, guadagna } = L;
+    lasciaScelti, dividiContenuto, rovescia, cambiaLuce, PUNTI, guadagna } = L;
 
   const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1, taglio: 0.3 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato, taglio = pausa fra una sforbiciata e l'altra
   const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo);
@@ -52,6 +52,7 @@
         rovescia(st, p, a.x < p.x + p.w / 2 ? 1 : -1); const gia = st.oggetti.length; lasciaScelti(st, p.nascosto || [], p.x + p.w / 2, p.y);
         for (const o of st.oggetti.slice(gia)) o.versato = true; p.nascosto = null; return false;
       }
+      if (p.aspetto === 'semaforo' && st.semaforo.luce === 'verde') { cambiaLuce(st, 'rosso'); return false; }
       if (!p.colpi) return aggancia(sotto);
       evento(st, p.colpi > 1 ? 'crepa' : 'rottura', { x: p.x, y: p.y, w: p.w, h: p.h, aspetto: p.aspetto, rovinata: !!p.rovinata });
       if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);

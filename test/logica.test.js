@@ -21,7 +21,7 @@ test('colpi necessari per ogni taglia e per ogni livello', () => {
     const st = inGioco(); st.gomitoli = [L.gomitolo(t, C, 200, 1)];
     assert.equal(svuota(st), n, t);
   }
-  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 19, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38, 38, 34, 36, 38, 32, 44].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
+  [15, 22, 30, 29, 19, 30, 31, 29, 29, 21, 19, 38, 28, 28, 30, 21, 30, 38, 22, 23, 38, 29, 35, 38, 40, 34, 36, 38, 32, 44].forEach((n, i) => assert.equal(svuota(inGioco(i)), n, `livello ${i + 1}`));
 });
 
 test('il tiragraffi salta una taglia e si ferma a XS', () => {
@@ -491,7 +491,7 @@ test('vicolo: nel muro ogni taglia ha la sua fessura, e i grandi restano dalla l
 });
 
 test('strada: i cartelli scorrono ognuno dalla sua parte, rientrano solo quando sono fuori, e il tempo della stanza li rallenta o li ferma', () => {
-  for (const n of [24, 25]) {
+  for (const n of [25]) {
     const st = inGioco(n), mobili = st.piattaforme.filter((p) => p.v), W = L.CAMPO.w; st.invulnerabile = true; assert.ok(mobili.length >= 3);
     for (let i = 0; i < 40 / L.PASSO; i++) {
       const prima = mobili.map((p) => p.x); L.passo(st, FERMO, L.PASSO);
@@ -505,15 +505,24 @@ test('strada: i cartelli scorrono ognuno dalla sua parte, rientrano solo quando 
 });
 
 test('strada: un cartello porta con sé l’oggetto fino alla parete; l’artiglio appeso invece resta sul muro', () => {
-  const st = inGioco(24), p = st.piattaforme.find((q) => q.v > 0); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.piattaforme = [p]; p.colpi = 0; p.x = 200;
+  const st = inGioco(25), p = st.piattaforme.find((q) => q.v); st.invulnerabile = true; Object.assign(p, { y: 215, v: 45 }); st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.piattaforme = [p]; p.colpi = 0; p.x = 200;
   st.oggetti = []; L.lasciaScelti(st, ['lisca'], 260, 150); const o = st.oggetti[0]; avanza(st, 1.5); const scarto = o.x - p.x; avanza(st, 2); assert.ok(Math.abs(o.x - p.x - scarto) < 0.5 && o.y === p.y - 15, 'viaggia con lui');
   o.resta = 60; p.x = 430 - p.w / 2; o.x = 430; for (let i = 0; i < 4 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); assert.ok(o.x <= L.CAMPO.w - 18); } assert.ok(o.y > p.y, 'uscito il cartello, cade');
   p.x = 200; st.gatto.x = 280; L.raccogli(st, 'artiglio'); L.passo(st, FUOCO, L.PASSO); avanza(st, 1); const a = st.graffi[0], dove = [a.x, a.y]; assert.equal(a.y, p.y + p.h); avanza(st, 1.5); assert.deepEqual([a.x, a.y], dove); assert.ok(p.x > 260);
 });
 
-test('strada, livello 25: fra i cartelli passano gli M e i più piccoli, i grandi restano sopra finché sono interi', () => {
-  const scende = (t) => { for (let k = 0; k < 4; k++) { const st = inGioco(24); st.invulnerabile = true; st.gomitoli = [L.gomitolo(t, 90 + k * 80, 100, k % 2 ? 1 : -1)]; for (let i = 0; i < 40 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); if (st.gomitoli[0].y > 420) return true; } } return false; };
-  assert.deepEqual(['XL', 'L', 'M', 'S', 'XS'].map(scende), [false, false, true, true, true]);
+test('strada, livello 25: il semaforo diventa rosso con un graffio, ferma tutto e poi si ricarica; intanto i graffi si fermano lì', () => {
+  const st = inGioco(24), g = st.gomitoli[0], graffia = () => { st.gatto.x = 230; L.passo(st, FUOCO, L.PASSO); while (st.graffi.some((a) => !a.appeso)) L.passo(st, FERMO, L.PASSO); }; st.gomitoli = [g]; st.invulnerabile = true;
+  assert.deepEqual(st.semaforo, { luce: 'verde', t: 0 }); avanza(st, 2); assert.equal(st.semaforo.luce, 'verde', 'da solo non cambia mai'); g.x = 60; g.vx = Math.abs(g.vx); graffia(); assert.equal(st.semaforo.luce, 'rosso'); assert.equal(st.graffi.length, 0);
+  const dove = [g.x, g.y], conto = st.cattura; avanza(st, L.SEMAFORO.rosso - 0.05); assert.deepEqual([g.x, g.y, st.cattura, L.ritmo(st)], [...dove, conto, 0]); avanza(st, 0.1); assert.equal(st.semaforo.luce, 'giallo'); assert.notEqual(g.x, dove[0]); assert.ok(st.cattura < conto);
+  g.x = 60; const resta = st.semaforo.t; L.raccogli(st, 'artiglio'); graffia(); assert.equal(st.semaforo.luce, 'giallo', 'finché è giallo non serve colpirlo'); assert.ok(st.semaforo.t < resta); const s = st.piattaforme[0]; assert.equal(st.graffi[0].y, s.y + s.h, 'l’artiglio ci resta appeso');
+  st.graffi = []; L.raccogli(st, 'focus'); const t = st.semaforo.t; avanza(st, 1); assert.equal(st.semaforo.t, t, 'con il focus non si ricarica'); st.tempi = []; avanza(st, t + 0.05); assert.equal(st.semaforo.luce, 'verde'); graffia(); assert.equal(st.semaforo.luce, 'rosso');
+  L.caricaLivello(st, 24); assert.equal(st.semaforo.luce, 'verde'); L.caricaLivello(st, 25); assert.equal(st.semaforo, null);
+});
+
+test('strada, livello 25: con il rosso i gomitoli fermi si attraversano, e chi ci è dentro quando riparte è al sicuro finché non ne esce', () => {
+  const st = inGioco(24); st.cattura = 60; st.gomitoli = [L.gomitolo('L', 300, P - 50, 1)]; L.cambiaLuce(st, 'rosso'); st.gatto.x = 300; avanza(st, 1); assert.equal(st.fase, 'gioco'); avanza(st, L.SEMAFORO.rosso - 0.9); assert.equal(st.semaforo.luce, 'giallo'); assert.equal(st.fase, 'gioco');
+  L.cambiaLuce(st, 'rosso'); st.gatto.x = 60; avanza(st, 0.2); st.gatto.x = 300; L.cambiaLuce(st, 'verde'); st.gatto.riparo = false; st.gomitoli = [L.gomitolo('L', 300, P - 50, 1)]; L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'colpito', 'con il verde invece si perde');
 });
 
 test('strada, livello 26: gli S restano nei lampioni finché non se ne rompe il vetro', () => {
@@ -523,13 +532,13 @@ test('strada, livello 26: gli S restano nei lampioni finché non se ne rompe il 
   st.piattaforme.splice(st.piattaforme.indexOf(vetri[0]), 1); avanza(st, 5); assert.equal(st.gomitoli.filter(chiuso).length, 3, 'esce solo quello');
 });
 
-test('strada, oggetti nelle piattaforme: nel 25 le forbici sopra e un topolino sotto, nel 26 la lisca nel vetro del secondo lampione', () => {
+test('strada, oggetti nelle piattaforme: la lisca nel vetro del secondo lampione', () => {
   // un pezzo alla volta, da solo e fermo: così si guarda che cosa ha dentro senza dover prendere la mira
   const dentro = (n) => inGioco(n).piattaforme.flatMap((q, i) => {
-    if (!q.colpi) return []; const st = inGioco(n), p = st.piattaforme[i]; st.invulnerabile = true; st.oggetti = []; st.piattaforme = [p]; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; const da = p.x; p.v = 0; if (n === 24) p.x = 150;
-    st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); assert.equal(st.piattaforme.length, 0); return presi(st).map((o) => `${o} ${n === 24 ? '' : `${da} `}${p.y}`);
+    if (!q.colpi) return []; const st = inGioco(n), p = st.piattaforme[i]; st.invulnerabile = true; st.oggetti = []; st.piattaforme = [p]; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; const da = p.x; p.v = 0;
+    st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); assert.equal(st.piattaforme.length, 0); return presi(st).map((o) => `${o} ${da} ${p.y}`);
   });
-  assert.deepEqual(dentro(24), ['forbici 215', 'topolino 360']); assert.deepEqual(dentro(25), ['lisca 120 157']);
+  assert.deepEqual(dentro(25), ['lisca 120 157']);
 });
 
 test('strada, livello 26: un topolino chiuso nel primo lampione da sinistra e uno nel terzo; cadono rompendo il vetro', () => {
@@ -1176,7 +1185,6 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
     23: ['1 dx dx: focus', '1 sx: artiglio', '2 sx: scatola', '5: pancia'],
     24: ['1 dx dx dx: lisca', '1 dx dx sx: topolino', '1 dx dx: topolino', '1 dx sx dx: lisca', '1 dx sx sx: topolino', '1 dx: forbici', '1 sx dx dx: lisca', '1 sx dx sx: topolino',
       '1 sx dx: lisca', '1 sx sx dx: lisca', '1 sx sx sx: topolino', '1 sx sx: focus', '2 dx: scatola', '2 sx: lisca', '2: erba'],
-    25: ['1 dx sx dx: soffio', '1 sx dx: erba', '2 dx: doppio', '2 sx: topolino'],
     26: ['1 sx dx: scatola', '1: forbici', '2: pancia', '6: doppio'], // il sesto è l'S del terzo lampione da sinistra
     27: ['1 dx dx: focus', '1 sx: scatola', '1: lisca', '2 dx sx: soffio', '2 sx: artiglio', '2: croccantini', '3: lisca'],
     28: ['1 dx dx dx: croccantini', '1 dx sx: pancia', '1 sx dx: erba', '1 sx: tiragraffi', '2 sx: scatola'],

@@ -2,8 +2,8 @@
 (function (L) {
   'use strict';
   const { LIVELLI, PARTI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
-    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
-    muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
+    limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviSemaforo, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
+    muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, fermi, alMassimo, guadagna,
     preparaParco, muoviParco, bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO,
     eFinale, preparaRete, presa, daSotto, strappa, colpita, muoviRete, salta, avvista, fugge, preparaCoda, muoviCoda } = L;
 
@@ -57,6 +57,7 @@
     st.letti = (l.letti || []).map(([x, w]) => ({ x, w, colpo: 0, dove: 0, peso: 0 }));
     st.robot = l.robot ? { x: l.robot, dir: l.robot < CAMPO.w / 2 ? 1 : -1, base: l.robot, tipo: null, gusto: 0 } : null; // tipo e gusto: l'oggetto che sta mangiando
     st.vento = l.vento ? { forza: l.vento, dir: 1, t: 0, soffio: 0, giro: 0, vel: 0 } : null; // t = a che punto è il ciclo; soffio = da 0 a 1; giro e vel = la girandola
+    st.semaforo = st.piattaforme.some((p) => p.aspetto === 'semaforo') ? { luce: 'verde', t: 0 } : null; // t = secondi che restano di rosso o di giallo
     st.treno = l.treno ? { fase: 'via', t: l.treno, topi: [], seme: Math.floor(Math.random() * 2 ** 31) } : null; // treno = secondi già passati: il primo arriva prima degli altri. seme: da lì vengono i topolini
     st.tappeti = (l.tappeti || []).map(([x, w, v]) => ({ x, w, v, giro: 0 }));
     preparaParco(st);
@@ -108,7 +109,7 @@
   const ripreso = (st) => !st.panico && st.livello === PARTI[1].da - 1;
   function riportaACasa(st) {
     for (const k of ['gomitoli', 'piattaforme', 'fondi', 'cavi', 'graffi', 'segni', 'oggetti', 'cuscini', 'bucato', 'oblo', 'pozze', 'letti', 'tappeti']) st[k] = [];
-    st.robot = st.vento = st.treno = null; st.inCasa = true;
+    st.robot = st.vento = st.treno = st.semaforo = null; st.inCasa = true;
     Object.assign(st.gatto, { x: CAMPO.w / 2, vx: 0, dir: 1, moto: 0, passo: 0, sparo: 0 });
   }
   // Il titolo della parte, prima di «Pronti…»: solo nel livello con cui comincia, e non di nuovo riprovandolo. Lo chiede la pagina: le regole e le prove non ne hanno bisogno.
@@ -174,7 +175,7 @@
     filtraGraffi(st, () => false);
     evento(st, 'ripulito', { x: k.x, scatola: st.scatola, bonus });
     guadagna(st, bonus.veloce + bonus.intatto);
-    posaOggetti(st);
+    posaOggetti(st); if (st.semaforo) st.semaforo = { luce: 'verde', t: 0 };
     Object.assign(k, { vx: 0, scivola: false, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, riparo: false, pancia: 0, soffio: 0 });
     st.attesaSparo = 0;
     fase(st, 'ripulito');
@@ -246,6 +247,7 @@
 
     const dtg = dt * ritmo(st) * (st.panico ? velocitaPanico(st) : 1);
     st.mondo += dtg;
+    if (st.semaforo) muoviSemaforo(st, dt, dtg);
     if (dtg > 0) { muoviAnte(st, dtg); muoviCeste(st, dtg); muoviCartelli(st, dtg); if (st.treno) muoviTreno(st, dtg); if (st.tappeti.length) muoviTappeti(st, dtg); muoviParco(st, dtg); } // il tempo rallentato o fermo vale anche per la stanza
     filtraGraffi(st, (a) => muoviGraffio(st, a, dt));
     for (const l of st.letti) l.colpo = Math.max(0, l.colpo - dtg);
@@ -287,9 +289,9 @@
     if (st.cattura !== null) { scadeCattura(st, dtg); if (st.fase !== 'gioco') return; }
     const k = st.gatto;
     const toccato = st.gomitoli.some((g) => toccaGatto(st, g));
-    // Con il focus i gomitoli fermi si attraversano. Se il tempo riparte mentre il gatto è
+    // Con il focus o il semaforo rosso i gomitoli fermi si attraversano. Se il tempo riparte mentre il gatto è
     // dentro un gomitolo, resta al sicuro finché non si separano.
-    if (toccato && effetto(st, 'focus')) k.riparo = true;
+    if (toccato && fermi(st)) k.riparo = true;
     // Lo stesso vale quando si perde la scatola: la protezione non scade a contatto.
     if (k.riparo && k.protetto <= 0 && !toccato) k.riparo = false;
     if (toccato && !st.invulnerabile && !k.riparo && !bloccato(k) && k.scatto <= 0 && k.protetto <= 0) colpisciGatto(st);

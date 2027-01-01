@@ -50,6 +50,11 @@
     piume: () => { fruscio(0.4, 480, 0.6, 180); nota(150, 60, 0.14, 'sine', 0.16); },
     mangiato: () => { fruscio(0.35, 500, 0.5, 2400); nota(300, 900, 0.2, 'sine', 0.14); nota(520, 390, 0.12, 'triangle', 0.14, 0.26); },
     avviso: () => { [0, 0.16, 0.3, 0.42, 0.52].forEach((r, i) => nota(520 + i * 60, 460 + i * 60, 0.05, 'triangle', 0.05, r)); fruscio(1, 420, 0.1, 900); },
+    semaforo: (e) => { // rosso: uno scatto e due note che scendono; giallo: si riparte; verde: è di nuovo pronto
+      if (e.luce === 'rosso') { fruscio(0.05, 1800, 0.35); nota(587, 587, 0.13, 'triangle', 0.16); nota(392, 380, 0.26, 'triangle', 0.16, 0.12); }
+      else if (e.luce === 'giallo') nota(330, 494, 0.14, 'triangle', 0.13);
+      else { nota(784, 784, 0.07, 'sine', 0.12); nota(988, 988, 0.11, 'sine', 0.12, 0.08); }
+    },
     raffica: () => { fruscio(1.5, 500, 0.42, 1500); fruscio(2.4, 1100, 0.3, 380, 0.7); },
     trenoArriva: () => { [370, 466].forEach((f) => nota(f, f * 0.98, 0.5, 'triangle', 0.1)); fruscio(2.6, 240, 0.5, 520, 0.3); },
     trenoParte: () => { nota(70, 190, 1.6, 'sawtooth', 0.05); fruscio(2, 420, 0.42, 200); },

@@ -10,7 +10,7 @@
 (function (L) {
   'use strict';
   const { mensola, cartone, aperto, conta, canna, riquadro, graticcio, cesta, fioriera, vaso, ventaglio, fila, staffa, anta, assicella, telo, rotolo,
-    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione, colonna, treno, cabine, cancello } = L;
+    cuscino, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, semaforo, lampione, colonna, treno, cabine, cancello } = L;
 
   // materiale = che cosa si graffia: cambia colore dello strappo e suono, non le regole
   const STANZE = [
@@ -205,12 +205,12 @@
       piattaforme: muro(217, 26, [0, 268], [332, 372], [426, 532]),
     },
     // ---- 25. Strada
-    // Due file di cartelli che scorrono in versi opposti: fra l'uno e l'altro passano gli M e i più piccoli. XL e L restano sopra finché non se ne rompe qualcuno.
+    // Strada libera e un semaforo: un graffio lo fa diventare rosso e ferma tutti i gomitoli. Quando usarlo lo decide chi gioca.
+    // Il gatto parte lì sotto, così il primo graffio fa capire a che cosa serve.
     {
       stanza: 12,
-      gomitoli: [['XL', 230, 90, 1, { sx: { dx: 'erba' }, dx: { sx: { dx: 'soffio' } } }], ['M', 80, 120, 1, { sx: 'topolino', dx: 'doppio' }]],
-      piattaforme: [...cartelli(215, 45, 96, 150, 'cfcc'), ...cartelli(360, -60, 96, 150, 'fccf', 40)],
-      nascosti: [[348, 225, 'forbici'], [238, 370, 'topolino']], // il cartello chiaro in mezzo sopra e il primo chiaro sotto
+      gomitoli: [['L', 75, 120, 1], ['L', 385, 90, -1], ['M', 140, 250, -1], ['S', 330, 260, 1]],
+      piattaforme: [semaforo(230, 130)],
     },
     // ---- 26. Strada
     // Quattro lampioni con un S dentro: ognuno esce solo quando se ne rompe il vetro, e i cartelli che passano sotto coprono il tiro.

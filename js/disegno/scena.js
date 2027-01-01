@@ -1,9 +1,9 @@
 /* Peng: mette insieme tutto quello che si vede durante il gioco. */
 (function (L, D) {
   'use strict';
-  const { LIVELLI, STANZE, PARTI, PANICO, CATTURA, RIPRESA, FASI, inIncubo, scenario, effetto, quotaCeste, presa, soffiaAllaRete } = L;
+  const { LIVELLI, STANZE, PARTI, PANICO, CATTURA, RIPRESA, FASI, inIncubo, scenario, effetto, fermi, quotaCeste, presa, soffiaAllaRete } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
-    disegnaPozza, increspa, letto, tappeti, rotaia, ruota, cabina, gabbia, aspirapolvere, vento, proietta, ombra, carrucole, cavi, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
+    disegnaPozza, increspa, letto, tappeti, rotaia, ruota, cabina, gabbia, aspirapolvere, vento, proietta, ombra, carrucole, cavi, semaforo, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
     disco, gatto, rete, reteViva, sipario, cartello, quantoFinale, finaleVisto, didascalia, LANA } = D;
 
   function stanza(c, n, quale) {
@@ -106,7 +106,7 @@
     if (quantoFinale(st) === 1) { finaleVisto(c, st, 1, k); if (fx) fx(c); didascalia(c, st); c.restore(); return; } // la stanza non si vede più
     c.drawImage(aLuce('fondo', fondo, luce), 0, 0, W, H);
     if (uscente) { c.globalAlpha = vecchia; c.drawImage(uscente.fondo, 0, 0, W, H); c.globalAlpha = 1; }
-    const gk = st.gatto, focus = effetto(st, 'focus'), erba = !!effetto(st, 'erba'), fermo = !!focus;
+    const gk = st.gatto, attesa = fermi(st), erba = !!effetto(st, 'erba'), fermo = attesa > 0;
     // A livello finito la stanza si spegne: pozze asciutte e lavatrici ferme.
     const finito = ['ripulito', 'ripresa', 'scelta', 'vittoria'].includes(st.fase), resta = !finito ? 1 : st.fase === 'ripulito' ? Math.max(0, 1 - st.tFase / 0.6) : 0;
     for (const p of ante) { const q = quantoAperta(p, t, fermo); if (q > 0) { interno(c, p, ora); if (p.chiusa) ribalta(c, p, k, t, fermo, fondo); } }
@@ -116,7 +116,7 @@
     ruota(c, st); gabbia(c, st); if (st.tappeti.length) tappeti(c, st); if (st.robot) aspirapolvere(c, st, t, fermo, finito);
     if (st.vento) vento(c, st, finito);
     if (erba) { c.fillStyle = 'rgba(170,230,90,.13)'; c.fillRect(0, 0, W, H); }
-    if (fermo) { c.fillStyle = 'rgba(150,215,255,.16)'; c.fillRect(0, 0, W, H); }
+    if (fermo) { c.fillStyle = effetto(st, 'focus') ? 'rgba(150,215,255,.16)' : 'rgba(255,110,90,.13)'; c.fillRect(0, 0, W, H); }
 
     const oggetto = (o, giu) => {
       c.save(); c.translate(o.x, o.y + giu);
@@ -130,10 +130,10 @@
     carrucole(c, st); cavi(c, st); rotaia(c, st);
     for (const { dentro, aspetto, corsa } of st.fondi) fondale(c, dentro, aspetto, corsa && corsa * quotaCeste(st));
     for (const a of st.graffi) graffio(c, a, t, STANZE[n].materiale);
-    for (const p of st.piattaforme) if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, fermo, fondo);
+    for (const p of st.piattaforme) if (p.aspetto === 'semaforo') semaforo(c, p, st.semaforo, t); else if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, fermo, fondo);
     for (const o of ombre) if (o.p) ombra(c, o);
     // Fermi e innocui: semitrasparenti, e lampeggiano quando il tempo sta per ripartire.
-    const innocui = fermo && !(focus.resto < 1.2 && Math.sin(t * 22) > 0);
+    const innocui = fermo && !(attesa < 1.2 && Math.sin(t * 22) > 0);
     if (innocui) c.globalAlpha = 0.55;
     // Chi è in una cabina della ruota, gomitolo o oggetti, sta fra il fondo e il davanti della cesta.
     for (const p of st.piattaforme) {

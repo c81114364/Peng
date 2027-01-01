@@ -40,7 +40,7 @@ La partita si salva sul dispositivo a ogni livello cominciato o finito e a ogni 
 | Fine livello, mai toccato | 500 punti; anche perdere la scatola conta come essere toccati |
 | Vite extra | a 25.000, 50.000, 75.000 e 100.000 punti, poi ogni 50.000 |
 
-I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 186.000 punti.
+I punti si sommano sempre, anche morendo. I valori stanno in `js/regole/punti.js`. I gomitoli di tutti i livelli valgono circa 224.000 punti.
 Il record resta sul dispositivo (`js/pagina/record.js`): si aggiorna a ogni pannello, anche in pausa. Le partite in cui si è usato il menu di prova non contano.
 
 ## Gattastrofe
@@ -78,8 +78,8 @@ Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 - 22: una tettoia a gradini aperta ai lati (`tettoia`); con la raffica i gomitoli scendono circa 7 volte su 10 dalla parte in cui soffia
 - 23: due stanze sospese con le pareti a fessure (`stanzetta`), e un L nel pozzo in mezzo, retto da due assicelle
 - 24: un muro in mezzo con una fessura per gli M e una per gli S (`muro`)
-- 25: due file di cartelli che scorrono in versi opposti; fra l'uno e l'altro passano gli M e i più piccoli (`cartelli`)
-- 26: quattro lampioni con un S dentro, che esce solo quando se ne rompe il vetro in fondo, e una fila di cartelli che copre il tiro (`lampione`)
+- 25: strada libera e un semaforo che ferma tutto quando lo si graffia (`semaforo`)
+- 26: quattro lampioni con un S dentro, che esce solo quando se ne rompe il vetro in fondo, e una fila di cartelli che scorrono e coprono il tiro (`lampione`, `cartelli`)
 - 27: due colonne che fanno tre corsie, e ai lati due tappeti mobili che portano il gatto verso il centro (`colonna`, `tappeti`)
 - 28: un treno arriva, si ferma con le porte aperte e riparte; finché è lì XL e L restano sopra (`treno`)
 - 29: una ruota panoramica: ogni cabina è una cesta che raccoglie un gomitolo in basso e lo versa in cima (`cabine`)
@@ -96,7 +96,8 @@ In camera, sui letti a molle, i gomitoli rimbalzano al doppio dell'altezza, ma m
 In corridoio i gomitoli piccoli stanno in corsie verticali: fra i fili di una tenda di perline, aperta in basso (`tenda`), e nelle colonne di una scarpiera, chiuse da uno sportellino ciascuna (`scarpiera`). L'aspirapolvere va avanti e indietro e mangia gli oggetti a terra; se trova il gatto torna indietro, quindi stargli davanti li protegge (`ASPIRAPOLVERE`).
 Nel primo livello del tetto i blocchetti sono appesi a dei cavi (`cavo`): le casette per uccelli si rompono, le scatole elettriche no. Nel secondo la tettoia ha tegole chiare che si rompono e ardesia scura che resta. Il vento soffia a raffiche, una volta per parte, e sposta i gomitoli: i piccoli più dei grandi, il gatto mai. Sposta un po' anche gli oggetti che cadono e, meno, quelli appoggiati: se sono su una piattaforma scivolano fino al bordo e cadono. Un secondo prima la girandola comincia a girare e il nastro si alza dalla parte in cui soffierà (`VENTO`; `vento` nel livello dice quanto spinge).
 Nel vicolo i muri scuri hanno fessure. Un gomitolo passa se è più piccolo della fessura e ci arriva quasi in cima al rimbalzo, quando sale e scende piano: per questo ogni taglia ha la sua, all'altezza a cui rimbalza da terra. Chi è troppo grande torna indietro (`fessura`, dentro `js/regole/gomitoli.js`).
-Nella strada i cartelli scorrono su un cavo: usciti da un lato rientrano dall'altro, vanno più piano dei gomitoli e portano con sé gli oggetti che ci cadono sopra (`muoviCartelli`, dentro `js/regole/ostacoli.js`). L'artiglio appeso invece resta dov'è: lo strappo è sul muro, non sul cartello.
+Nella strada il semaforo è sempre verde finché non lo si graffia: allora resta rosso 3 secondi e i gomitoli sono fermi e innocui, come con il focus, compreso il conto della cattura. Poi il giallo si riempie per 8 secondi, ed è di nuovo pronto (`SEMAFORO`, dentro `js/regole/ostacoli.js`). Mentre non è verde ferma i graffi come qualsiasi piattaforma fissa.
+Nel livello dopo i cartelli scorrono su un cavo: usciti da un lato rientrano dall'altro, vanno più piano dei gomitoli e portano con sé gli oggetti che ci cadono sopra (`muoviCartelli`, dentro `js/regole/ostacoli.js`). L'artiglio appeso invece resta dov'è: lo strappo è sul muro, non sul cartello.
 Nella metropolitana i tappeti mobili portano il gatto e gli oggetti a terra, non i gomitoli (`muoviTappeti`, dentro `js/regole/ambiente.js`). Il treno ripete sempre lo stesso giro: avviso, arrivo, porte aperte per 5 secondi, partenza (`TRENO`, dentro `js/regole/ostacoli.js`). Il gomitolo che si trova davanti salta sul tetto o si tuffa sotto (`URTO`, dentro `js/regole/gomitoli.js`), e le porte aspettano chi ci sta passando. A ogni fermata da ogni porta escono da 0 a 3 topolini (`TRENO.topi`): sono gli unici oggetti che arrivano a caso.
 Nel parco le cabine della ruota fanno un giro in 14 secondi (`RUOTA`). M, S e XS che cadono in una cesta vuota salgono con lei e in cima vengono versati, così restano in gioco anche in alto; L e XL ci rimbalzano sopra, e chi è appena stato versato prima deve toccare terra. Un graffio rovescia la cesta subito: colpita a sinistra versa a destra, e viceversa. Per 0,7 secondi non ferma niente. Gli oggetti che ci cadono viaggiano dentro e spariscono dopo 6 secondi come gli altri; rovesciandola cadono fino a terra, e con un graffio esce anche quello che c'è nascosto. Nel cancello, rotto un lucchetto, si aprono le due sbarre della sua cella: chi c'è dentro scende e il lucchetto di sopra è a tiro. Regole in `js/regole/parco.js`, disegno in `js/disegno/parco.js`.
 Dal livello 23 c'è l'accalappiagatti: 60 secondi, poi si perde una vita (`CATTURA`, dentro `js/regole/partita.js`; la rete è in `js/disegno/cattura.js`). Il conto si ferma con il focus e in pausa, rallenta con l'erba gatta e ticchetta negli ultimi dieci secondi. Scatola e Difesa non salvano. In Gattastrofe non c'è.
@@ -145,7 +146,7 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `graffi.js` | lancio e salita dei graffi, che cosa succede quando colpiscono |
 | `gomitoli.js` | taglie, velocità e rimbalzi |
 | `ambiente.js` | vento, pozze, letti a molle, tappeti mobili |
-| `ostacoli.js` | ante, ceste, cuscini che cadono, lavatrici, aspirapolvere, treno |
+| `ostacoli.js` | ante, ceste, cartelli, semaforo, cuscini che cadono, lavatrici, aspirapolvere, treno |
 | `parco.js` | ruota panoramica e cancello: pezzi e movimenti |
 | `punti.js` | quanto vale ogni gomitolo, premi di fine livello, soglie delle vite extra |
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
@@ -223,6 +224,6 @@ node strumenti/banco.js --panico --difesa pancia --partite 24
 - **Scatto felino**: nelle misure aiuta quanto furia e soffio (69% di livelli vinti contro il 54% senza niente, misurati prima di mettere gli oggetti nei livelli), ma giocando si usa poco. Lasciato com'è per ora.
 - **Primi commenti di chi prova il gioco** (gennaio 2027, poche persone):
   - 15, 16 e 19 sono i meno amati, perché si scivola o ci sono molti gomitoli piccoli; nel 16 dà fastidio la pozza al centro. Anche il 21 piace poco. Sono difficili, non sbagliati: restano così.
-  - 25 e 26 annoiano. Il 26 resta, è il più interessante dei due; il 25 è da rifare. Nel 25 due file di cartelli lasciano libero circa il 13% del campo, quindi quasi ogni graffio finisce su un cartello; nel 26 è libera circa metà.
+  - 25 e 26 annoiano. Il 26 resta, è il più interessante dei due; il 25 è stato rifatto con il semaforo. Prima aveva due file di cartelli che lasciavano libero circa il 13% del campo, quindi quasi ogni graffio finiva su un cartello; nel 26 è libera circa metà.
   - Gattastrofe: se si schiva e basta, dopo una decina di secondi non scende più niente. È voluto (`limite`): senza scoppi non si fanno punti e non si sale.
 - **Livelli più difficili**: 14, vinto due volte su cinque, poi 18 e 19, poco più di una su due (giocatore automatico, 40 partite a livello, margine di circa 15 punti); i più facili sono 5 e 13 (90%).

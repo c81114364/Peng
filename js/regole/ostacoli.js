@@ -1,4 +1,4 @@
-/* Peng: quello che nella stanza si muove da solo: ante, ceste, cartelli, cuscini che cadono, lavatrici, aspirapolvere. */
+/* Peng: quello che nella stanza si muove o cambia da solo: ante, ceste, cartelli, semaforo, cuscini che cadono, lavatrici, aspirapolvere. */
 (function (L) {
   'use strict';
   const { OGGETTO, GRAVITA, GATTO, CAMPO, PANCIA, GOMITOLI, SPINTA, limita, evento, caso, filtraGraffi, gomitolo, lasciaOggetto } = L;
@@ -67,6 +67,15 @@
   // I cartelli scorrono sul cavo del tram. Vanno più piano dei gomitoli, che quindi si staccano sempre da chi li urta.
   function muoviCartelli(st, dt) {
     for (const p of st.piattaforme) if (p.v) { p.x += p.v * dt; if (p.v > 0 && p.x >= CAMPO.w) p.x -= p.giro; else if (p.v < 0 && p.x <= -p.w) p.x += p.giro; }
+  }
+
+  // Il semaforo: verde è pronto, e un graffio lo fa diventare rosso. Con il rosso si ferma tutto come con il focus, poi il giallo è la ricarica.
+  // rosso e giallo = quanti secondi durano. Il rosso segue l'orologio vero, il giallo quello della stanza: l'erba gatta lo allunga.
+  const SEMAFORO = { rosso: 3, giallo: 8 };
+  function cambiaLuce(st, luce) { st.semaforo = { luce, t: SEMAFORO[luce] || 0 }; evento(st, 'semaforo', { luce, x: st.gatto.x }); }
+  function muoviSemaforo(st, dt, dtg) {
+    const s = st.semaforo; if (s.luce === 'verde' || (s.t -= s.luce === 'rosso' ? dt : dtg) > 0) return;
+    cambiaLuce(st, s.luce === 'rosso' ? 'giallo' : 'verde');
   }
 
   // Il treno a ogni fermata lascia da ogni porta un numero a caso di topolini, da 0 a TRENO.topi: sono gli unici oggetti a caso del gioco.
@@ -159,5 +168,5 @@
     evento(st, 'mangiato', { x: o.x, oggetto: o.tipo });
   }
 
-  Object.assign(L, { TRENO, muoviTreno, ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, quotaCeste, muoviCartelli, muoviCuscini, aspirato, muoviBucato, muoviRobot });
+  Object.assign(L, { TRENO, muoviTreno, ANTA, CARRUCOLA, LAVATRICE, CUSCINO, ASPIRAPOLVERE, muoviAnte, muoviCeste, quotaCeste, muoviCartelli, SEMAFORO, cambiaLuce, muoviSemaforo, muoviCuscini, aspirato, muoviBucato, muoviRobot });
 })(globalThis.Logica = globalThis.Logica || {});

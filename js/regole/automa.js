@@ -3,7 +3,7 @@
    e può avere un tempo di reazione. */
 (function (L) {
   'use strict';
-  const { CAMPO, PASSO, OGGETTI, limita, passo, effetto, ritmo } = L;
+  const { CAMPO, PASSO, OGGETTI, limita, passo, fermi, ritmo } = L;
 
   // errore = pixel di imprecisione tipica nel vedere un gomitolo, reazione = secondi fra decisione e movimento
   const GIOCATORI = {
@@ -21,7 +21,7 @@
     gatto: { ...st.gatto }, caselle: { ...st.caselle },
     gomitoli: st.gomitoli.map((g) => ({ ...g, dentro: null, sopra: [...g.sopra], sotto: [...g.sotto] })), graffi: st.graffi.map((a) => ({ ...a })),
     tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })), letti: st.letti.map((l) => ({ ...l })), cuscini: st.cuscini.map((q) => ({ ...q })),
-    robot: st.robot && { ...st.robot }, vento: st.vento && { ...st.vento }, treno: st.treno && { ...st.treno }, rete: st.rete && { ...st.rete },
+    robot: st.robot && { ...st.robot }, semaforo: st.semaforo && { ...st.semaforo }, vento: st.vento && { ...st.vento }, treno: st.treno && { ...st.treno }, rete: st.rete && { ...st.rete },
     piattaforme: st.piattaforme.map((p) => ({ ...p, nascosto: null })), bucato: st.bucato.map((b) => ({ ...b, g: { ...b.g, dentro: null } })),
   });
 
@@ -98,7 +98,7 @@
       return e;
     };
     const libero = vista.graffi.length < (vista.caselle.graffio === 'doppio' ? 2 : 1);
-    const passetto = effetto(vista, 'focus') ? 16 : 40; // con i gomitoli fermi ci si mette proprio sotto, un passo alla volta
+    const passetto = fermi(vista) ? 16 : 40; // con i gomitoli fermi ci si mette proprio sotto, un passo alla volta
     let mossa = null, migliore = -Infinity, vivo = 0;
     for (const prima of [0, -1, 1]) for (const poi of [0, -1, 1]) for (const fuoco of libero ? [true, false] : [false]) {
       const e = prudente([[prima, 0.3], [poi, 0.6]], fuoco);

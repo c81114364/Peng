@@ -76,6 +76,8 @@
   // v = pixel al secondo, negativa verso sinistra. chi = una lettera per cartello: c si rompe, f è fisso. da = dove comincia il primo.
   // giro = quanto è lungo il percorso: deve bastare perché un cartello sparisca del tutto prima di ricomparire.
   const cartelli = (y, v, w, distanza, chi, da = 0) => [...chi].map((t, i) => ({ x: da + i * distanza, y, w, h: 20, v, giro: distanza * chi.length, ...(t === 'c' ? { colpi: 1, aspetto: 'freccia' } : { aspetto: 'frecciaFissa' }) }));
+  // Semaforo appeso a un cavo in mezzo alla strada: è fisso, ma un graffio lo fa diventare rosso (SEMAFORO, in ostacoli.js). x = il centro.
+  const semaforo = (x, y) => ({ x: x - 20, y, w: 40, h: 104, aspetto: 'semaforo' });
   // Lampione con un gomitolo chiuso dentro: solo il vetro in fondo si rompe. w e h = misure di fuori.
   const lampione = (x, y, w = 58, h = 86, s = 9) => {
     const dentro = { x, y, w, h, s };
@@ -89,5 +91,5 @@
   const treno = (y, h = 74) => [[0, 82], [82, 60, true], [142, 156], [298, 60, true], [358, 82]].map(([scarto, w, porta]) => ({ x: -999, y, w, h, scarto, vx: 0, aspetto: porta ? 'porta' : 'carrozza', ...(porta ? { chiusa: false, apertura: 0 } : {}) }));
 
   Object.assign(L, { mensola, cartone, fioriera, telo, cuscino, vaso, assicella, conta, riquadro, aperto, cesta, canna, graticcio, fila, staffa, rotolo,
-    anta, ventaglio, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, lampione, colonna, treno });
+    anta, ventaglio, tenda, scarpiera, cavo, tettoia, muro, stanzetta, cartelli, semaforo, lampione, colonna, treno });
 })(globalThis.Logica = globalThis.Logica || {});
