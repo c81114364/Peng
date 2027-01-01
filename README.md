@@ -88,7 +88,7 @@ Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 
 Il soffitto sta appena sopra il punto più alto che un gomitolo può raggiungere rimbalzando da terra (`CAMPO`, dentro `js/regole/base.js`). Restando fermi, in ogni livello passano almeno quattro secondi prima di essere toccati: lo controlla una prova.
 
-Tutto quello che chiude, tranne i vasi, è fatto di pezzi piccoli da un colpo: si rompe solo quello che il graffio tocca (`pezzi`). Un gomitolo passa solo da un buco più largo di lui. Della carta ogni graffio stacca lo strappo più basso (`rotolo`).
+Tutto quello che chiude, tranne i vasi, è fatto di pezzi piccoli da un colpo: si rompe solo quello che il graffio tocca (`pezzi`). Conta l'unghia di mezzo; se lì c'è un buco, anche quelle ai lati, che si fermano sul pezzo accanto invece di passarci sopra (`unghia`, in `GRAFFIO`). Un gomitolo passa solo da un buco più largo di lui. Della carta ogni graffio stacca lo strappo più basso (`rotolo`).
 In cucina i pensili hanno ante a ribalta: chiuse lasciano passare graffi e gomitoli, aperte li fermano. Tremano prima di muoversi e restano dove sono finché qualcosa le blocca (tempi in `ANTA`, dentro `js/regole/ostacoli.js`).
 In lavanderia due lavatrici sono collegate da un tubo: il gomitolo che entra in un oblò esce dall'altro dopo 1,6 secondi, e intanto l'oblò d'uscita è acceso. Ne passa uno alla volta, poi restano chiuse altri 3 secondi: l'anello che si riempie dice quanto manca (`LAVATRICE`).
 In bagno, sulle pozze, il gatto si ferma e si gira scivolando per circa 45 pixel; all'asciutto torna ad avere presa (`POZZA`).

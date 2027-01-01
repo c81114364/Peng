@@ -4,7 +4,7 @@
   const { STATISTICHE, CAMPO, ZAMPATA, STANZE, scenario, CUSCINO, TAGLIE, GOMITOLI, SPINTA, PANCIA, nuovoId, evento, gomitolo, limita,
     lasciaScelti, dividiContenuto, rovescia, cambiaLuce, PUNTI, guadagna } = L;
 
-  const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1, taglio: 0.3 }; // sconto = secondi tolti da ogni colpo dato mentre è occupato, taglio = pausa fra una sforbiciata e l'altra
+  const GRAFFIO = { v: 672, partenza: 52, appeso: 3, sconto: 1, taglio: 0.3, unghia: 6.4 }; // unghia = quanto distano dal centro le due unghie ai lati, sconto = secondi tolti da ogni colpo dato mentre è occupato, taglio = pausa fra una sforbiciata e l'altra
   const velocitaGraffio = (st) => GRAFFIO.v * (1 + st.gradi.graffio * STATISTICHE.graffio.passo);
 
   function toccaFilo(g, a) {
@@ -44,16 +44,22 @@
       evento(st, 'aggancio', { x: a.x, y });
       return true;
     };
-    for (const p of st.piattaforme) {
-      const sotto = p.y + p.h;
+    // Conta il pezzo sopra l'unghia di mezzo; se lì c'è un buco, quello che si può rompere toccato dalle unghie ai lati.
+    // Altrimenti, sparando fra due pezzi, il graffio passerebbe sopra a quello rimasto senza romperlo.
+    let p = null, vicino = Infinity;
+    for (const q of st.piattaforme) {
+      const sotto = q.y + q.h, lato = Math.max(0, q.x - a.x, a.x - q.x - q.w);
       // A una cesta che scende incontro al graffio si lascia un pixel: fra un passo e l'altro si sono già incrociati.
-      if (p.chiusa || a.x < p.x || a.x > p.x + p.w || prima < sotto - (p.corsa || p.angolo !== undefined ? 1 : 0) || a.y > sotto) continue;
+      if (q.chiusa || lato >= vicino || lato > (q.colpi ? GRAFFIO.unghia : 0) || prima < sotto - (q.corsa || q.angolo !== undefined ? 1 : 0) || a.y > sotto) continue;
+      p = q; vicino = lato;
+    }
+    if (p) {
       if (p.angolo !== undefined) { // una cabina della ruota: colpita a sinistra versa a destra, e viceversa. Quello che c'era nascosto cade fino a terra
         rovescia(st, p, a.x < p.x + p.w / 2 ? 1 : -1); const gia = st.oggetti.length; lasciaScelti(st, p.nascosto || [], p.x + p.w / 2, p.y);
         for (const o of st.oggetti.slice(gia)) o.versato = true; p.nascosto = null; return false;
       }
       if (p.aspetto === 'semaforo' && st.semaforo.luce === 'verde') { cambiaLuce(st, 'rosso'); return false; }
-      if (!p.colpi) return aggancia(sotto);
+      if (!p.colpi) return aggancia(p.y + p.h);
       evento(st, p.colpi > 1 ? 'crepa' : 'rottura', { x: p.x, y: p.y, w: p.w, h: p.h, aspetto: p.aspetto, rovinata: !!p.rovinata });
       if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);
       else {

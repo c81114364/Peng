@@ -3,7 +3,7 @@
   'use strict';
   const { LIVELLI, STANZE, PARTI, PANICO, CATTURA, RIPRESA, FASI, inIncubo, scenario, effetto, fermi, quotaCeste, presa, soffiaAllaRete } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
-    disegnaPozza, increspa, letto, tappeti, rotaia, ruota, cabina, gabbia, aspirapolvere, vento, proietta, ombra, carrucole, cavi, semaforo, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
+    disegnaPozza, increspa, letto, tappeti, rotaia, ruota, cabina, gabbia, aspirapolvere, vento, proietta, ombra, carrucole, cavi, semaforo, haFondale, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
     disco, gatto, rete, reteViva, sipario, cartello, quantoFinale, finaleVisto, didascalia, LANA } = D;
 
   function stanza(c, n, quale) {
@@ -15,6 +15,9 @@
 
   const ALTO_LETTO = 12; // quanto sta sopra il pavimento il gatto seduto sul letto
   let fondo = null, chiaveFondo = '', segniFatti = null, quantiSegni = 0;
+  // I fondali fermi delle piattaforme (canna fumaria, scatoloni, quadri…) stanno davanti al muro: hanno una tela loro, con sopra i segni dei graffi.
+  let pannelli = null;
+  const fermoDietro = (q) => !q.corsa && haFondale(q.aspetto);
   // Col tocco la tela copre lo schermo: attorno al campo la stanza continua, specchiata e in ombra, oltre una cornice di legno.
   let contorno = null, chiaveContorno = '';
   // In Panico la stanza resta la stessa per dieci livelli: a ogni livello i graffi vecchi sbiadiscono, o coprirebbero il muro.
@@ -74,6 +77,8 @@
       if (fatta) fondo = fatta.fondo; else { fondo = tela(W * k, H * k); const f = fondo.getContext('2d'); f.scale(k, k); arreda(f, { ...livello, quale }, ante, st.oblo); }
       if (fatta && fatta.contorno) { contorno = fatta.contorno; chiaveContorno = fatta.chiaveQ; }
       chiaveFondo = chiave; segniFatti = st.segni; quantiSegni = 0;
+      const dietro = st.fondi.filter(fermoDietro); pannelli = dietro.length ? tela(W * k, H * k) : null;
+      if (pannelli) { const f = pannelli.getContext('2d'); f.scale(k, k); for (const q of dietro) fondale(f, q.dentro, q.aspetto, 0); f.beginPath(); for (const { dentro: d } of dietro) f.rect(d.x, d.y, d.w, d.h); f.clip(); } // i segni solo sui pannelli
       pulito = null; if (st.panico) { pulito = (fatta && fatta.pulito) || copia(fondo); sbiaditoA = st.livello; }
     }
     ultima = st;
@@ -90,7 +95,7 @@
     const luce = !alba || ['furgone', 'finita'].includes(st.fase) ? 0 : ['libero', 'vittoria'].includes(st.fase) ? 1 : st.rete.luce;
     if (quantiSegni < st.segni.length) {
       const f = fondo.getContext('2d'); f.save(); if (ambiente.cielo) { f.beginPath(); f.rect(0, ambiente.cielo, W, H); f.clip(); } // nel cielo non restano segni
-      while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++], STANZE[n].materiale);
+      while (quantiSegni < st.segni.length) { const s = st.segni[quantiSegni++]; segno(f, s, STANZE[n].materiale); if (pannelli) segno(pannelli.getContext('2d'), s, STANZE[n].materiale); }
       f.restore();
     }
     if (quadro) {
@@ -128,7 +133,8 @@
     const ombre = [...st.gomitoli.filter((g) => g.cabina === null).map((g) => proietta(st, g.x, g.y, g.r)), ...st.cuscini.map((q) => proietta(st, q.x + q.w / 2, q.y + q.h / 2, q.w / 2)), ...inVista.filter((o) => o.cabina === null).map((o) => proietta(st, o.x, o.y, 15))].flat();
     for (const o of ombre) if (!o.p) ombra(c, o);
     carrucole(c, st); cavi(c, st); rotaia(c, st);
-    for (const { dentro, aspetto, corsa } of st.fondi) fondale(c, dentro, aspetto, corsa && corsa * quotaCeste(st));
+    if (pannelli) c.drawImage(pannelli, 0, 0, W, H);
+    for (const q of st.fondi) if (q.corsa) fondale(c, q.dentro, q.aspetto, q.corsa * quotaCeste(st));
     for (const a of st.graffi) graffio(c, a, t, STANZE[n].materiale);
     for (const p of st.piattaforme) if (p.aspetto === 'semaforo') semaforo(c, p, st.semaforo, t); else if (p.aspetto !== 'anta') piattaforma(c, p); else if (!p.chiusa) ribalta(c, p, k, t, fermo, fondo);
     for (const o of ombre) if (o.p) ombra(c, o);

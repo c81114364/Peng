@@ -1363,6 +1363,16 @@ test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () 
   assert.equal(st.fase, 'vittoria');
 });
 
+test('il graffio non passa mai sopra a un pezzo che si rompe: se l’unghia di mezzo trova un buco, contano quelle ai lati', () => {
+  const U = L.GRAFFIO.unghia, pezzo = (x, y, colpi = 1) => ({ x, y, w: 38, h: 12, aspetto: 'mattone', ...(colpi ? { colpi } : {}) });
+  const spara = (x, ...pezzi) => { const st = inGioco(); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 560, 1)]; st.gomitoli[0].vx = 0; st.piattaforme = pezzi; st.gatto.x = x; L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); return st.piattaforme.map((p) => p.x); };
+  assert.deepEqual(spara(230, pezzo(194, 300), pezzo(232, 300)), [232], 'prima quello sopra l’unghia di mezzo'); assert.deepEqual(spara(234, pezzo(194, 300), pezzo(232, 300)), [194]);
+  assert.deepEqual(spara(230, pezzo(232, 300)), [], 'poi quello accanto'); assert.deepEqual(spara(232 - U - 0.5, pezzo(232, 300)), [232], 'più in là passa'); assert.deepEqual(spara(270 + U + 0.5, pezzo(232, 300)), [232]);
+  assert.deepEqual(spara(230, pezzo(232, 300, 0), pezzo(194, 200)), [232], 'un pezzo fisso ferma solo l’unghia di mezzo');
+  const st = inGioco(5); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 20, 560, 1)]; st.gomitoli[0].vx = 0; for (let i = 0; i < 6; i++) { L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); }
+  const k = st.gatto.x; assert.equal(st.piattaforme.length, 50); assert.ok(st.piattaforme.every((p) => k + U < p.x || k - U > p.x + p.w), 'livello 6: da dove si parte sei graffi aprono un passaggio pulito, uno per piano');
+});
+
 test('i graffi finiti lasciano un segno, che sparisce quando si ricarica il livello', () => {
   const st = inGioco(); st.gomitoli = [L.gomitolo('XS', 30, 300, 1)]; st.gomitoli[0].vx = 0; st.invulnerabile = true;
   L.passo(st, FUOCO, L.PASSO); assert.equal(st.segni.length, 0);

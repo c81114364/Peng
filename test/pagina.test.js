@@ -291,6 +291,19 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     assert.equal(await p.evaluate(() => Peng.stato.livello), 98); await p.evaluate(() => { const s = Peng.stato; s.invulnerabile = false; s.gomitoli = [Logica.gomitolo('L', s.gatto.x, 560, 1)]; }); await quando(p, () => Peng.stato.fase === 'risveglio'); await quando(p, () => document.getElementById('app').dataset.stanza === '8'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('#pannello'), /Era solo un incubo!.*3 vite avanzate: \+15\.000 punti/);
   }));
 
+  test('i segni dei graffi restano anche sui pannelli dietro alle piattaforme, e spariscono cambiando livello', () => conPagina({}, async (p) => {
+    const r = await p.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 460; c.height = 638; const k = c.getContext('2d', { willReadFrequently: true });
+      const foto = (st) => { k.setTransform(1, 0, 0, 1, 0, 0); Disegno.scena(k, st, 1, 3, null, null); return k.getImageData(0, 0, 460, 638).data; };
+      const diversi = (a, b, d) => { let n = 0; for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) if (Math.abs(a[(y * 460 + x) * 4] - b[(y * 460 + x) * 4]) > 3) n++; return n; };
+      return [5, 6, 7, 17, 20, 23, 26].map((n) => {
+        const st = Logica.nuovaPartita(n - 1); Object.assign(st, { fase: 'gioco', gomitoli: [], oggetti: [], piattaforme: [] }); const d = Object.fromEntries(Object.entries(st.fondi[0].dentro).map(([q, v]) => [q, Math.round(v)])), prima = foto(st);
+        st.segni.push({ id: 3, x: d.x + d.w / 2, y: 4 }); const dopo = foto(st); st.segni = []; return [n, diversi(prima, dopo, d) > d.h, diversi(prima, foto(st), d)];
+      });
+    });
+    for (const [n, segnato, resti] of r) assert.deepEqual([segnato, resti], [true, 0], `livello ${n}`);
+  }));
+
   test('panico: la stanza dopo, preparata a pezzi, è uguale a quella disegnata in una volta, e la vecchia sfuma', () => conPagina({}, async (p) => {
     const diversi = await p.evaluate(() => {
       const c = document.createElement('canvas'); c.width = 460; c.height = 638; const k = c.getContext('2d', { willReadFrequently: true });

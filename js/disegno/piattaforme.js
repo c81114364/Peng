@@ -23,8 +23,9 @@
     c.fillStyle = 'rgba(40,30,50,.14)'; c.fillRect(0, h - 6, w, 8); c.restore();
   }
   // Gruppi di pezzi: il fondale va dietro ai gomitoli, i pezzi davanti. Resta anche quando i pezzi sono tutti rotti. spinta = spostamento delle ceste.
+  const haFondale = (aspetto) => !['graticcio', 'piatto', 'asciugamano'].includes(aspetto); // dietro a questi si vede la stanza
   function fondale(c, d, aspetto, spinta) {
-    if (['graticcio', 'piatto', 'asciugamano'].includes(aspetto)) return; // dietro si vede la stanza
+    if (!haFondale(aspetto)) return;
     const { w, h, s } = d; c.save(); c.translate(d.x, d.y + spinta); c.fillStyle = 'rgba(25,15,40,.2)'; c.fillRect(7, 8, w, h);
     if (aspetto === 'scatolone') { // appeso alle travi
       tratto(c, '#2b2238', 2.4, () => { for (const x of [s / 2, w - s / 2]) { c.moveTo(x, 0); c.lineTo(x, -d.y); } });
@@ -261,5 +262,5 @@
     c.restore();
   }
 
-  Object.assign(D, { FISSO, cuscino, fondale, carrucole, cavi, semaforo, piattaforma });
+  Object.assign(D, { FISSO, cuscino, haFondale, fondale, carrucole, cavi, semaforo, piattaforma });
 })(Logica, globalThis.Disegno = globalThis.Disegno || {});
