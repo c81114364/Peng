@@ -61,7 +61,7 @@
     // ---- 6. Solaio
     // Le XS partono da tre piani diversi della canna fumaria e scendono un piano alla volta. Rompere i mattoni apre scorciatoie.
     {
-      stanza: 2, gatto: 287, // al centro di una colonna di mattoni: a metà fra due servirebbero due graffi per piano
+      stanza: 2,
       gomitoli: [...conta(16, (i) => ['XS', 126 + i * 208 / 15, 50 + (i % 3) * 132 + (i * 11) % 26, i % 2 ? 1 : -1]), ['M', 60, 70, -1, { sx: 'pancia' }], ['M', 400, 110, 1, { dx: 'erba' }]],
       piattaforme: canna(102, 6), nascosti: [[251, 436, 'doppio'], [133, 370, 'artiglio'], [209, 238, 'scatola']], // piani 1, 2 e 4 dal basso
       tutteRotte: 'lisca',
