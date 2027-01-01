@@ -68,7 +68,8 @@
       sparsi: [[230, 60, 'topolino']], // scende di corsa un piano dopo l'altro
     },
     // ---- 7. Giardino
-    { stanza: 3, gomitoli: [['XL', 230, 230, 1, { sx: { sx: 'doppio' }, dx: { dx: { sx: 'pancia' } } }]], piattaforme: riquadro('cassa', 134, 150, 8, 7), nascosti: [[218, 339, 'forbici'], [242, 339, 'forbici']], tutteRotte: 'croccantini' },
+    // La cassa è di lato: se fosse sopra al gatto, il livello si vincerebbe stando fermi a graffiare.
+    { stanza: 3, gomitoli: [['XL', 338, 230, 1, { sx: { sx: 'doppio' }, dx: { dx: { sx: 'pancia' } } }]], piattaforme: riquadro('cassa', 242, 150, 8, 7), nascosti: [[326, 339, 'forbici'], [350, 339, 'forbici']], tutteRotte: 'croccantini' },
     // ---- 8. Giardino
     {
       stanza: 3,
@@ -118,12 +119,12 @@
       nascosti: [[154, 298, 'scatto'], [382, 298, 'forbici']], sparsi: [[230, 275, 'topolino']],
     },
     // ---- 14. Lavanderia
-    // Tante XS chiuse sopra una fila di assicelle da parete a parete: ogni assicella rotta è un buco da cui possono cadere.
+    // Tante XS chiuse fra il soffitto e una fila di assicelle da parete a parete: ogni assicella rotta è un buco da cui possono cadere.
     {
       stanza: 6,
-      gomitoli: conta(28, (i) => ['XS', Math.round((i + 0.5) * 460 / 28), 170 + (i * 29) % 68, i % 3 ? 1 : -1]),
-      piattaforme: conta(9, (i) => assicella(5 + i * 50, 280)), oblo: [[100, 542], [356, 438]],
-      nascosti: [[230, 286, 'lisca'], [430, 286, 'doppio'], [30, 286, 'pancia']],
+      gomitoli: conta(28, (i) => ['XS', Math.round((i + 0.5) * 460 / 28), 9 + (i * 29) % 68, i % 3 ? 1 : -1]),
+      piattaforme: conta(9, (i) => assicella(5 + i * 50, 119)), oblo: [[100, 542], [356, 438]],
+      nascosti: [[230, 125, 'lisca'], [430, 125, 'doppio'], [30, 125, 'pancia']],
     },
     // ---- 15. Bagno
     // pozze: inizio e larghezza. quale = ambientazione, se non segue l'ordine: qui prima la sera, poi il giorno.

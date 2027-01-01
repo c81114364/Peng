@@ -72,7 +72,7 @@ Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 - 11: i gomitoli partono tutti sopra i pensili, dove un varco scorre (`ventaglio`); sotto, due ante che si alternano e tre piatti da rompere
 - 12: XL sopra una fila di piatti con un'anta al centro
 - 13: gomitoli chiusi in alto, l'uscita è la lavatrice
-- 14: tante XS sopra una fila di assicelle
+- 14: tante XS fra il soffitto e una fila di assicelle
 - 16: due strisce di carta igienica
 - 21: tre file di blocchetti appesi, lontane abbastanza da non incastrare i gomitoli
 - 22: una tettoia a gradini aperta ai lati (`tettoia`); con la raffica i gomitoli scendono circa 7 volte su 10 dalla parte in cui soffia
