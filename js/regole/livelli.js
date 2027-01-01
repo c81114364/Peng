@@ -179,9 +179,10 @@
     // ---- 21. Tetto
     // vento: quanto spinge, in pixel al secondo. Come un pachinko: le XS chiuse in alto, come nel 14, e sotto file sfalsate di perni.
     // Con quattro file ogni XS rimbalza una quindicina di volte prima di arrivare a terra; con cinque, più vicine, resta fra i perni per mezzo minuto.
+    // In ogni colonna le scatole stanno sopra le casette: sotto, le coprirebbero dai graffi.
     {
       stanza: 10, vento: 45, gomitoli: folla(),
-      piattaforme: [...assi(), ...cavo(78, 150, 76, 'ccscc'), ...cavo(40, 230, 76, 'sccccs'), ...cavo(78, 310, 76, 'cscsc'), ...cavo(40, 390, 76, 'cccccc')],
+      piattaforme: [...assi(), ...cavo(78, 150, 76, 'csssc'), ...cavo(40, 230, 76, 'sccccs'), ...cavo(78, 310, 76, 'ccccc'), ...cavo(40, 390, 76, 'cccccc')],
       nascosti: [[115, 76, 'focus'], [207, 76, 'doppio'], [345, 76, 'scatola'], [78, 163, 'lisca'], [230, 323, 'topolino'], [344, 403, 'croccantini']],
     },
     // ---- 22. Tetto

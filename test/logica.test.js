@@ -464,7 +464,7 @@ test('vento: un oggetto fermo su una scatola che non si rompe viene buttato giù
 });
 
 test('tetto: le casette e le tegole si rompono, le scatole e l’ardesia no', () => {
-  for (const [x, resta] of [[80, 31], [154, 32]]) { const st = inGioco(20); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; L.passo(st, { dir: 0, fuoco: true }, L.PASSO); avanza(st, 0.7); assert.equal(st.piattaforme.length, resta); }
+  for (const [x, graffi, resta] of [[80, 1, 31], [40, 1, 31], [40, 2, 31], [40, 3, 31]]) { const st = inGioco(20); st.vento.forza = 0; st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; for (let i = 0; i < graffi; i++) { L.passo(st, FUOCO, L.PASSO); avanza(st, 1); } assert.equal(st.piattaforme.length, resta, `da ${x}, ${graffi} graffi`); } // a 40 la casetta, poi la scatola che ha sopra
   for (const [x, resta] of [[98, 7], [142, 6], [230, 7]]) { const st = inGioco(21); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[0].vx = 0; st.gatto.x = x; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.9); assert.equal(st.piattaforme.length, resta, `da ${x}`); }
 });
 
@@ -1372,6 +1372,10 @@ test('il graffio non passa mai sopra a un pezzo che si rompe: se l’unghia di m
   assert.deepEqual(spara(230, pezzo(232, 300, 0), pezzo(194, 200)), [232], 'un pezzo fisso ferma solo l’unghia di mezzo');
   const st = inGioco(5); st.invulnerabile = true; st.gomitoli = [L.gomitolo('XS', 20, 560, 1)]; st.gomitoli[0].vx = 0; assert.equal(st.gatto.x, 230); for (let i = 0; i < 12; i++) { L.passo(st, FUOCO, L.PASSO); while (st.graffi.length) L.passo(st, FERMO, L.PASSO); }
   const k = st.gatto.x; assert.equal(st.piattaforme.length, 44); assert.ok(st.piattaforme.every((p) => k + U < p.x || k - U > p.x + p.w), 'livello 6: si parte sulla giuntura, due graffi per piano aprono un passaggio pulito');
+});
+
+test('livello 21: nessuna casetta è coperta da una scatola', () => {
+  const tutti = inGioco(20).piattaforme; for (const p of tutti.filter((q) => q.aspetto === 'casetta')) assert.ok(!tutti.some((q) => !q.colpi && q.y > p.y && q.x < p.x + p.w && q.x + q.w > p.x), `casetta a ${p.x}, ${p.y}`);
 });
 
 test('livello 21, come un pachinko: aperte le assicelle, le XS rimbalzano fra i perni, arrivano a terra poche alla volta e non ne resta nessuna', () => {
