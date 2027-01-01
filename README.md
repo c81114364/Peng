@@ -126,7 +126,8 @@ Il livello 31 non è sulla mappa: ci si arriva solo finendo il 30. Le regole sta
 - A metà degli strappi cala senza avviso e lo prende sempre. Dall'alto cade la pancia all'aria, che prende il posto dello scatto: ci sono 5 secondi per usarla e liberarsi. Questa cattura non costa niente e non conta come essere toccati.
 - Nella seconda fase la rete è più veloce e cala più spesso; l'avviso non cambia. La pancia all'aria libera chi è già sotto, oppure respinge la rete se la si usa mentre cala: vale tre strappi. Mentre si ricarica non c'è difesa.
 - Ogni strappo schiarisce il cielo: la stanza è disegnata due volte, di notte e all'alba, e la seconda sfuma sopra la prima (`js/disegno/stanze/collina.js`).
-- Rotta la rete Peng scappa ed è libero; ogni vita avanzata diventa 5.000 punti. Finite le vite viene portato via sul furgone e si torna al menu principale, da dove si riparte dal 29. Le due scene sono in `js/disegno/finali.js`.
+- Rotta la rete Peng scappa ed è libero; ogni vita avanzata diventa 5.000 punti. Finite le vite viene portato via sul furgone e si torna al menu principale, da dove si riparte dal 29.
+- La fine buona è un elenco di quadri, `CODA` in `js/regole/finale.js`: i punti, quello che pensa Peng, il ritorno verso casa e i titoli di coda davanti alla porta. Testi, ordine e durate si cambiano lì. Va avanti da sola; con un graffio, o toccando lo schermo, si passa al quadro dopo. Dopo l'ultimo si torna al menu. Le immagini sono in `js/disegno/finali.js`, le dissolvenze e le scritte in `js/disegno/coda.js`.
 - Deve essere un finale da raccontare, non un ostacolo: dura circa tre quarti di minuto.
 
 ## File
@@ -149,14 +150,14 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `punti.js` | quanto vale ogni gomitolo, premi di fine livello, soglie delle vite extra |
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
 | `panico.js` | Gattastrofe: arrivi, difficoltà, gomitoli speciali, e il suo nome (`PANICO.nome`) |
-| `finale.js` | il livello finale: la rete e le sue due fasi |
+| `finale.js` | il livello finale: la rete, le sue due fasi e la sequenza di chiusura |
 | `partita.js` | vite, passaggio da un livello all'altro, ordine delle cose a ogni passo |
 | `automa.js` | il giocatore automatico: come guarda, immagina e sceglie. Lo usano il banco di prova e il menu di prova |
 | `lezioni.js` | le scenette di "Come si gioca": testi, gomitoli e copione del gatto |
 | `vetrina.js` | la partita che il computer gioca nel menu principale |
 | `base.js` | misure del campo, durata delle fasi, attrezzi comuni |
 
-**Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `cattura.js` (la rete), `finali.js` (le due scene finali), `parco.js` (ruota, cancello), `titolo.js`, `storia.js`; la mappa in `mappa/` (`casa.js`, `dintorni.js`, `mappa.js`); un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
+**Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `cattura.js` (la rete), `finali.js` (le immagini della fine), `coda.js` (la sequenza di chiusura e i titoli di coda), `parco.js` (ruota, cancello), `titolo.js`, `storia.js`; la mappa in `mappa/` (`casa.js`, `dintorni.js`, `mappa.js`); un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
 
 **Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `vetrina.js` (il computer che gioca nel menu), `mappa.js` (la mappa), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma), `carico.js` (solo dal menu di prova: aggiunge 25 gomitoli per volta e conta i fotogrammi al secondo, per vedere quanti ne regge un dispositivo), `spettatore.js` (solo dal menu di prova: gioca il computer).
 

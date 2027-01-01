@@ -240,9 +240,9 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await finisci(1); assert.equal(await p.locator('[data-f="nuova"]').count(), 1); await p.click('[data-f="nuova"]'); assert.deepEqual(await com(), daZero(0));
   }));
 
-  for (const fase of ['finita', 'vittoria']) test(`partita ${fase}: dal pannello si torna al menu principale con una partita nuova`, () => conPagina({}, async (p) => {
-    await inGioco(p); await p.evaluate((f) => { const s = Peng.stato; Logica.caricaLivello(s, 6); s.gradi.gatto = 2; s.vite = 0; s.fase = f; }, fase); await quando(p, (f) => Peng.vista === f, fase);
-    await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.vite, Peng.stato.livello, Peng.stato.gradi.gatto, Peng.avviata(), document.getElementById('bGioca').textContent]), fase === 'finita' ? ['titolo', 3, 6, 0, true, 'Continua dal livello 7'] : ['titolo', 3, 0, 0, false, 'Gioca']);
+  for (const fase of ['finita', 'vittoria']) test(`partita ${fase}: si torna al menu principale con una partita nuova`, () => conPagina({}, async (p) => {
+    await inGioco(p); await p.evaluate((f) => { const s = Peng.stato; Logica.caricaLivello(s, 6); s.gradi.gatto = 2; s.vite = 0; s.fase = f; }, fase); await quando(p, (f) => Peng.vista === f, fase === 'finita' ? fase : 'titolo');
+    if (fase === 'finita') { await pannelloPronto(p); await p.click('[data-f="menu"]'); } else await p.waitForTimeout(450); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.vite, Peng.stato.livello, Peng.stato.gradi.gatto, Peng.avviata(), document.getElementById('bGioca').textContent]), fase === 'finita' ? ['titolo', 3, 6, 0, true, 'Continua dal livello 7'] : ['titolo', 3, 0, 0, false, 'Gioca']);
     await p.keyboard.press('Enter'); assert.equal(await vista(p), 'gioco'); await quando(p, () => Peng.stato.fase === 'gioco');
   }));
 
@@ -261,7 +261,9 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.evaluate(() => { const r = Peng.stato.rete; r.vita = Logica.RETE.vita / 2 + 1; Logica.strappa(Peng.stato, r.x, 100, 1); }); await quando(p, () => document.getElementById('bDifesa').classList.contains('chiama'));
     const [x, y] = await p.evaluate(() => { const r = document.getElementById('bDifesa').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await p.touchscreen.tap(x, y); await quando(p, () => Peng.stato.rete.seconda); assert.equal(await chiama(), false);
     await p.evaluate(() => { const r = Peng.stato.rete; r.vita = 1; r.conto = 9; Logica.strappa(Peng.stato, r.x, 100, 1); }); await quando(p, () => Peng.stato.fase === 'libero'); assert.match(await p.evaluate(() => localStorage.getItem('peng.record')), /"finito":true/, 'salvato anche chiudendo adesso');
-    await p.waitForTimeout(900); await p.tap('#bGraffio'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('#pannello'), /Peng è libero!.*3 vite avanzate: \+15\.000 punti.*Nuovo record!/s);
+    const punti = await p.evaluate(() => Peng.cifra(Peng.stato.punti)), coda = () => p.evaluate(() => Peng.stato.coda.n), scena = () => p.evaluate(() => [document.getElementById('app').classList.contains('scena'), window.getComputedStyle(document.getElementById('bGraffio')).visibility]); await p.waitForTimeout(700); await p.touchscreen.tap(200, 200); assert.equal(await coda(), 0, 'i punti non si saltano per sbaglio'); assert.deepEqual(await scena(), [true, 'hidden']);
+    const n = await p.evaluate(() => Logica.CODA.length); for (let i = 1; i < n; i++) { await quando(p, () => Peng.stato.coda.t > (Peng.stato.coda.n ? 0.45 : 2.1)); await p.touchscreen.tap(120 + i * 12, i % 2 ? 250 : 760); await quando(p, (k) => Peng.stato.coda.n === k, i); }
+    await quando(p, () => Peng.stato.coda.t > 0.45); await p.touchscreen.tap(200, 300); await quando(p, () => Peng.vista === 'titolo'); assert.deepEqual([await p.textContent('#bGioca'), await p.textContent('#record'), (await scena())[0]], ['Gioca', `Record ${punti}, gioco finito`, false]);
   }));
 
   test('finale: finite le vite Peng viene portato via e si torna al menu, da dove si riparte dal 29', () => conPagina({}, async (p) => {
@@ -396,8 +398,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await pannelloPronto(p); await p.click('[data-f="nuova"]'); await partita(p, 900, 1, 'finita'); await quando(p, () => Peng.vista === 'finita');
     assert.equal(await p.textContent('.punteggio'), '900 puntiRecord 12.450, livello 5'); assert.equal((await primato(p)).punti, 12450);
     await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.equal(await p.textContent('#record'), 'Record 12.450, livello 5'); await p.reload(); assert.equal(await p.textContent('#record'), 'Record 12.450, livello 5');
-    await p.click('#bGioca'); await partita(p, 170000, 25, 'vittoria'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('.punteggio'), /170\.000 puntiNuovo record!/);
-    await pannelloPronto(p); await p.click('[data-f="menu"]'); assert.equal(await p.textContent('#record'), 'Record 170.000, gioco finito');
+    await p.click('#bGioca'); await partita(p, 170000, 25, 'vittoria'); await quando(p, () => Peng.vista === 'titolo'); assert.equal(await p.textContent('#record'), 'Record 170.000, gioco finito');
   }));
 
   test('record: basta la pausa per salvarlo, così chiudere il gioco non lo fa perdere', () => conPagina({}, async (p) => {
@@ -461,8 +462,8 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     const arrivo = () => p.evaluate(() => [Peng.arrivo(), localStorage.getItem('peng.arrivo')]), vai = (n, prova) => p.evaluate(([l, si]) => { const s = Peng.stato; s.prova = si; Logica.caricaLivello(s, l); s.fase = 'gioco'; s.gomitoli = []; }, [n, prova]), finito = async (v) => { await quando(p, (q) => Peng.vista === q, v); return arrivo(); };
     await p.click('#bGioca'); assert.deepEqual(await arrivo(), [0, null]); await vai(20, true); assert.deepEqual(await finito('scelta'), [0, null]);
     await p.evaluate(() => { Peng.stato.prova = false; }); await pannelloPronto(p); await p.click('[data-v="gatto"]'); await quando(p, () => Peng.stato.livello === 21 && Peng.arrivo() === 21); await vai(21, false); assert.deepEqual(await finito('scelta'), [22, '22']);
-    await pannelloPronto(p); await p.click('[data-v="gatto"]'); await vai(await p.evaluate(() => Logica.LIVELLI.length - 1), false); const ultimo = await p.evaluate(() => { Object.assign(Peng.stato.rete, { seconda: true, vita: 0 }); return Logica.LIVELLI.length; }); await quando(p, () => Peng.stato.fase === 'libero'); await p.waitForTimeout(900); await p.keyboard.press('Space'); assert.deepEqual(await finito('vittoria'), [ultimo, String(ultimo)]);
-    await pannelloPronto(p); await p.click('[data-f="menu"]'); await p.evaluate(() => { Logica.caricaLivello(Peng.stato, Logica.LIVELLI.length - 1); }); await apriMappa(p); assert.deepEqual(await p.evaluate(() => [Peng.vista, document.querySelector('.zona h3').textContent]), ['mappa', 'Parco'], 'il finale non è sulla mappa: il gatto sta nella stanza prima'); await p.keyboard.press('Escape');
+    await pannelloPronto(p); await p.click('[data-v="gatto"]'); await vai(await p.evaluate(() => Logica.LIVELLI.length - 1), false); const ultimo = await p.evaluate(() => { Object.assign(Peng.stato.rete, { seconda: true, vita: 0 }); return Logica.LIVELLI.length; }); await quando(p, () => Peng.stato.fase === 'libero'); assert.deepEqual(await arrivo(), [ultimo, String(ultimo)]);
+    await p.evaluate(() => { Object.assign(Peng.stato.coda, { n: Logica.CODA.length - 1, t: 1 }); }); await p.keyboard.press('Space'); await quando(p, () => Peng.vista === 'titolo'); await p.evaluate(() => { Logica.caricaLivello(Peng.stato, Logica.LIVELLI.length - 1); }); await apriMappa(p); assert.deepEqual(await p.evaluate(() => [Peng.vista, document.querySelector('.zona h3').textContent]), ['mappa', 'Parco'], 'il finale non è sulla mappa: il gatto sta nella stanza prima'); await p.keyboard.press('Escape');
     await conMemoria(p, { record: { punti: 99, livello: 26, finito: true } }); assert.equal(await p.evaluate(() => Peng.arrivo()), 26, 'chi ha finito il gioco quando i livelli erano 26 parte dal 27');
     await apriMappa(p); assert.ok((await mappa(p)).aperte.includes(13));
   }));
@@ -556,6 +557,13 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     });
   });
 
+  test('la sequenza finale si sente: ogni quadro con una battuta o un titolo, i puntini, la pancia, le zampate', () => conPagina({
+    prima: () => { window.fine = (ev) => { const o = window.audio = new window.OfflineAudioContext(1, 8000 * 6, 8000); o.resume = () => Promise.resolve(); Suoni.sveglia(); Suoni.suona(ev); return o.startRendering().then((b) => b.getChannelData(0).reduce((m, v) => Math.max(m, Math.abs(v)), 0)); }; window.AudioContext = function () { return window.audio; }; },
+  }, async (p) => {
+    // un contesto audio serve una volta sola: si ricarica la pagina per ogni suono
+    for (const ev of [{ tipo: 'quadro', n: 1, dice: 'ciao' }, { tipo: 'puntino' }, { tipo: 'brontolio' }, { tipo: 'gratta' }, { tipo: 'quadro', n: 7, titolo: true }, { tipo: 'quadro', n: 13, titolo: true, fine: true }]) { const forte = await p.evaluate((e) => window.fine(e), ev); assert.ok(forte > 0.05 && forte < 0.5, `${ev.tipo} ${ev.n || ''}: ${forte}`); await p.reload(); }
+  }));
+
   test('suoni uguali nello stesso istante: ne parte uno solo', () => conPagina({
     prima: () => {
       window.oscillatori = 0; const nodo = () => new Proxy(() => {}, { get: (_, k) => (k === 'connect' ? nodo : k === Symbol.toPrimitive ? () => 0 : nodo()), apply: () => nodo(), set: () => true });
@@ -590,6 +598,9 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
       for (const fa of ['segue', 'scossa', 'cala', 'posa', 'sale', 'scatta', 'presa', 'rotta']) for (const vita of [0, 1, 9, 16, 32]) for (const fase of ['avvista', 'gioco', 'fuga', 'libero', 'furgone', 'colpito', 'finita', 'vittoria']) {
         const s = Logica.nuovaPartita(Logica.LIVELLI.length - 1); s.fase = fase; s.tFase = 0.5; Object.assign(s.rete, { fa, vita, t: 0.9, luce: 1 - vita / 32, da: { x: 200, y: 150 }, dono: vita === 16 ? 200 : null }); controlla(s, `finale ${fa} ${vita} ${fase}`);
       }
+      Logica.CODA.forEach((q, n) => { for (const t of [0, 0.1, 0.5, 1.3, 2.5, q.dura - 0.1]) for (const passata of [0.2, 3, 400]) {
+        const s = Logica.nuovaPartita(Logica.LIVELLI.length - 1), da = 20, luogo = n && Logica.CODA[n - 1].luogo; s.fase = 'libero'; s.tFase = da + passata; s.coda = { n, t, da, prima: n ? { luogo, da: 3 } : null }; controlla(s, `quadro ${n} ${t} ${passata}`);
+      } });
       Logica.LIVELLI.forEach((l, livello) => {
         for (const chiusa of l.piattaforme.some((p) => p.aspetto === 'anta') ? [true, false] : []) for (const apertura of [0, 0.5, 1]) for (const conto of [2, 0.3, -1]) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.piattaforme.forEach((p) => p.aspetto === 'anta' && Object.assign(p, { chiusa, apertura, conto }));

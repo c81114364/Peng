@@ -1,6 +1,7 @@
 /* Peng: tastiera e tocco. */
 (function (L, D, S, P) {
   'use strict';
+  const { inScena } = L;
   const { $, app } = P;
 
   /* ---------- tastiera: qui solo i tasti del gioco, quelli dei pannelli sono in pannelli.js ---------- */
@@ -18,7 +19,7 @@
       if (e.repeat) return;
       if (SINISTRA.includes(e.code)) ultimaDir = -1;
       if (DESTRA.includes(e.code)) ultimaDir = 1;
-      if (FUOCO.includes(e.code)) comandi.fuoco = true;
+      if (FUOCO.includes(e.code) || (e.code === 'Enter' && inScena(P.stato))) comandi.fuoco = true;
       if (DIFESA.includes(e.code)) comandi.difesa = true;
     }
   });
@@ -42,11 +43,11 @@
   function spostaRiposo(x, y) { riposo = { x, y }; if (!leva) lasciaLeva(); }
   function lasciaLeva() { leva = null; const el = $('leva'); el.className = 'riposo'; el.style.transform = `translate(${riposo.x}px, ${riposo.y}px)`; el.firstElementChild.style.transform = ''; }
   app.addEventListener('pointerdown', (e) => {
-    S.sveglia();
+    S.sveglia(); const avanti = P.vista === 'gioco' && inScena(P.stato) && !e.target.closest('button'); if (avanti) comandi.fuoco = true;
     if (e.pointerType === 'mouse') return;
     if (!P.touch) { P.touch = true; P.misura(); }
     if (P.vista !== 'gioco' || e.target.closest('button')) return;
-    e.preventDefault();
+    e.preventDefault(); if (avanti) return;
     if (e.clientX > app.offsetWidth / 2) return;
     leva = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: 0, piano: true }; $('leva').className = ''; inclina(e.clientX); // vale l'ultimo dito appoggiato
     try { app.setPointerCapture(e.pointerId); } catch (x) { /* il tocco funziona anche senza */ }

@@ -25,6 +25,7 @@
   const cifra = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.'); // 12.450
   const testoRecord = (q = quale(), nome = 'Record') => { const r = ilRecord(q); return r.punti ? `${nome} ${cifra(r.punti)}, ${r.finito ? (q === 'panico' ? 'tutti i livelli' : 'gioco finito') : 'livello ' + r.livello}` : ''; };
 
+  const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const quanteVite = (n) => (n === 1 ? '1 vita avanzata' : n + ' vite avanzate');
 
   // Panico non si riprende e non tocca la partita normale, che resta dov'era.
@@ -43,5 +44,5 @@
     piuAvanti = n; Memoria.scrivi('arrivo', n);
   }
 
-  Object.assign(P, { arrivo, tappa, salvaPartita, partitaSalvata, salvaRecord, nuovaSfida, eRecord, cifra, quanteVite, testoRecord });
+  Object.assign(P, { arrivo, tappa, salvaPartita, partitaSalvata, salvaRecord, nuovaSfida, eRecord, cifra, durata, quanteVite, testoRecord });
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

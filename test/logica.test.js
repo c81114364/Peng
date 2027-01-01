@@ -1337,7 +1337,7 @@ test('due oggetti nella stessa piattaforma cadono ben separati', () => {
 test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () => {
   const st = inGioco();
   for (let l = 0; l < L.LIVELLI.length; l++) {
-    if (st.rete) { Object.assign(st.rete, { seconda: true, vita: 0 }); avanza(st, 3 + L.FASI.libero); break; }
+    if (st.rete) { Object.assign(st.rete, { seconda: true, vita: 0 }); avanza(st, 3); assert.equal(st.fase, 'libero'); avanza(st, L.CODA.reduce((s, q) => s + q.dura, 1)); break; }
     st.gomitoli = [L.gomitolo('XS', st.gatto.x, P - 72, 1)]; // sotto le piattaforme
     st.gomitoli[0].vx = 0; L.passo(st, FUOCO, L.PASSO); avanza(st, 2.5); if (st.fase === 'ripresa') avanza(st, L.FASI.ripresa);
     if (l < L.LIVELLI.length - 1) {

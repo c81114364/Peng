@@ -71,7 +71,29 @@ test('seconda fase: la rete è più veloce; la pancia libera se è carica, respi
 test('rotta la rete il gatto scappa fuori dallo schermo ed è libero: le vite avanzate diventano punti e si ricomincia dal primo livello', () => {
   const st = seconda(); st.rete.vita = 1; st.rete.conto = 9; L.passo(st, FUOCO, L.PASSO); finche(st, (s) => s.fase === 'fuga'); const e = visti(st); assert.ok(e.includes('reteRotta')); const { punti, vite } = st;
   finche(st, (s) => s.fase === 'libero'); assert.ok(st.gatto.x > L.CAMPO.w + 40); assert.deepEqual([st.punti, st.vite, st.avanzate], [punti + vite * L.PANICO.vita, 0, vite]); assert.equal(L.riprendi(JSON.parse(JSON.stringify(st.tappa))).livello, 0);
-  avanza(st, L.FASI.libero + 0.1); assert.equal(st.fase, 'vittoria');
+});
+
+const allaCoda = () => { const st = nelFinale(); Object.assign(st.rete, { seconda: true, vita: 0 }); finche(st, (s) => s.fase === 'libero'); st.eventi.length = 0; return st; };
+test('la sequenza finale: punti, monologo, ritorno a casa e titoli di coda, un quadro alla volta e da sola fino all’ultimo', () => {
+  const st = allaCoda(), visti = []; let prima = -1, ultimo = 0;
+  for (let t = 0; st.fase === 'libero'; t += L.PASSO) { assert.ok(t < 200); if (st.coda.n !== prima) { assert.equal(st.coda.n, prima + 1); prima = st.coda.n; visti.push(L.CODA[prima]); ultimo = t; } L.passo(st, FERMO, L.PASSO); }
+  assert.deepEqual(visti, L.CODA); assert.equal(st.fase, 'vittoria'); assert.ok(ultimo > 45 && ultimo < 75, `i titoli finiscono dopo ${ultimo.toFixed(0)} secondi`);
+  assert.deepEqual([...new Set(L.CODA.map((q) => q.luogo))], ['alba', 'ritorno', 'porta']); assert.deepEqual(L.CODA.filter((q) => q.dice).map((q) => q.dice), ['Libero finalmente!', 'La vastità del mondo è a mia disposizione!', '..........', 'Prima però torno a casa per uno spuntino...']);
+  assert.deepEqual(L.CODA.filter((q) => q.nome || q.nota).map((q) => [q.sopra, q.nome, q.sotto, q.nota].filter(Boolean).join(' ')), ['Da un’idea di deepdown', 'Regia deepdown', 'Codice e Grafica Claude Code', 'Suoni Sempre Claude Code', 'E per la prima volta sullo schermo Peng nel ruolo di Peng',
+    'Nessun animale virtuale o reale è stato maltrattato durante la realizzazione di questo gioco', 'Le IA invece sono state sfruttate anche durante le feste', 'Grazie per aver giocato!']);
+});
+
+test('sequenza finale: graffiando si va avanti di un quadro solo, non per sbaglio, e dopo l’ultimo è finita', () => {
+  const st = allaCoda(); avanza(st, 1.5, FUOCO); assert.equal(st.coda.n, 0, 'le scritte dei punti non si saltano per sbaglio'); avanza(st, 1);
+  for (let n = 1; n < L.CODA.length; n++) { L.passo(st, FUOCO, L.PASSO); assert.deepEqual([st.fase, st.coda.n], ['libero', n]); L.passo(st, FUOCO, L.PASSO); assert.equal(st.coda.n, n, 'un tocco, un quadro'); avanza(st, 0.5); }
+  L.passo(st, FUOCO, L.PASSO); assert.equal(st.fase, 'vittoria');
+});
+
+test('sequenza finale: i puntini compaiono uno a uno, e davanti alla porta ogni zampata ha il suo suono, anche quando il giro ricomincia', () => {
+  const st = allaCoda(), eventi = { puntino: 0, brontolio: 0, gratta: 0 }; let porta = 0;
+  while (porta < 3 * L.GRATTA.giro - 0.01) { L.passo(st, FERMO, L.PASSO); if (L.CODA[st.coda.n].luogo === 'porta') porta += L.PASSO; for (const e of st.eventi.splice(0)) if (e.tipo in eventi) eventi[e.tipo]++; }
+  assert.deepEqual(eventi, { puntino: 10, brontolio: 1, gratta: 3 * L.GRATTA.zampate.length });
+  L.GRATTA.zampate.forEach((z, i, a) => assert.ok(z + L.GRATTA.dura < (a[i + 2] ?? L.GRATTA.giro), 'la stessa zampa ha finito prima di ricominciare'));
 });
 
 test('finite le vite Peng viene portato via: poi si riparte dalla stanza prima, il 29', () => {

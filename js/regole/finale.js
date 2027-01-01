@@ -120,5 +120,43 @@
     k.dir = 1; k.moto = 1; k.x += SCENE.corre * dt; k.passo += SCENE.corre * dt * 0.075; return k.x > CAMPO.w + 50;
   }
 
-  Object.assign(L, { RETE, SCENE, eFinale, preparaRete, presa, aspettaPancia, daSotto, strappa, colpita, muoviRete, salta, avvista, soffiaAllaRete, fugge });
+
+  // ---- Il finale buono, un quadro alla volta. luogo = l'immagine, punti = le scritte della vittoria, dice = quello che pensa Peng, dura = secondi.
+  // I titoli di coda: sopra e sotto = le righe piccole, nome = quella grande, nota = un testo lungo. Graffiando si passa al quadro dopo; l'ultimo aspetta.
+  const CODA = [
+    { luogo: 'alba', punti: true, dura: 7 },
+    { luogo: 'alba', dice: 'Libero finalmente!', dura: 2.8 },
+    { luogo: 'alba', dice: 'La vastità del mondo è a mia disposizione!', dura: 3.8 },
+    { luogo: 'alba', dice: '..........', dura: 3.8 },
+    { luogo: 'ritorno', dice: 'Prima però torno a casa per uno spuntino...', dura: 6 },
+    { luogo: 'porta', dura: 2.6 },
+    { luogo: 'porta', sopra: 'Da un’idea di', nome: 'deepdown', dura: 4 },
+    { luogo: 'porta', sopra: 'Regia', nome: 'deepdown', dura: 4 },
+    { luogo: 'porta', sopra: 'Codice e Grafica', nome: 'Claude Code', dura: 4 },
+    { luogo: 'porta', sopra: 'Suoni', nome: 'Sempre Claude Code', dura: 4 },
+    { luogo: 'porta', sopra: 'E per la prima volta sullo schermo', nome: 'Peng', sotto: 'nel ruolo di Peng', dura: 5 },
+    { luogo: 'porta', nota: 'Nessun animale virtuale o reale è stato maltrattato durante la realizzazione di questo gioco', dura: 6 },
+    { luogo: 'porta', nota: 'Le IA invece sono state sfruttate anche durante le feste', dura: 5 },
+    { luogo: 'porta', nome: 'Grazie per aver giocato!', dura: 90 },
+  ];
+  const PUNTINO = 0.22; // ogni quanto compare un puntino, nella battuta senza parole
+  // Davanti alla porta: il giro dura tot secondi, e a questi istanti parte una zampata, una volta con una zampa e una con l'altra.
+  const GRATTA = { giro: 5.2, dura: 0.42, zampate: [0.7, 1.05, 1.4, 1.75, 2.1, 3.3, 3.65] };
+  // n = il quadro, t = da quanto si vede, da = quando è comparsa l'immagine (in secondi di scena), prima = quella di prima e quando era comparsa.
+  const preparaCoda = () => ({ n: 0, t: 0, da: 0, prima: null });
+  function avanti(st) {
+    const q = st.coda, vecchio = CODA[q.n].luogo; if (++q.n >= CODA.length) { q.n--; return true; }
+    q.t = 0; const nuovo = CODA[q.n]; if (nuovo.luogo !== vecchio) { q.prima = { luogo: vecchio, da: q.da }; q.da = st.tFase; }
+    evento(st, 'quadro', { n: q.n, luogo: nuovo.luogo, dice: nuovo.dice, titolo: !!(nuovo.nome || nuovo.nota), fine: q.n === CODA.length - 1 }); return false;
+  }
+  const inScena = (st) => ['libero', 'furgone'].includes(st.fase); // le due fini: non si gioca, qualsiasi tocco fa andare avanti
+  // Un passo della sequenza. Restituisce true quando è finita.
+  function muoviCoda(st, comandi, dt) {
+    const q = st.coda, { luogo, dice, punti, dura } = CODA[q.n], t = q.t; q.t += dt; const scocca = (s) => t < s && q.t >= s;
+    if (luogo === 'porta') { const ora = (st.tFase - q.da) % GRATTA.giro; if (GRATTA.zampate.some((z) => ora >= z && ora - dt < z)) evento(st, 'gratta'); }
+    if (dice && dice.startsWith('....')) { const n = dice.length; for (let i = 0; i < n; i++) if (scocca((i + 1) * PUNTINO)) evento(st, 'puntino'); if (scocca((n + 2) * PUNTINO)) evento(st, 'brontolio'); }
+    return (comandi.fuoco && q.t > (punti ? 2 : 0.4)) || q.t >= dura ? avanti(st) : false;
+  }
+
+  Object.assign(L, { RETE, SCENE, CODA, PUNTINO, GRATTA, preparaCoda, inScena, muoviCoda, eFinale, preparaRete, presa, aspettaPancia, daSotto, strappa, colpita, muoviRete, salta, avvista, soffiaAllaRete, fugge });
 })(globalThis.Logica = globalThis.Logica || {});

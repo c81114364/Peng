@@ -1,9 +1,9 @@
 /* Peng: fili di lana, cocci, piume, gocce e scritte che volano. */
 (function (L, D, S, P) {
   'use strict';
-  const { CAMPO, GOMITOLI, OGGETTI, STANZE, FASI, aspettaPancia } = L;
+  const { CAMPO, GOMITOLI, OGGETTI, STANZE, FASI, CODA, aspettaPancia } = L;
   const { LANA, NERO, tratto, gettone } = D;
-  const { calmo, cifra, quanteVite, eRecord, salvaRecord } = P;
+  const { calmo, cifra, durata, quanteVite, eRecord, salvaRecord } = P;
 
   let fili = [], scritte = [], cifre = []; // cifre = i punti: { x, y, testo, corpo, vita, sale }
   // colori dei pezzi che volano; con il 2 quelli del secondo colpo, se sono diversi
@@ -19,7 +19,12 @@
     if (e.tipo === 'ripulito' || e.tipo === 'reteRotta') [['Veloce', e.bonus.veloce], ['Mai toccato', e.bonus.intatto]].filter(([, n]) => n).forEach(([nome, n], i) => cifre.push({ x: CAMPO.w / 2, y: 424 + i * 28, testo: `${nome} +${cifra(n)}`, corpo: 22, vita: L.FASI.ripulito, sale: 0 }));
     // le vite avanzate, insieme alla scritta del risveglio: da = quando compare, in secondi dalla fine
     if (e.tipo === 'risveglio' && e.vite) cifre.push({ x: CAMPO.w / 2, y: 424, testo: `${quanteVite(e.vite)} +${cifra(e.premio)}`, corpo: 26, vita: L.FASI.risveglio, da: L.FASI.risveglio - 0.7, sale: 0 });
-    if (e.tipo === 'libero') { salvaRecord(); if (e.vite) cifre.push({ x: CAMPO.w / 2, y: 148, testo: `${quanteVite(e.vite)} +${cifra(e.premio)}`, corpo: 26, vita: FASI.libero, da: FASI.libero - 2.2, sale: 0 }); } // il gioco è finito anche se lo si chiude adesso
+    if (e.tipo === 'libero') { // le scritte della vittoria, sul cielo: [testo, altezza, grandezza, dopo quanto]
+      salvaRecord(); const st = P.stato, tempo = CODA[0].dura, mira = st.lanci ? Math.round(100 * Math.min(1, st.colpi / st.lanci)) : 0; // il gioco è finito anche se lo si chiude adesso
+      [[e.vite && `${quanteVite(e.vite)} +${cifra(e.premio)}`, 138, 23, 1.8], [`${cifra(st.punti)} punti`, 173, 34, 2.4], [st.prova ? 'Partita di prova' : eRecord() && 'Nuovo record!', 206, 22, 2.8], [`Tempo ${durata(st.tempoTotale)}, graffi a segno ${mira}%`, 234, 18, 3.2]]
+        .filter(([testo]) => testo).forEach(([testo, y, corpo, dopo]) => cifre.push({ x: CAMPO.w / 2, y, testo, corpo, vita: tempo, da: tempo - dopo, sale: 0 }));
+    }
+    if (e.tipo === 'quadro') cifre = [];
     if (e.tipo === 'furgone') [`${cifra(P.stato.punti)} punti`, eRecord() ? 'Nuovo record!' : ''].filter(Boolean).forEach((testo, i) => cifre.push({ x: CAMPO.w / 2, y: 588 + i * 30, testo, corpo: 26 - i * 4, vita: FASI.furgone, da: FASI.furgone - 2.2, sale: 0 }));
     if (e.tipo === 'strappo' || e.tipo === 'reteRotta') for (let i = 0, n = (e.quanti ? 6 + e.quanti * 4 : 46) / (calmo ? 4 : 1); i < n; i++) { // brandelli di corda
       const a = Math.random() * 6.28, v = 50 + Math.random() * (e.quanti ? 120 : 260), largo = e.quanti ? 8 : 50;
@@ -72,6 +77,8 @@
     for (const s of scritte) { const x = Math.max(110, Math.min(CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
     for (const s of cifre) if (!(s.vita > s.da)) { k.globalAlpha = Math.min(1, s.vita * 4); k.font = `${s.corpo}px "Lilita One", sans-serif`; k.lineWidth = 5; k.strokeStyle = NERO; k.strokeText(s.testo, s.x, s.y); k.fillStyle = '#ffd45c'; k.fillText(s.testo, s.x, s.y); }
     k.globalAlpha = 1;
+    const { fase, coda } = P.stato; // finiti i titoli di coda, come uscire
+    if (fase === 'libero' && coda && coda.n === CODA.length - 1 && coda.t > 4) { k.save(); k.globalAlpha = Math.min(1, (coda.t - 4) * 2) * (calmo ? 0.9 : 0.72 + 0.28 * Math.sin(coda.t * 3)); k.font = '17px "Lilita One", sans-serif'; k.lineWidth = 5; k.strokeStyle = NERO; k.fillStyle = '#fff4dc'; const testo = P.touch ? 'Tocca per tornare al menu' : 'Premi Spazio per tornare al menu'; k.strokeText(testo, CAMPO.w / 2, 168); k.fillText(testo, CAMPO.w / 2, 168); k.restore(); }
     if (aspettaPancia(P.stato) && P.vista === 'gioco') { // sotto la rete, nel finale: che cosa premere. Col tocco lampeggia il pulsante
       const r = P.stato.rete, batte = calmo ? 1.1 : 1 + 0.13 * Math.sin(r.aspetta * 9), x = Math.max(60, Math.min(CAMPO.w - 60, r.x)); k.save(); k.translate(x - (P.touch ? 0 : 25), 462); k.scale(batte, batte); gettone(k, 'pancia', 44); k.restore();
       if (!P.touch) { k.save(); k.translate(x + 27, 462); k.scale(batte, batte); k.fillStyle = NERO; k.beginPath(); k.roundRect(-19, -19, 38, 40, 9); k.fill(); k.fillStyle = '#fff4dc'; k.beginPath(); k.roundRect(-16, -16, 32, 31, 6.5); k.fill(); tratto(k, NERO, 4.6, () => { k.moveTo(0, -9); k.lineTo(0, 8); k.moveTo(-7, 1); k.lineTo(0, 8); k.lineTo(7, 1); }); k.restore(); }

@@ -128,6 +128,7 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 .casella.chiama, #bDifesa.chiama { animation: chiama .5s ease-in-out infinite alternate; }
 @keyframes chiama { from { transform: scale(1); filter: none; } to { transform: scale(1.18); filter: brightness(1.25) drop-shadow(0 0 12px #ffd45c); } }
 .azione.giu { transform: scale(.92); filter: brightness(1.18); }
+#app.scena :is(#leva, #azioni, #bPausa) { visibility: hidden; }
 #app.touch #leva { display: block; position: absolute; left: -66px; top: calc(var(--tasto) / -2); width: 132px; height: var(--tasto); border-radius: 99px; border: 2px solid rgba(255, 244, 220, .4); background: rgba(255, 244, 220, .1); pointer-events: none; }
 #leva i { position: absolute; left: 46px; top: calc(50% - 18px); width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 244, 220, .35); }
 #leva.corsa i { background: rgba(255, 244, 220, .65); }

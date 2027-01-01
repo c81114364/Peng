@@ -7,12 +7,12 @@
   // Origine fra le zampe; alto circa 58 unità. Siamese: corpo crema, estremità scure.
   const CREMA = '#f3e4c8', CREMA_OMBRA = '#d8bf9b', SEAL = '#46302b', SEAL_LUCE = '#5f443c', IRIDE = '#58b7ea';
   function gatto(c, o) {
-    const { dir = 1, passo = 0, moto = 0, sparo = 0, t = 0, erba = false, ko = false, scatola = false, felice = false, furia = false, soffio = false, inGioco = false, slancio = false, muro = false, frena = false } = o;
+    const { dir = 1, passo = 0, moto = 0, sparo = 0, t = 0, erba = false, ko = false, scatola = false, felice = false, furia = false, soffio = false, inGioco = false, slancio = false, muro = false, frena = false, mancina = false } = o; // mancina = graffia con l'altra zampa
     if (scatola && !ko) { scatolaViva(c, { passo, moto, sparo, t, felice }); return; }
     if (furia && !ko) { sdraiato(c, { dir, t }); return; }
     if (soffio && !ko) { soffiante(c, { dir, t }); return; }
     // In gioco: di lato quando si muove, di spalle da fermo, mentre graffia e quando il muso toccherebbe la parete.
-    if (inGioco && !ko && !felice) { if (moto && sparo <= 0 && !muro) diLato(c, { dir, passo, t, erba, slancio, frena }); else diSpalle(c, { dir, passo, moto, sparo, t }); return; }
+    if (inGioco && !ko && !felice) { if (moto && sparo <= 0 && !muro) diLato(c, { dir, passo, t, erba, slancio, frena }); else diSpalle(c, { dir, passo, moto, sparo, t, mancina }); return; }
     c.save(); c.scale(dir, 1);
     const salto = moto ? Math.abs(Math.sin(passo)) * (felice ? 7 : 2.2) : Math.sin(t * 2.4) * 0.5; // in festa si muove a balzelli
     const oscilla = Math.sin(t * (moto ? 9 : 2.6)) * 4;
@@ -69,8 +69,8 @@
     c.restore();
   }
   // Da fermo e mentre graffia il gatto guarda il muro: il muso intero si vede solo nelle animazioni speciali.
-  function diSpalle(c, { dir, passo, moto, sparo, t }) {
-    c.save(); c.scale(dir, 1);
+  function diSpalle(c, { dir, passo, moto, sparo, t, mancina }) {
+    const lato = mancina ? -1 : 1; c.save(); c.scale(dir, 1);
     const salto = moto ? Math.abs(Math.sin(passo)) * 2.2 : Math.sin(t * 2.4) * 0.5;
     // piedi: quello alzato mostra i polpastrelli
     for (const s of [-1, 1]) {
@@ -83,18 +83,18 @@
     const zampata = sparo > 0, u = zampata ? 1 - Math.min(1, sparo / ZAMPATA) : 1; // u: da 0 a 1 lungo il gesto
     const su = u < 0.2 ? Math.sin(u / 0.2 * Math.PI / 2) : u < 0.62 ? 1 : (1 + Math.cos((u - 0.62) / 0.38 * Math.PI)) / 2;
     const gratta = Math.max(0, Math.min(1, (u - 0.2) / 0.42));
-    c.rotate(-0.13 * su * (zampata ? 1 : 0)); // il corpo accompagna
+    c.rotate(-0.13 * lato * su * (zampata ? 1 : 0)); // il corpo accompagna
     for (const d of [-1, 1]) {
-      if (zampata && d > 0) continue;
+      if (zampata && d === lato) continue;
       const br = () => { c.moveTo(d * 9, -20); c.quadraticCurveTo(d * 15, -17, d * 13 + (moto ? Math.sin(passo + d) * 3 : 0), -10.5); };
       tratto(c, NERO, 8, br); tratto(c, SEAL, 5.4, br);
     }
     if (zampata) {
       // sale di lato fino all'orecchio, gratta verso il basso, torna giù
       const x = 13 + 8.4 * su + Math.sin(Math.PI * su) * 3, y = -10.5 - 45 * su + gratta * 6;
-      const arto = () => { c.moveTo(10, -23); c.lineTo(x - 1.4 * su, y + 4 * su); }, w = 6.4 + 3 * su;
+      const arto = () => { c.moveTo(lato * 10, -23); c.lineTo(lato * (x - 1.4 * su), y + 4 * su); }, w = 6.4 + 3 * su;
       tratto(c, NERO, w + 2.8, arto); tratto(c, SEAL, w, arto);
-      zampina(c, x, y, 0.22 + (1 - su) * 2, su);
+      zampina(c, lato * x, y, lato * (0.22 + (1 - su) * 2), su);
     }
     // schiena, con la riga più scura lungo la spina
     disco(c, 0, -15.5, 13.6, 13.4, NERO); disco(c, 0, -15.5, 12.2, 12, CREMA);

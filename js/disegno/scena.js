@@ -4,7 +4,7 @@
   const { LIVELLI, STANZE, PARTI, PANICO, CATTURA, RIPRESA, FASI, inIncubo, scenario, effetto, quotaCeste, presa, soffiaAllaRete } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
     disegnaPozza, increspa, letto, tappeti, rotaia, ruota, cabina, gabbia, aspirapolvere, vento, proietta, ombra, carrucole, cavi, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
-    disco, gatto, rete, reteViva, sipario, quantoFinale, finaleVisto, LANA } = D;
+    disco, gatto, rete, reteViva, sipario, cartello, quantoFinale, finaleVisto, didascalia, LANA } = D;
 
   function stanza(c, n, quale) {
     const a = AMBIENTI[n], ora = a.ore[quale], w = 860; // w = larghezza della parete
@@ -103,6 +103,7 @@
     }
     c.save(); c.setTransform(k, 0, 0, k, quadro ? quadro.x : 0, quadro ? quadro.y : 0);
     if (quadro) { c.beginPath(); c.rect(0, 0, W, H); c.clip(); }
+    if (quantoFinale(st) === 1) { finaleVisto(c, st, 1, k); if (fx) fx(c); didascalia(c, st); c.restore(); return; } // la stanza non si vede più
     c.drawImage(aLuce('fondo', fondo, luce), 0, 0, W, H);
     if (uscente) { c.globalAlpha = vecchia; c.drawImage(uscente.fondo, 0, 0, W, H); c.globalAlpha = 1; }
     const gk = st.gatto, focus = effetto(st, 'focus'), erba = !!effetto(st, 'erba'), fermo = !!focus;
@@ -165,7 +166,7 @@
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }
     if (st.rete) reteViva(c, st, t, false); else if (preso) rete(c, gk.x, PAV + 8, st.fase === 'finita' ? 9 : st.tFase);
-    if (quanto > 0) finaleVisto(c, st, quanto, t, k);
+    if (quanto > 0) finaleVisto(c, st, quanto, k);
     if (fx) fx(c);
     if (st.fase === 'ripresa') { // la rete, il buio, la cucina
       const q = st.tFase - RIPRESA.buio; sipario(c, gk.x, PAV - 40, Math.min(1, Math.abs(q < 0 ? q : Math.max(0, q - 0.15)) / 0.7)); if (q > 0.7) cartello(c, 'Riportato a casa!');
@@ -180,11 +181,6 @@
     if (st.panico && !st.panico.sveglio) barraPanico(c, st.panico.barra / PANICO.scoppi);
     c.restore();
   }
-  // Le parole delle due scene finali, che arrivano quando si vede bene il disegno.
-  function didascalia(c, st) {
-    const libero = ['libero', 'vittoria'].includes(st.fase), q = ['vittoria', 'finita'].includes(st.fase) ? 9 : st.tFase, va = (da) => { c.globalAlpha = Math.max(0, Math.min(1, (q - da) / 0.5)); };
-    c.save(); va(1); cartello(c, libero ? 'Libero!' : 'Peng è stato catturato', libero ? 96 : 122, libero ? 68 : 38); va(2.2); if (!libero) cartello(c, '…ma non si arrende', 164, 24); c.restore();
-  }
   function titoloParte(c, st) {
     const va = Math.min(1, st.tFase / 0.3, (FASI.parte - st.tFase) / 0.3); c.save(); c.globalAlpha = Math.max(0, va);
     c.fillStyle = 'rgba(26,13,24,.72)'; c.fillRect(0, 0, W, H); cartello(c, `Parte ${st.parte + 1}`, 256, 26); cartello(c, PARTI[st.parte].nome, 300); c.restore();
@@ -195,12 +191,5 @@
     const g = c.createLinearGradient(0, 0, W, 0); ['XL', 'L', 'M', 'S', 'XS'].forEach((t, i) => g.addColorStop(i / 4, LANA[t][0]));
     const w = (W - 6) * Math.min(1, piena); c.fillStyle = g; c.fillRect(3, 3, w, 9); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(3, 4, w, 2.5);
   }
-  function cartello(c, testo, y = H * 0.582, alto = 46) {
-    const carattere = (corpo) => { c.font = `${corpo}px "Lilita One", "Arial Rounded MT Bold", sans-serif`; };
-    c.save(); carattere(alto); const largo = c.measureText(testo).width; if (largo > W - 40) carattere(alto * (W - 40) / largo); // i più lunghi si rimpiccioliscono
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-    c.lineWidth = alto > 40 ? 10 : 7; c.strokeStyle = NERO; c.strokeText(testo, W / 2, y); c.fillStyle = '#fff4dc'; c.fillText(testo, W / 2, y); c.restore();
-  }
-
   Object.assign(D, { scena });
 })(Logica, globalThis.Disegno = globalThis.Disegno || {});

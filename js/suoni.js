@@ -91,6 +91,19 @@
     libero: () => [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => nota(f, f, i === 6 ? 1.3 : 0.36, 'triangle', 0.14, [0.3, 0.6, 0.9, 1.2, 1.65, 1.8, 2.1][i])),
     furgone: () => { nota(58, 50, 5, 'sawtooth', 0.045); nota(87, 76, 5, 'triangle', 0.05); [440, 392, 349, 330, 294].forEach((f, i) => nota(f, f * 0.985, 0.55, 'sine', 0.13, 0.9 + i * 0.48)); },
   });
+  // I titoli di coda: un carillon, una frase per cartello. Basso, poi le note della melodia, una ogni terzo di battuta (0 = pausa).
+  const CARILLON = [[131, 330, 392, 523, 494, 392], [110, 330, 440, 523, 440, 330], [87, 349, 440, 523, 587, 523], [98, 392, 494, 587, 523, 494], [131, 330, 392, 659, 587, 523], [110, 440, 523, 659, 523, 440], [87, 349, 440, 587, 523, 440], [98, 494, 587, 784, 698, 587]];
+  const carillon = (n) => { const [basso, ...melodia] = CARILLON[n % CARILLON.length]; nota(basso, basso, 2.4, 'triangle', 0.1); melodia.forEach((f, i) => { nota(f, f, 1.1, 'sine', 0.1, 0.25 + i * 0.48); nota(f * 2, f * 2, 0.5, 'sine', 0.03, 0.25 + i * 0.48); }); };
+  Object.assign(EFFETTI, {
+    quadro: (e) => {
+      if (e.fine) { nota(131, 131, 3, 'triangle', 0.1); [523, 659, 784, 1047].forEach((f, i) => nota(f, f, i === 3 ? 2.4 : 1, 'sine', 0.1, 0.2 + i * 0.3)); }
+      else if (e.titolo) carillon(e.n);
+      else if (e.dice && !e.dice.startsWith('....')) for (let i = 0; i < 4; i++) nota(430 + (i * 7 % 4) * 46, 360 + (i * 5 % 3) * 60, 0.1, 'triangle', 0.13, i * 0.11); // Peng mugugna
+    },
+    puntino: () => nota(660, 640, 0.1, 'sine', 0.11),
+    brontolio: () => { [[72, 54, 0], [64, 86, 0.28], [80, 48, 0.52]].forEach(([da, a, r]) => nota(da, a, 0.34, 'sawtooth', 0.17, r)); fruscio(0.6, 130, 0.35, 80, 0.05); }, // la pancia
+    gratta: () => { fruscio(0.15, 2100, 0.26, 3600); fruscio(0.08, 900, 0.16, 0, 0.03); },
+  });
   EFFETTI.ripreso = EFFETTI.catturato;
   // Suoni uguali nello stesso istante si sommerebbero fino a gracchiare: ne basta uno.
   let istante = -1; const suonati = new Set();

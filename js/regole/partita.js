@@ -5,7 +5,7 @@
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
     preparaParco, muoviParco, bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO,
-    eFinale, preparaRete, presa, daSotto, strappa, colpita, muoviRete, salta, avvista, fugge } = L;
+    eFinale, preparaRete, presa, daSotto, strappa, colpita, muoviRete, salta, avvista, fugge, preparaCoda, muoviCoda } = L;
 
   const VITE_INIZIALI = 3;
   // Fuori casa c'è l'accalappiagatti: dal livello 23 si hanno 60 secondi, poi si perde una vita. allarme = quando il conto si fa sentire.
@@ -165,7 +165,7 @@
   }
   function eLibero(st) {
     const premio = st.vite * PANICO.vita; st.avanzate = st.vite; st.punti += premio; st.vite = 0;
-    evento(st, 'libero', { vite: st.avanzate, premio }); fase(st, 'libero'); segna(st, () => nuovaPartita().tappa);
+    evento(st, 'libero', { vite: st.avanzate, premio }); fase(st, 'libero'); st.coda = preparaCoda(); segna(st, () => nuovaPartita().tappa);
   }
 
   // Livello finito: gli effetti si spengono e la stanza si ferma. Resta solo la Difesa, da portare al livello dopo.
@@ -197,7 +197,7 @@
     const via = comandi.fuoco && st.tFase > RIPRESA.salta; // titolo e scena si possono saltare graffiando
     if (st.fase === 'avvista') { avvista(st, comandi, dt); return; }
     if (st.fase === 'fuga') { if (fugge(st, dt)) eLibero(st); return; }
-    if (st.fase === 'libero') { if (salta(st, comandi) || st.tFase >= FASI.libero) fase(st, 'vittoria'); return; }
+    if (st.fase === 'libero') { if (muoviCoda(st, comandi, dt)) fase(st, 'vittoria'); return; }
     if (st.fase === 'furgone') { if (salta(st, comandi) || st.tFase >= FASI.furgone) fase(st, 'finita'); return; }
     if (st.fase === 'parte') { if (via || st.tFase >= FASI.parte) fase(st, 'pronti'); return; }
     if (st.fase === 'ripresa') {

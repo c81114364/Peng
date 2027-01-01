@@ -3,7 +3,7 @@
   'use strict';
   const { CAMPO, LIVELLI, PANICO, STANZE, OGGETTI, STATISTICHE, GRADO_MAX, VITE_INIZIALI } = L;
   const { $, app, velo, pannello, PUBBLICA, inGioco, comandi, lasciaLeva, misura, schermoPossibile, nomeSchermo, schermoIntero, pulisciEffetti, icona, aggiornaStato,
-    salvaRecord, salvaPartita, nuovaSfida, eRecord, cifra, quanteVite, testoRecord, guida, avviaGuida, cambiaLezione, foglio, avviaMappa, scegliZona, apriTutte, zonaScelta, aggiungiGomitoli, giocaIlComputer, cambiaGiocatore } = P;
+    salvaRecord, salvaPartita, nuovaSfida, eRecord, cifra, durata, quanteVite, testoRecord, guida, avviaGuida, cambiaLezione, foglio, avviaMappa, scegliZona, apriTutte, zonaScelta, aggiungiGomitoli, giocaIlComputer, cambiaGiocatore } = P;
 
   let tornaA = 'titolo';       // da dove si è aperto un pannello che ha «Indietro»: titolo, pausa o fine partita
   let apertoA = 0;             // quando si è aperto il pannello
@@ -11,13 +11,11 @@
   let sospesa = null;          // la partita normale, messa da parte mentre si gioca a Panico
   let daCadere = [];           // oggetti scelti nel menu di prova: cadono quando si chiude
 
-  const durata = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const dati = () => `<div class="dati"><div><b>${P.stato.livello + 1}</b>livello</div><div><b>${durata(P.stato.tempoTotale)}</b>tempo di gioco</div><div><b>${P.stato.lanci ? Math.round(100 * Math.min(1, P.stato.colpi / P.stato.lanci)) : 0}%</b>graffi a segno</div></div>`;
   const punteggio = () => `<div class="punteggio"><b>${cifra(P.stato.punti)}</b> punti<strong>${eRecord() ? 'Nuovo record!' : P.stato.prova ? 'Partita di prova: non vale per il record' : testoRecord()}</strong></div>`;
   // Dalla prima stanza i due modi di ricominciare sono lo stesso: ne basta uno.
   const ricomincia = (da) => (da ? `<button class="forte" data-f="nuova" data-v="${da}">Riparti dal livello ${da + 1}</button><div class="fila voci"><button data-f="nuova">Ricomincia da capo</button><button data-f="menu">Menu principale</button></div>`
     : '<div class="fila"><button class="forte" data-f="nuova">Ricomincia</button><button data-f="menu">Menu principale</button></div>');
-  const avanzate = (n) => (n ? `<p><b>${quanteVite(n)}: +${cifra(n * PANICO.vita)} punti</b></p>` : '');
   const secondi = (mossa) => String(mossa.ricarica).replace('.', ',') + ' s';
   const gettoni = (...tipi) => tipi.map((t) => `<canvas width="96" height="96" data-i="${t}"></canvas>`).join('');
   // Le mosse di Gattastrofe: che cosa fanno e in quanti secondi si ricaricano.
@@ -36,7 +34,8 @@
     impostazioni: () => `<h2>Impostazioni</h2><div class="voce"><span id="voceAudio">Audio</span><div class="fila" role="group" aria-labelledby="voceAudio">${['Spento', 'Basso', 'Medio', 'Alto'].map((n, i) => `<button data-f="volume" data-v="${i}" aria-pressed="${S.volume() === i}">${n}</button>`).join('')}</div></div>
       <button class="forte" data-f="indietro">Indietro</button>`,
     finita: () => `<h2>Fine partita</h2>${punteggio()}${dati()}${ricomincia(P.stato.panico ? 0 : L.inizioStanza(P.stato.livello))}`,
-    vittoria: () => `${P.stato.panico ? `<h2>Era solo un incubo!</h2><p>Nessun gomitolo in vista: il gatto si è svegliato di soprassalto nel suo letto.</p>${avanzate(P.stato.panico.avanzate)}` : '<h2>Peng è libero!</h2><p>La rete è a brandelli e davanti a lui c’è solo la strada. Grazie per averlo aiutato!</p>' + avanzate(P.stato.avanzate)}${punteggio()}${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
+    // solo alla fine di Gattastrofe: la storia finisce con i titoli di coda
+    vittoria: () => `<h2>Era solo un incubo!</h2><p>Nessun gomitolo in vista: il gatto si è svegliato di soprassalto nel suo letto.</p>${P.stato.panico.avanzate ? `<p><b>${quanteVite(P.stato.panico.avanzate)}: +${cifra(P.stato.panico.avanzate * PANICO.vita)} punti</b></p>` : ''}${punteggio()}${dati()}<div class="fila"><button class="forte" data-f="nuova">Gioca ancora</button><button data-f="menu">Menu principale</button></div>`,
     scelta: () => `<h2>Livello ${P.stato.livello + 1} superato</h2><p>${L.alMassimo(P.stato) ? 'Hai già tutti i miglioramenti.' : 'Scegli un miglioramento: resta fino a fine partita.'}</p>${L.alMassimo(P.stato) ? '<button class="forte" data-f="scegli">Avanti</button>' : scelte()}`,
     prova: () => (P.stato.panico ? provaPanico() : `<h2>Menu di prova</h2><div class="prova">
       <div><h3>Fai cadere un oggetto</h3><div class="fila">${Object.entries(OGGETTI).map(([k, o]) => `<button data-f="cade" data-v="${k}" title="${o.testo}" aria-pressed="${daCadere.includes(k)}"><canvas width="64" height="64" data-i="${k}"></canvas>${o.nome}</button>`).join('')}</div></div>
@@ -44,7 +43,7 @@
       <div><h3>Altro</h3><div class="fila"><button class="testo" data-f="xl">Aggiungi un gomitolo XL</button>${P.stato.rete ? RETE : ''}${COMPUTER()}${CARICO}<button class="testo" data-f="invulnerabile" aria-pressed="${P.stato.invulnerabile}">Gatto invulnerabile</button>${Object.entries(STATISTICHE).map(([k, s]) => `<button class="testo" data-f="grado" data-v="${k}">${s.nome} ${P.stato.gradi[k]}/${GRADO_MAX}</button>`).join('')}</div></div>
       </div><button class="forte" data-f="chiudi">Torna al gioco</button>`),
   };
-  const RETE = '<button class="testo" data-f="rete" data-v="meta">Rete quasi a metà</button><button class="testo" data-f="rete" data-v="fine">Rete quasi rotta</button>';
+  const RETE = '<button class="testo" data-f="rete" data-v="meta">Rete quasi a metà</button><button class="testo" data-f="rete" data-v="fine">Rete quasi rotta</button><button class="testo" data-f="rete" data-v="scena">Scena finale</button>';
   const CARICO = '<button class="testo" data-f="carico">+25 gomitoli e conta i fotogrammi</button>';
   const COMPUTER = () => `<button class="testo" data-f="computer" aria-pressed="${giocaIlComputer()}">Guarda giocare il computer</button>`;
   const provaPanico = () => `<h2>Menu di prova</h2><div class="prova"><div><h3>Vai al livello</h3><div class="fila">${[1, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, PANICO.livelli].map((n) => `<button class="testo" data-f="livello" data-v="${n - 1}">${n}</button>`).join('')}</div></div>
@@ -61,8 +60,8 @@
   function cambiaVista(v) { if ((P.vista === 'titolo') !== (v === 'titolo')) pulisciEffetti(); P.vista = v; if (!['impostazioni', 'guida', 'mappa', 'conferma', 'panico'].includes(v)) app.dataset.vista = v; $('titolo').inert = v !== 'titolo'; $('azioni').inert = v !== 'gioco'; $('tasti').inert = v !== 'gioco' && v !== 'ferma'; $('bFerma').setAttribute('aria-pressed', v === 'ferma'); lasciaLeva(); comandi.fuoco = comandi.difesa = false; P.attesa = 0; }
   const ATTESA = 3; // secondi di conto alla rovescia uscendo dalla pausa, per non farsi sorprendere da un gomitolo
   // Pausa e menu di prova si aprono solo giocando.
-  // Nel finale non c'è il pannello di fine partita: dopo la scena del furgone si torna al menu, da dove si riparte dalla stanza prima.
-  function apri(v) { if (v === 'finita' && P.stato.rete) { salvaRecord(); alMenu(); return; } if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (!['gioco', 'ferma'].includes(P.vista) || !inGioco()))) return; mostra(v); }
+  // Nel finale non c'è il pannello di fine partita: dopo il furgone, o dopo i titoli di coda, si torna al menu.
+  function apri(v) { if (v === 'finita' ? P.stato.rete : v === 'vittoria' && !P.stato.panico) { salvaRecord(); alMenu(); return; } if ((v === 'prova' && PUBBLICA) || ((v === 'pausa' || v === 'prova') && (!['gioco', 'ferma'].includes(P.vista) || !inGioco()))) return; mostra(v); }
   // Per guardare la scena con calma: si ferma tutto e niente copre il campo. Si riparte con lo stesso pulsante.
   function ferma() { if (!PUBBLICA && (P.vista === 'ferma' || (P.vista === 'gioco' && inGioco()))) cambiaVista(P.vista === 'ferma' ? 'gioco' : 'ferma'); }
   function mostra(v) {
@@ -119,7 +118,7 @@
     cade: (v, b) => { P.stato.prova = true; daCadere.push(v); b.setAttribute('aria-pressed', 'true'); },
     livello: (v) => { P.stato.prova = true; if (P.stato.vite <= 0) P.stato.vite = VITE_INIZIALI; L.caricaLivello(P.stato, +v); chiudi(); }, // si può scegliere anche appena persa l'ultima vita
     xl: () => { P.stato.prova = true; P.stato.gomitoli.push(L.gomitolo('XL', aDestra() ? 90 : CAMPO.w - 90, 90, aDestra() ? 1 : -1)); chiudi(); },
-    rete: (v) => { P.stato.prova = true; const r = P.stato.rete; r.seconda = v === 'fine'; r.vita = r.seconda ? 1 : L.RETE.vita / 2 + 1; if (r.seconda) { P.stato.caselle.difesa = 'pancia'; P.stato.gatto.ricarica = 0; } chiudi(); },
+    rete: (v) => { P.stato.prova = true; const r = P.stato.rete; r.seconda = v !== 'meta'; r.vita = v === 'scena' ? 0 : r.seconda ? 1 : L.RETE.vita / 2 + 1; if (v === 'scena') r.fa = 'segue'; if (r.seconda) { P.stato.caselle.difesa = 'pancia'; P.stato.gatto.ricarica = 0; } chiudi(); },
     carico: () => { aggiungiGomitoli(25); chiudi(); },
     computer: () => { cambiaGiocatore(); chiudi(); },
     speciale: (v) => { P.stato.prova = true; P.stato.panico.attesi.push(v.split(',')); chiudi(); },
