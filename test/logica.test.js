@@ -1220,7 +1220,7 @@ test('oggetti: dove li ha messi chi ha fatto i livelli, nelle piattaforme; quell
     10: ['erba 2 386', 'erba 138 118', 'pancia 206 413', 'topolino 328 252', 'lisca 396 243'], 11: ['soffio 356 375', 'topolino 390 375'], 12: ['focus 337 260'],
     13: ['scatto 135 290', 'forbici 363 290'], 14: ['pancia 0 70', 'lisca 184 70', 'doppio 414 70'], 15: ['topolino 28 330'], 16: ['forbici 315 447'],
     17: ['croccantini 86 384', 'lisca 350 250'], 18: ['topolino 24 320', 'croccantini 332 320'], 19: ['scatto 46 380', 'scatola 104 228', 'scatto 402 304'], 20: [],
-    21: ['focus 92 70', 'doppio 184 70', 'scatola 322 70', 'lisca 65 150', 'topolino 217 310', 'croccantini 331 390'], 22: ['croccantini 120 262', 'lisca 296 262'], 23: ['forbici 83 310', 'croccantini 205 250'], 24: [],
+    21: ['lisca 92 70', 'topolino 184 70', 'croccantini 322 70', 'focus 65 150', 'doppio 217 310', 'scatola 331 390'], 22: ['croccantini 120 262', 'lisca 296 262'], 23: ['forbici 83 310', 'croccantini 205 250'], 24: [],
   }, premi = { 6: ['lisca'], 7: ['croccantini'], 8: ['vita'], 10: ['topolino', 'topolino', 'topolino'], 12: ['croccantini'], 16: ['vita'], 19: ['vita'] };
   for (const [n, dove] of Object.entries(altri)) {
     const tutti = rompono(n - 1), p = premi[n] || [], ceste = +n === 9 ? tutti.filter(([o]) => o === 'topolino') : [], r = tutti.filter((q) => !ceste.includes(q)), resto = r.slice(0, r.length - p.length); assert.deepEqual(resto.map(([o, x, , y]) => `${o} ${x} ${y}`).sort(), [...dove].sort(), `livello ${n}`);
