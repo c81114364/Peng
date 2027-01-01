@@ -221,4 +221,8 @@ node strumenti/banco.js --panico --difesa pancia --partite 24
 
 - **Zampe veloci**: nessun vantaggio misurabile nemmeno al grado 10, e giocando non si sente la differenza. Lasciato com'è per ora.
 - **Scatto felino**: nelle misure aiuta quanto furia e soffio (69% di livelli vinti contro il 54% senza niente, misurati prima di mettere gli oggetti nei livelli), ma giocando si usa poco. Lasciato com'è per ora.
+- **Primi commenti di chi prova il gioco** (gennaio 2027, poche persone):
+  - 15, 16 e 19 sono i meno amati, perché si scivola o ci sono molti gomitoli piccoli; nel 16 dà fastidio la pozza al centro. Anche il 21 piace poco. Sono difficili, non sbagliati: restano così.
+  - 25 e 26 annoiano. Il 26 resta, è il più interessante dei due; il 25 è da rifare. Nel 25 due file di cartelli lasciano libero circa il 13% del campo, quindi quasi ogni graffio finisce su un cartello; nel 26 è libera circa metà.
+  - Gattastrofe: se si schiva e basta, dopo una decina di secondi non scende più niente. È voluto (`limite`): senza scoppi non si fanno punti e non si sale.
 - **Livelli più difficili**: 14, vinto due volte su cinque, poi 18 e 19, poco più di una su due (giocatore automatico, 40 partite a livello, margine di circa 15 punti); i più facili sono 5 e 13 (90%).
