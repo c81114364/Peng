@@ -1,10 +1,10 @@
 /* Peng: mette insieme tutto quello che si vede durante il gioco. */
 (function (L, D) {
   'use strict';
-  const { LIVELLI, STANZE, PARTI, PANICO, CATTURA, RIPRESA, FASI, inIncubo, scenario, effetto, quotaCeste } = L;
+  const { LIVELLI, STANZE, PARTI, PANICO, CATTURA, RIPRESA, FASI, inIncubo, scenario, effetto, quotaCeste, presa, soffiaAllaRete } = L;
   const { AMBIENTI, GIU, W, H, NERO, TAU, PAV, tela, preparaSprite, pensile, lavatrice, segno, quantoAperta, interno, ribalta, inViaggio, oblo,
     disegnaPozza, increspa, letto, tappeti, rotaia, ruota, cabina, gabbia, aspirapolvere, vento, proietta, ombra, carrucole, cavi, fondale, graffio, piattaforma, gomitolo, cuscino, gettone, topolino,
-    disco, gatto, rete, sipario, LANA } = D;
+    disco, gatto, rete, reteViva, sipario, quantoFinale, finaleVisto, LANA } = D;
 
   function stanza(c, n, quale) {
     const a = AMBIENTI[n], ora = a.ore[quale], w = 860; // w = larghezza della parete
@@ -19,6 +19,15 @@
   let contorno = null, chiaveContorno = '';
   // In Panico la stanza resta la stessa per dieci livelli: a ogni livello i graffi vecchi sbiadiscono, o coprirebbero il muro.
   let pulito = null, sbiaditoA = 0;
+  // Nel finale c'è anche lo stesso posto all'alba: sta sopra a quello di notte, sempre meno trasparente a ogni strappo della rete.
+  let alba = null;
+  const LUCI = 48; // in quanti gradi si passa dalla notte all'alba: la via di mezzo si prepara da parte, e si rifà solo quando la luce cambia
+  function aLuce(nome, notte, luce) {
+    const q = Math.round(luce * LUCI), giorno = alba && alba[nome]; if (!giorno || q <= 0) return notte; if (q >= LUCI) return giorno;
+    let m = alba.misti[nome]; if (!m || m.tela.width !== notte.width || m.tela.height !== notte.height) m = alba.misti[nome] = { tela: tela(notte.width, notte.height), q: -1, notte: null };
+    if (m.q !== q || m.notte !== notte || m.giorno !== giorno) { const f = m.tela.getContext('2d'); f.globalAlpha = 1; f.drawImage(notte, 0, 0); f.globalAlpha = q / LUCI; f.drawImage(giorno, 0, 0); Object.assign(m, { q, notte, giorno }); }
+    return m.tela;
+  }
   function incornicia(k, q, muro) {
     const t = tela(q.w, q.h), c = t.getContext('2d'), lw = W * k;
     for (let i = 1; i < 2 + q.x / lw; i++) for (const x of [q.x - i * lw, q.x + i * lw]) { c.save(); c.translate(i % 2 ? x + lw : x, q.y); c.scale(i % 2 ? -1 : 1, 1); c.drawImage(muro, 0, 0, lw, H * k); c.restore(); } // ai fianchi la stanza continua a specchio
@@ -74,6 +83,11 @@
     // il contorno si fa dallo sfondo pulito, prima dei segni
     const chiaveQ = quadro ? chiaveQuadro(luogo, k, quadro) : '';
     if (quadro && chiaveQ !== chiaveContorno) { contorno = incornicia(k, quadro, fondo); chiaveContorno = chiaveQ; }
+    if (!livello.finale) alba = null; else {
+      if (!alba || alba.chiave !== chiave) { alba = { chiave, chiaveQ: '', fondo: tela(W * k, H * k), contorno: null, misti: {} }; const f = alba.fondo.getContext('2d'); f.scale(k, k); arreda(f, { ...livello, quale: 1 }); }
+      if (quadro && alba.chiaveQ !== chiaveQ) { alba.contorno = incornicia(k, quadro, alba.fondo); alba.chiaveQ = chiaveQ; }
+    }
+    const luce = !alba || ['furgone', 'finita'].includes(st.fase) ? 0 : ['libero', 'vittoria'].includes(st.fase) ? 1 : st.rete.luce;
     if (quantiSegni < st.segni.length) {
       const f = fondo.getContext('2d'); f.save(); if (ambiente.cielo) { f.beginPath(); f.rect(0, ambiente.cielo, W, H); f.clip(); } // nel cielo non restano segni
       while (quantiSegni < st.segni.length) segno(f, st.segni[quantiSegni++], STANZE[n].materiale);
@@ -83,13 +97,13 @@
       const q = quadro, a = Math.floor(q.x + W * k), giu = Math.floor(q.y + H * k);
       c.setTransform(1, 0, 0, 1, 0, 0);
       for (const [x, y, w, h] of [[0, 0, q.x, q.h], [a, 0, q.w - a, q.h], [q.x, 0, a - q.x, q.y], [q.x, giu, a - q.x, q.h - giu]]) if (w > 0 && h > 0) {
-        c.drawImage(contorno, x, y, w, h, x, y, w, h);
+        c.drawImage(aLuce('contorno', contorno, luce), x, y, w, h, x, y, w, h);
         if (uscente && uscente.contorno) { c.globalAlpha = vecchia; c.drawImage(uscente.contorno, x, y, w, h, x, y, w, h); c.globalAlpha = 1; }
       }
     }
     c.save(); c.setTransform(k, 0, 0, k, quadro ? quadro.x : 0, quadro ? quadro.y : 0);
     if (quadro) { c.beginPath(); c.rect(0, 0, W, H); c.clip(); }
-    c.drawImage(fondo, 0, 0, W, H);
+    c.drawImage(aLuce('fondo', fondo, luce), 0, 0, W, H);
     if (uscente) { c.globalAlpha = vecchia; c.drawImage(uscente.fondo, 0, 0, W, H); c.globalAlpha = 1; }
     const gk = st.gatto, focus = effetto(st, 'focus'), erba = !!effetto(st, 'erba'), fermo = !!focus;
     // A livello finito la stanza si spegne: pozze asciutte e lavatrici ferme.
@@ -133,34 +147,43 @@
 
     for (const o of inVista) if (o.cabina === null) oggetto(o, 0);
 
+    if (st.rete) reteViva(c, st, t, true); // quello che sta dietro al gatto
     // gatto
     const perso = st.fase === 'colpito' || st.fase === 'finita', ripresa = st.fase === 'ripresa' && !st.inCasa, preso = (perso && st.catturato) || ripresa, ko = perso && !preso, furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
+    const inRete = st.fase === 'gioco' && presa(st) && !furia, fuga = st.fase === 'fuga', quanto = quantoFinale(st);
     const sveglio = !!st.panico && st.panico.sveglio, spavento = sveglio && st.fase === 'risveglio' && st.tFase < 1.6; // sul letto, prima col pelo dritto e poi tranquillo
     if (!(st.fase === 'gioco' && gk.riparo && !furia && !soffio && !fermo && Math.sin(t * 40) > 0.3)) {
       let x = gk.x, y = PAV + 4, rot = 0;
       if (sveglio) y -= ALTO_LETTO + (spavento ? 26 * Math.max(0, Math.sin(Math.min(1, st.tFase / 0.4) * Math.PI)) : 0);
       const muro = gk.dir > 0 ? gk.x > W - 32 : gk.x < 32;
       if (ko) { const q = st.fase === 'finita' ? 1.3 : st.tFase; x += gk.dir * -46 * Math.min(q, 0.9); y -= Math.max(0, 260 * q - 420 * q * q); rot = gk.dir * -Math.min(1, q / 0.62) * 1.45; }
-      disco(c, x, PAV + 5 - (sveglio ? ALTO_LETTO : 0), furia || soffio || spavento || preso ? 32 : 17, 4, 'rgba(30,12,24,.3)');
+      disco(c, x, PAV + 5 - (sveglio ? ALTO_LETTO : 0), furia || soffio || spavento || preso || inRete ? 32 : 17, 4, 'rgba(30,12,24,.3)');
       if (gk.scatto > 0) for (const i of [3, 2, 1]) { c.globalAlpha = 0.28 - i * 0.06; c.save(); c.translate(x - gk.dir * i * 15, y); gatto(c, { dir: gk.dir, passo: 1, moto: 1, t, inGioco: true, slancio: true }); c.restore(); } c.globalAlpha = 1;
       c.save(); c.translate(x, y); c.rotate(rot);
-      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito'), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: finito && !sveglio && !st.inCasa && !ripresa, furia, soffio: soffio || spavento || preso, inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
+      gatto(c, { dir: gk.dir, passo: gk.passo, moto: gk.moto && (st.fase === 'gioco' || st.fase === 'ripulito' || fuga), sparo: gk.sparo, t, ko, scatola: st.scatola, felice: (finito && !sveglio && !st.inCasa && !ripresa) || (fuga && !gk.moto && st.tFase > 0.2), furia, soffio: soffio || spavento || preso || inRete || soffiaAllaRete(st), inGioco: true, slancio: gk.scatto > 0, frena: gk.scivola && gk.dir === Math.sign(gk.vx), muro, erba });
       c.restore();
       if (st.invulnerabile) { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.ellipse(gk.x, PAV - 24, 29, 35, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
     }
-    if (preso) rete(c, gk.x, PAV + 8, st.fase === 'finita' ? 9 : st.tFase);
+    if (st.rete) reteViva(c, st, t, false); else if (preso) rete(c, gk.x, PAV + 8, st.fase === 'finita' ? 9 : st.tFase);
+    if (quanto > 0) finaleVisto(c, st, quanto, t, k);
     if (fx) fx(c);
     if (st.fase === 'ripresa') { // la rete, il buio, la cucina
       const q = st.tFase - RIPRESA.buio; sipario(c, gk.x, PAV - 40, Math.min(1, Math.abs(q < 0 ? q : Math.max(0, q - 0.15)) / 0.7)); if (q > 0.7) cartello(c, 'Riportato a casa!');
     }
     if (st.fase === 'parte') titoloParte(c, st);
     if (st.fase === 'pronti') cartello(c, st.tFase < 0.75 ? 'Pronti…' : 'Via!');
-    if (preso && !ripresa && (st.fase === 'finita' || st.tFase > 0.3)) cartello(c, 'Catturato!');
+    if (preso && !ripresa && !quanto && (st.fase === 'finita' || st.tFase > 0.3)) cartello(c, 'Catturato!');
     if (st.avviso && (st.fase === 'pronti' || (st.fase === 'gioco' && st.tempoLivello < 1.8))) { cartello(c, `Hai ${CATTURA.tempo} secondi`, 418, 28); cartello(c, 'prima della cattura', 450, 28); }
-    if (st.fase === 'ripulito') cartello(c, STANZE[n].finale);
+    if (st.fase === 'ripulito' || (fuga && st.tFase > 0.3)) cartello(c, STANZE[n].finale);
+    if (quanto > 0) didascalia(c, st);
     if (st.fase === 'risveglio' && st.tFase > 0.7) cartello(c, 'Era solo un incubo!');
     if (st.panico && !st.panico.sveglio) barraPanico(c, st.panico.barra / PANICO.scoppi);
     c.restore();
+  }
+  // Le parole delle due scene finali, che arrivano quando si vede bene il disegno.
+  function didascalia(c, st) {
+    const libero = ['libero', 'vittoria'].includes(st.fase), q = ['vittoria', 'finita'].includes(st.fase) ? 9 : st.tFase, va = (da) => { c.globalAlpha = Math.max(0, Math.min(1, (q - da) / 0.5)); };
+    c.save(); va(1); cartello(c, libero ? 'Libero!' : 'Peng è stato catturato', libero ? 96 : 122, libero ? 68 : 38); va(2.2); if (!libero) cartello(c, '…ma non si arrende', 164, 24); c.restore();
   }
   function titoloParte(c, st) {
     const va = Math.min(1, st.tFase / 0.3, (FASI.parte - st.tFase) / 0.3); c.save(); c.globalAlpha = Math.max(0, va);

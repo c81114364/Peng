@@ -84,6 +84,7 @@ Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
 - 28: un treno arriva, si ferma con le porte aperte e riparte; finché è lì XL e L restano sopra (`treno`)
 - 29: una ruota panoramica: ogni cabina è una cesta che raccoglie un gomitolo in basso e lo versa in cima (`cabine`)
 - 30: un cancello con otto celle su più strati: tre ai lati, due al centro, ognuna con il suo lucchetto (`cancello`)
+- 31: il finale, oltre il cancello del parco: niente gomitoli, solo la rete (vedi sotto)
 
 Il soffitto sta appena sopra il punto più alto che un gomitolo può raggiungere rimbalzando da terra (`CAMPO`, dentro `js/regole/base.js`). Restando fermi, in ogni livello passano almeno quattro secondi prima di essere toccati: lo controlla una prova.
 
@@ -117,6 +118,17 @@ Per aggiungere un livello basta una voce in `LIVELLI`, dentro `js/regole/livelli
 3. la riga dello script in `index.html`, poi `node strumenti/versione.js`;
 4. i due colori della pagina, `data-stanza`, in `css/stile.css`.
 
+### Il finale
+
+Il livello 31 non è sulla mappa: ci si arriva solo finendo il 30. Le regole stanno in `js/regole/finale.js`, i tempi in `RETE` e `ANDATURE`, le prove in `test/finale.test.js`.
+
+- La rete segue il gatto dall'alto con il sacco che pende, e i graffi lo strappano. Ogni tanto trema, si rovescia a bocca in giù e cala: uscendo in tempo resta a terra un attimo e poi risale. Si comincia con lo scatto felino e niente altro; se la rete prende il gatto si perde una vita e si ricomincia il livello.
+- A metà degli strappi cala senza avviso e lo prende sempre. Dall'alto cade la pancia all'aria, che prende il posto dello scatto: ci sono 5 secondi per usarla e liberarsi. Questa cattura non costa niente e non conta come essere toccati.
+- Nella seconda fase la rete è più veloce e cala più spesso; l'avviso non cambia. La pancia all'aria libera chi è già sotto, oppure respinge la rete se la si usa mentre cala: vale tre strappi. Mentre si ricarica non c'è difesa.
+- Ogni strappo schiarisce il cielo: la stanza è disegnata due volte, di notte e all'alba, e la seconda sfuma sopra la prima (`js/disegno/stanze/collina.js`).
+- Rotta la rete Peng scappa ed è libero; ogni vita avanzata diventa 5.000 punti. Finite le vite viene portato via sul furgone e si torna al menu principale, da dove si riparte dal 29. Le due scene sono in `js/disegno/finali.js`.
+- Deve essere un finale da raccontare, non un ostacolo: dura circa tre quarti di minuto.
+
 ## File
 
 Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno usa quelli prima. Regole, disegno e pagina sono separati; ogni file offre in fondo quello che serve agli altri, in `Logica`, `Disegno` o `Peng`.
@@ -137,13 +149,14 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `punti.js` | quanto vale ogni gomitolo, premi di fine livello, soglie delle vite extra |
 | `miglioramenti.js` | le caratteristiche che si scelgono a fine livello |
 | `panico.js` | Gattastrofe: arrivi, difficoltà, gomitoli speciali, e il suo nome (`PANICO.nome`) |
+| `finale.js` | il livello finale: la rete e le sue due fasi |
 | `partita.js` | vite, passaggio da un livello all'altro, ordine delle cose a ogni passo |
 | `automa.js` | il giocatore automatico: come guarda, immagina e sceglie. Lo usano il banco di prova e il menu di prova |
 | `lezioni.js` | le scenette di "Come si gioca": testi, gomitoli e copione del gatto |
 | `vetrina.js` | la partita che il computer gioca nel menu principale |
 | `base.js` | misure del campo, durata delle fasi, attrezzi comuni |
 
-**Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `cattura.js` (la rete), `parco.js` (ruota, cancello), `titolo.js`, `storia.js`; la mappa in `mappa/` (`casa.js`, `dintorni.js`, `mappa.js`); un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
+**Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `cattura.js` (la rete), `finali.js` (le due scene finali), `parco.js` (ruota, cancello), `titolo.js`, `storia.js`; la mappa in `mappa/` (`casa.js`, `dintorni.js`, `mappa.js`); un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
 
 **Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `vetrina.js` (il computer che gioca nel menu), `mappa.js` (la mappa), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma), `carico.js` (solo dal menu di prova: aggiunge 25 gomitoli per volta e conta i fotogrammi al secondo, per vedere quanti ne regge un dispositivo), `spettatore.js` (solo dal menu di prova: gioca il computer).
 

@@ -255,8 +255,19 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await p.click('#bGioca'); await p.keyboard.press('p'); await premi('[data-f="conferma"]'); await premi('[data-f="nuova"]'); assert.deepEqual(await ora(), ['gioco', 0, 0, 3]);
   }));
 
-  test('battuto l’ultimo livello il gioco dice che continua', () => conPagina({}, async (p) => {
-    await inGioco(p); await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, Logica.LIVELLI.length - 1); s.fase = 'gioco'; s.gomitoli = []; }); await quando(p, () => Peng.vista === 'vittoria'); assert.equal(await p.textContent('.continua'), 'Continua…');
+  const nelFinale = (p) => p.evaluate(() => { const s = Peng.stato; s.punti = 5000; s.viteExtra = 0; Logica.caricaLivello(s, Logica.LIVELLI.length - 1); });
+  test('finale: la rete lo prende, il pulsante lampeggia, si libera, scappa ed è libero', () => conPagina({ viewport: { width: 412, height: 870 }, hasTouch: true, isMobile: true }, async (p) => {
+    await p.tap('#bGioca'); await nelFinale(p); await quando(p, () => Peng.stato.fase === 'avvista'); await quando(p, () => Peng.stato.fase === 'gioco'); const chiama = () => p.evaluate(() => document.getElementById('bDifesa').classList.contains('chiama')); assert.equal(await chiama(), false);
+    await p.evaluate(() => { const r = Peng.stato.rete; r.vita = Logica.RETE.vita / 2 + 1; Logica.strappa(Peng.stato, r.x, 100, 1); }); await quando(p, () => document.getElementById('bDifesa').classList.contains('chiama'));
+    const [x, y] = await p.evaluate(() => { const r = document.getElementById('bDifesa').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await p.touchscreen.tap(x, y); await quando(p, () => Peng.stato.rete.seconda); assert.equal(await chiama(), false);
+    await p.evaluate(() => { const r = Peng.stato.rete; r.vita = 1; r.conto = 9; Logica.strappa(Peng.stato, r.x, 100, 1); }); await quando(p, () => Peng.stato.fase === 'libero'); assert.match(await p.evaluate(() => localStorage.getItem('peng.record')), /"finito":true/, 'salvato anche chiudendo adesso');
+    await p.waitForTimeout(900); await p.tap('#bGraffio'); await quando(p, () => Peng.vista === 'vittoria'); assert.match(await p.textContent('#pannello'), /Peng è libero!.*3 vite avanzate: \+15\.000 punti.*Nuovo record!/s);
+  }));
+
+  test('finale: finite le vite Peng viene portato via e si torna al menu, da dove si riparte dal 29', () => conPagina({}, async (p) => {
+    await p.click('#bGioca'); await nelFinale(p); await p.evaluate(() => { Peng.stato.vite = 1; Peng.stato.avvistata = true; }); await quando(p, () => Peng.stato.fase === 'gioco'); await p.evaluate(() => { Peng.stato.rete.conto = 0; }); await quando(p, () => Peng.stato.fase === 'furgone');
+    await p.waitForTimeout(900); await p.keyboard.press('Space'); await quando(p, () => Peng.vista === 'titolo'); assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 29'); assert.match(await p.textContent('#record'), /5\.000, livello 31/);
+    await p.waitForTimeout(450); await p.click('#bGioca'); assert.deepEqual(await p.evaluate(() => [Peng.stato.livello, Peng.stato.vite, Peng.stato.punti]), [28, 3, 0]);
   }));
 
   test('panico: dal menu si comincia, uscendo si torna alla partita normale e i record restano separati', () => conPagina({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true }, async (p) => {
@@ -432,8 +443,8 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
 
   test('mappa: la prima volta si apre solo il soggiorno; ogni zona si tocca nel suo posto', () => conPagina({ viewport: { width: 412, height: 870 }, hasTouch: true, isMobile: true }, async (p) => {
     await apriMappa(p); assert.deepEqual(await mappa(p), { aperte: [0], scelta: 0, nome: 'Soggiorno', testo: 'Livelli 1 e 2. Partita nuova, da zero punti.', avviso: '', parti: true });
-    const sbagliate = await p.evaluate(() => { const l = [...document.querySelectorAll('.luogo')]; return l.length === Logica.STANZE.length && l.filter((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height) < 44 || !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }).map((b) => b.getAttribute('aria-label')); }); assert.deepEqual(sbagliate, []);
-    await p.tap('.luogo[data-v="14"]'); const m = await mappa(p); assert.deepEqual([m.scelta, m.nome, m.testo, m.parti], [14, 'Parco', 'Si apre arrivando al livello 29.', false]);
+    const sbagliate = await p.evaluate(() => { const l = [...document.querySelectorAll('.luogo')]; return l.length === Logica.STANZE.length - 1 && l.filter((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height) < 44 || !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }).map((b) => b.getAttribute('aria-label')); }); assert.deepEqual(sbagliate, []);
+    await p.tap('.luogo[data-v="14"]'); const m = await mappa(p); assert.deepEqual([m.scelta, m.nome, m.testo, m.parti], [14, '???', 'Si apre arrivando al livello 29.', false]);
     assert.ok(await p.evaluate(() => { const t = document.getElementById('carta'), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data; return t.width > 300 && new Set(d).size > 200; }), 'è disegnata');
     await p.tap('.luogo[data-v="0"]'); await p.tap('[data-f="parti"]'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello, Peng.stato.prova]), ['gioco', 0, false]);
   }));
@@ -450,7 +461,8 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     const arrivo = () => p.evaluate(() => [Peng.arrivo(), localStorage.getItem('peng.arrivo')]), vai = (n, prova) => p.evaluate(([l, si]) => { const s = Peng.stato; s.prova = si; Logica.caricaLivello(s, l); s.fase = 'gioco'; s.gomitoli = []; }, [n, prova]), finito = async (v) => { await quando(p, (q) => Peng.vista === q, v); return arrivo(); };
     await p.click('#bGioca'); assert.deepEqual(await arrivo(), [0, null]); await vai(20, true); assert.deepEqual(await finito('scelta'), [0, null]);
     await p.evaluate(() => { Peng.stato.prova = false; }); await pannelloPronto(p); await p.click('[data-v="gatto"]'); await quando(p, () => Peng.stato.livello === 21 && Peng.arrivo() === 21); await vai(21, false); assert.deepEqual(await finito('scelta'), [22, '22']);
-    await pannelloPronto(p); await p.click('[data-v="gatto"]'); await vai(await p.evaluate(() => Logica.LIVELLI.length - 1), false); const ultimo = await p.evaluate(() => Logica.LIVELLI.length); assert.deepEqual(await finito('vittoria'), [ultimo, String(ultimo)]);
+    await pannelloPronto(p); await p.click('[data-v="gatto"]'); await vai(await p.evaluate(() => Logica.LIVELLI.length - 1), false); const ultimo = await p.evaluate(() => { Object.assign(Peng.stato.rete, { seconda: true, vita: 0 }); return Logica.LIVELLI.length; }); await quando(p, () => Peng.stato.fase === 'libero'); await p.waitForTimeout(900); await p.keyboard.press('Space'); assert.deepEqual(await finito('vittoria'), [ultimo, String(ultimo)]);
+    await pannelloPronto(p); await p.click('[data-f="menu"]'); await p.evaluate(() => { Logica.caricaLivello(Peng.stato, Logica.LIVELLI.length - 1); }); await apriMappa(p); assert.deepEqual(await p.evaluate(() => [Peng.vista, document.querySelector('.zona h3').textContent]), ['mappa', 'Parco'], 'il finale non è sulla mappa: il gatto sta nella stanza prima'); await p.keyboard.press('Escape');
     await conMemoria(p, { record: { punti: 99, livello: 26, finito: true } }); assert.equal(await p.evaluate(() => Peng.arrivo()), 26, 'chi ha finito il gioco quando i livelli erano 26 parte dal 27');
     await apriMappa(p); assert.ok((await mappa(p)).aperte.includes(13));
   }));
@@ -575,6 +587,9 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
         aperti = 0; try { Disegno.scena(c, s, 1, 1); } catch (e) { guai.push(`${dove}: ${e.message}`); }
         if (aperti || c.globalAlpha !== 1 || c.getLineDash().length) guai.push(`${dove}: tela in disordine`);
       };
+      for (const fa of ['segue', 'scossa', 'cala', 'posa', 'sale', 'scatta', 'presa', 'rotta']) for (const vita of [0, 1, 9, 16, 32]) for (const fase of ['avvista', 'gioco', 'fuga', 'libero', 'furgone', 'colpito', 'finita', 'vittoria']) {
+        const s = Logica.nuovaPartita(Logica.LIVELLI.length - 1); s.fase = fase; s.tFase = 0.5; Object.assign(s.rete, { fa, vita, t: 0.9, luce: 1 - vita / 32, da: { x: 200, y: 150 }, dono: vita === 16 ? 200 : null }); controlla(s, `finale ${fa} ${vita} ${fase}`);
+      }
       Logica.LIVELLI.forEach((l, livello) => {
         for (const chiusa of l.piattaforme.some((p) => p.aspetto === 'anta') ? [true, false] : []) for (const apertura of [0, 0.5, 1]) for (const conto of [2, 0.3, -1]) {
           const s = Logica.nuovaPartita(); Logica.caricaLivello(s, livello); s.piattaforme.forEach((p) => p.aspetto === 'anta' && Object.assign(p, { chiusa, apertura, conto }));

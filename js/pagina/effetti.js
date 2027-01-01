@@ -1,9 +1,9 @@
 /* Peng: fili di lana, cocci, piume, gocce e scritte che volano. */
 (function (L, D, S, P) {
   'use strict';
-  const { CAMPO, GOMITOLI, OGGETTI, STANZE } = L;
-  const { LANA, NERO, tratto } = D;
-  const { calmo, cifra, quanteVite } = P;
+  const { CAMPO, GOMITOLI, OGGETTI, STANZE, FASI, aspettaPancia } = L;
+  const { LANA, NERO, tratto, gettone } = D;
+  const { calmo, cifra, quanteVite, eRecord, salvaRecord } = P;
 
   let fili = [], scritte = [], cifre = []; // cifre = i punti: { x, y, testo, corpo, vita, sale }
   // colori dei pezzi che volano; con il 2 quelli del secondo colpo, se sono diversi
@@ -14,11 +14,17 @@
   // Che cosa si vede e si sente per ogni fatto della partita (evento, in regole/base.js).
   function reagisci(e, muto) {
     if (!muto) S.suona(e);
-    if (e.tipo === 'scoppio') cifre.push({ x: Math.max(22, Math.min(CAMPO.w - 22, e.x)), y: Math.max(24, e.y), testo: cifra(e.punti), corpo: 17, vita: 0.75, sale: calmo ? 0 : 46 });
+    if (e.tipo === 'scoppio' || e.tipo === 'strappo') cifre.push({ x: Math.max(22, Math.min(CAMPO.w - 22, e.x)), y: Math.max(24, e.y), testo: cifra(e.punti), corpo: 17, vita: 0.75, sale: calmo ? 0 : 46 });
     // i premi di fine livello stanno sotto la scritta della festa, per tutta la sua durata
-    if (e.tipo === 'ripulito') [['Veloce', e.bonus.veloce], ['Mai toccato', e.bonus.intatto]].filter(([, n]) => n).forEach(([nome, n], i) => cifre.push({ x: CAMPO.w / 2, y: 424 + i * 28, testo: `${nome} +${cifra(n)}`, corpo: 22, vita: L.FASI.ripulito, sale: 0 }));
+    if (e.tipo === 'ripulito' || e.tipo === 'reteRotta') [['Veloce', e.bonus.veloce], ['Mai toccato', e.bonus.intatto]].filter(([, n]) => n).forEach(([nome, n], i) => cifre.push({ x: CAMPO.w / 2, y: 424 + i * 28, testo: `${nome} +${cifra(n)}`, corpo: 22, vita: L.FASI.ripulito, sale: 0 }));
     // le vite avanzate, insieme alla scritta del risveglio: da = quando compare, in secondi dalla fine
     if (e.tipo === 'risveglio' && e.vite) cifre.push({ x: CAMPO.w / 2, y: 424, testo: `${quanteVite(e.vite)} +${cifra(e.premio)}`, corpo: 26, vita: L.FASI.risveglio, da: L.FASI.risveglio - 0.7, sale: 0 });
+    if (e.tipo === 'libero') { salvaRecord(); if (e.vite) cifre.push({ x: CAMPO.w / 2, y: 148, testo: `${quanteVite(e.vite)} +${cifra(e.premio)}`, corpo: 26, vita: FASI.libero, da: FASI.libero - 2.2, sale: 0 }); } // il gioco è finito anche se lo si chiude adesso
+    if (e.tipo === 'furgone') [`${cifra(P.stato.punti)} punti`, eRecord() ? 'Nuovo record!' : ''].filter(Boolean).forEach((testo, i) => cifre.push({ x: CAMPO.w / 2, y: 588 + i * 30, testo, corpo: 26 - i * 4, vita: FASI.furgone, da: FASI.furgone - 2.2, sale: 0 }));
+    if (e.tipo === 'strappo' || e.tipo === 'reteRotta') for (let i = 0, n = (e.quanti ? 6 + e.quanti * 4 : 46) / (calmo ? 4 : 1); i < n; i++) { // brandelli di corda
+      const a = Math.random() * 6.28, v = 50 + Math.random() * (e.quanti ? 120 : 260), largo = e.quanti ? 8 : 50;
+      fili.push({ x: e.x + (Math.random() - 0.5) * 2 * largo, y: e.y - (e.quanti ? 0 : Math.random() * 90), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, r: Math.random() * 6, vr: 5 - Math.random() * 10, l: 4 + Math.random() * 7, vita: 0.8 + Math.random() * 0.7, col: i % 3 ? '#f3ead2' : '#d8c79f' });
+    }
     if (e.tipo === 'livelloSu') cifre.push({ x: CAMPO.w / 2, y: 46, testo: 'Livello ' + (e.livello + 1), corpo: 26, vita: 1.1, sale: 0 });
     if (e.tipo === 'stanza') cifre.push({ x: CAMPO.w / 2, y: 78, testo: STANZE[e.stanza].nome, corpo: 26, vita: 1.8, sale: 0 });
     if (e.tipo === 'vitaExtra') scrivi(e.x, 'Vita extra!');
@@ -66,6 +72,10 @@
     for (const s of scritte) { const x = Math.max(110, Math.min(CAMPO.w - 110, s.x)); k.globalAlpha = Math.min(1, s.vita * 3); k.lineWidth = 6; k.strokeStyle = NERO; k.strokeText(s.testo, x, s.y); k.fillStyle = '#fff4dc'; k.fillText(s.testo, x, s.y); }
     for (const s of cifre) if (!(s.vita > s.da)) { k.globalAlpha = Math.min(1, s.vita * 4); k.font = `${s.corpo}px "Lilita One", sans-serif`; k.lineWidth = 5; k.strokeStyle = NERO; k.strokeText(s.testo, s.x, s.y); k.fillStyle = '#ffd45c'; k.fillText(s.testo, s.x, s.y); }
     k.globalAlpha = 1;
+    if (aspettaPancia(P.stato) && P.vista === 'gioco') { // sotto la rete, nel finale: che cosa premere. Col tocco lampeggia il pulsante
+      const r = P.stato.rete, batte = calmo ? 1.1 : 1 + 0.13 * Math.sin(r.aspetta * 9), x = Math.max(60, Math.min(CAMPO.w - 60, r.x)); k.save(); k.translate(x - (P.touch ? 0 : 25), 462); k.scale(batte, batte); gettone(k, 'pancia', 44); k.restore();
+      if (!P.touch) { k.save(); k.translate(x + 27, 462); k.scale(batte, batte); k.fillStyle = NERO; k.beginPath(); k.roundRect(-19, -19, 38, 40, 9); k.fill(); k.fillStyle = '#fff4dc'; k.beginPath(); k.roundRect(-16, -16, 32, 31, 6.5); k.fill(); tratto(k, NERO, 4.6, () => { k.moveTo(0, -9); k.lineTo(0, 8); k.moveTo(-7, 1); k.lineTo(0, 8); k.lineTo(7, 1); }); k.restore(); }
+    }
     if (P.attesa > 0) { // il conto alla rovescia, alto e un po' trasparente: sotto si devono vedere i gomitoli
       k.globalAlpha = 0.85; k.font = '84px "Lilita One", sans-serif'; k.textBaseline = 'middle'; k.lineWidth = 12; k.strokeStyle = NERO; k.strokeText(Math.ceil(P.attesa), CAMPO.w / 2, 250); k.fillStyle = '#fff4dc'; k.fillText(Math.ceil(P.attesa), CAMPO.w / 2, 250);
       k.globalAlpha = 1; k.textBaseline = 'alphabetic';

@@ -19,7 +19,8 @@
   P.attesa = 0;                // secondi che mancano a ripartire, uscendo dalla pausa
   P.scala = 1;                 // pixel della tela per ogni unità del campo
   P.quadro = null;             // col tocco, dove sta il campo nella tela: { x, y, w, h, scala }
-  const inGioco = () => ['parte', 'pronti', 'gioco', 'colpito', 'ripulito', 'ripresa', 'risveglio'].includes(P.stato.fase);
+  // le due scene finali no: lì non c'è niente da mettere in pausa
+  const inGioco = () => ['parte', 'pronti', 'gioco', 'colpito', 'ripulito', 'ripresa', 'risveglio', 'avvista', 'fuga'].includes(P.stato.fase);
 
   Object.assign(P, { $, app, campo, velo, pannello, calmo, PUBBLICA, PIXEL_MASSIMI, inGioco });
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

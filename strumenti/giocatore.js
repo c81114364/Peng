@@ -37,20 +37,20 @@ function gioca(o, numero) {
     L.passo(st, automa(st), L.PASSO);
     for (const e of st.eventi.splice(0)) {
       if (e.tipo === 'raccolto') r.raccolti++;
-      if ((e.tipo === 'colpito' && !L.inIncubo(st)) || e.tipo === 'catturato') r.morti.push(st.livello + 1);
+      if ((e.tipo === 'colpito' && !L.inIncubo(st)) || e.tipo === 'catturato' || e.tipo === 'persa') r.morti.push(st.livello + 1);
       if (e.tipo === 'livelloSu') r.salite.push(st.tempoTotale);
       if (['scatto', 'pancia', 'soffio'].includes(e.tipo)) r.difese++;
     }
   }
   const morto = st.fase === 'colpito';
-  if (st.catturato) r.da = 'tempo';
+  if (st.catturato) r.da = st.rete ? 'rete' : 'tempo';
   else if (morto) {   // chi lo ha toccato: il gomitolo più vicino
     const distanza = (g) => Math.hypot(Math.max(0, Math.abs(g.x - st.gatto.x) - 12), Math.max(0, L.CAMPO.pavimento - 45 - g.y)) - g.r;
     r.da = st.gomitoli.reduce((a, b) => (distanza(b) < distanza(a) ? b : a)).t;
   }
   return Object.assign(r, {
     livello: st.livello + 1, viteRimaste: st.vite,
-    vinta: ['ripulito', 'risveglio'].includes(st.fase), incubo: st.panico && st.panico.incubo, scaduta: st.fase === 'gioco', durata: st.tempoTotale, lanci: st.lanci, colpi: st.colpi,
+    vinta: ['ripulito', 'risveglio', 'fuga'].includes(st.fase), incubo: st.panico && st.panico.incubo, scaduta: st.fase === 'gioco', durata: st.tempoTotale, lanci: st.lanci, colpi: st.colpi,
     difesa: st.caselle.difesa, viteTrovate: st.vite - (morto ? 0 : 1),
     punti: st.punti, viteExtra: st.viteExtra, vitaCaduta: st.vitaCaduta,
   });

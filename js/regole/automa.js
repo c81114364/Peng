@@ -21,7 +21,7 @@
     gatto: { ...st.gatto }, caselle: { ...st.caselle },
     gomitoli: st.gomitoli.map((g) => ({ ...g, dentro: null, sopra: [...g.sopra], sotto: [...g.sotto] })), graffi: st.graffi.map((a) => ({ ...a })),
     tempi: st.tempi.map((e) => ({ ...e })), oblo: st.oblo.map((o) => ({ ...o })), letti: st.letti.map((l) => ({ ...l })), cuscini: st.cuscini.map((q) => ({ ...q })),
-    robot: st.robot && { ...st.robot }, vento: st.vento && { ...st.vento }, treno: st.treno && { ...st.treno },
+    robot: st.robot && { ...st.robot }, vento: st.vento && { ...st.vento }, treno: st.treno && { ...st.treno }, rete: st.rete && { ...st.rete },
     piattaforme: st.piattaforme.map((p) => ({ ...p, nascosto: null })), bucato: st.bucato.map((b) => ({ ...b, g: { ...b.g, dentro: null } })),
   });
 
@@ -35,6 +35,7 @@
     for (const [dir, durata] of piano) for (let i = 0; i < durata / PREVISIONE - 1e-9; i++, t += PREVISIONE) {
       passo(st, { dir, fuoco: fuoco && t === 0, difesa: difesa && t === 0 }, PREVISIONE);
       if (st.fase !== 'gioco') return esito(st.fase === 'colpito' ? t : SALVO);
+      if (st.rete && st.rete.fa === 'presa' && st.rete.dono === null) return esito(t); // la cattura di metà partita invece fa parte del gioco
     }
     return esito(SALVO);
   }
@@ -69,6 +70,7 @@
   // Dove conviene stare: vicino a un oggetto utile, altrimenti sotto il gomitolo più vicino.
   function meta(vista, oggetti) {
     const x = vista.gatto.x, utili = oggetti.filter((o) => !o.verso && interessa(vista, o.tipo)); // un topolino in fuga non si riprende
+    if (vista.rete && !vista.gomitoli.length) return { x: vista.rete.x, voglia: 0.06 }; // sotto la rete, finché non sta per calare
     if (utili.length) return { x: utili.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).x, voglia: 0.12 };
     let scelta = null, vicino = Infinity;
     for (const g of vista.gomitoli) {
@@ -85,6 +87,10 @@
   }
 
   function decidi(vista, oggetti, margine) {
+    if (vista.rete) { // sotto la rete usa la pancia all'aria; quando sta per calare sceglie un lato e scappa da quello
+      const r = vista.rete, { x } = vista.gatto; if (r.fa === 'presa') return { dir: 0, fuoco: false, difesa: r.aspetta !== null };
+      if (['scossa', 'cala'].includes(r.fa)) return { dir: Math.abs(x - r.x) > 75 ? 0 : r.x < 150 ? 1 : r.x > CAMPO.w - 150 || x < r.x ? -1 : 1, fuoco: false, difesa: false };
+    }
     const vicini = piuVicini(vista, margine), x = vista.gatto.x, dove = meta(vista, oggetti);
     const prudente = (piano, fuoco, difesa) => {
       const e = immagina(vista, piano, fuoco, difesa);

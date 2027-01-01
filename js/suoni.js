@@ -77,6 +77,20 @@
     vitaExtra: () => [784, 988, 1175, 1568].forEach((f, i) => nota(f, f, i === 3 ? 0.32 : 0.1, 'triangle', 0.17, 0.12 + i * 0.09)),
     tempoFinito: () => nota(600, 400, 0.12, 'sine', 0.1),
   };
+  // Il livello finale
+  Object.assign(EFFETTI, {
+    strappo: (e) => { const q = e.quanti > 1 ? 1.6 : 1; fruscio(0.14 * q, 1500, 0.55, 4200); fruscio(0.1, 3400, 0.3, 1800, 0.05 * q); },
+    scossa: () => [0, 0.1, 0.2, 0.3, 0.4].forEach((r, i) => { nota(i % 2 ? 940 : 1180, i % 2 ? 900 : 1120, 0.05, 'triangle', 0.09, r); fruscio(0.05, 2600, 0.14, 0, r); }),
+    cala: () => fruscio(0.36, 3000, 0.45, 600),
+    posata: () => { nota(190, 80, 0.16, 'triangle', 0.24); fruscio(0.12, 700, 0.3); },
+    presa: () => { nota(200, 70, 0.2, 'triangle', 0.26); fruscio(0.24, 1800, 0.45, 600); nota(620, 380, 0.16, 'sawtooth', 0.06, 0.1); },
+    respinta: () => { nota(260, 760, 0.2, 'sine', 0.2); nota(140, 80, 0.1, 'triangle', 0.22); },
+    liberato: () => { nota(240, 820, 0.22, 'sine', 0.22); [523, 659, 784].forEach((f, i) => nota(f, f, 0.1, 'triangle', 0.13, 0.08 + i * 0.07)); },
+    persa: () => [440, 349, 262].forEach((f, i) => nota(f, f * 0.97, 0.22, 'triangle', 0.13, 0.1 + i * 0.17)),
+    reteRotta: () => { fruscio(0.5, 1200, 0.7, 4600); [0.45, 0.62, 0.72].forEach((r, i) => nota(1500 - i * 90, 1380 - i * 90, 0.3, 'triangle', 0.1 - i * 0.025, r)); [523, 659, 784, 1047].forEach((f, i) => nota(f, f, 0.2, 'triangle', 0.15, 0.2 + i * 0.11)); },
+    libero: () => [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => nota(f, f, i === 6 ? 1.3 : 0.36, 'triangle', 0.14, [0.3, 0.6, 0.9, 1.2, 1.65, 1.8, 2.1][i])),
+    furgone: () => { nota(58, 50, 5, 'sawtooth', 0.045); nota(87, 76, 5, 'triangle', 0.05); [440, 392, 349, 330, 294].forEach((f, i) => nota(f, f * 0.985, 0.55, 'sine', 0.13, 0.9 + i * 0.48)); },
+  });
   EFFETTI.ripreso = EFFETTI.catturato;
   // Suoni uguali nello stesso istante si sommerebbero fino a gracchiare: ne basta uno.
   let istante = -1; const suonati = new Set();

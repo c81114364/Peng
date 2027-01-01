@@ -4,14 +4,16 @@
   const { LIVELLI, PARTI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
-    preparaParco, muoviParco, bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
+    preparaParco, muoviParco, bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO,
+    eFinale, preparaRete, presa, daSotto, strappa, colpita, muoviRete, salta, avvista, fugge } = L;
 
   const VITE_INIZIALI = 3;
   // Fuori casa c'è l'accalappiagatti: dal livello 23 si hanno 60 secondi, poi si perde una vita. allarme = quando il conto si fa sentire.
   const CATTURA = { da: 22, tempo: 60, allarme: 10 };
 
   // Si può cominciare anche dal primo livello di una stanza: da zero, come dal primo.
-  const inizioStanza = (n) => LIVELLI.findIndex((l) => l.stanza === LIVELLI[n].stanza);
+  // Nel finale no: ci si arriva solo dalla stanza prima.
+  const inizioStanza = (n) => { const { stanza } = LIVELLI[LIVELLI[n].finale ? n - 1 : n]; return LIVELLI.findIndex((l) => l.stanza === stanza); };
 
   function nuovaPartita(da = 0, panico = null) {
     const st = {
@@ -40,7 +42,7 @@
     if (n !== st.livello) { st.vitaCaduta = false; st.intatto = true; }
     st.tempoLivello = 0;
     st.livello = n;
-    st.cattura = !st.panico && n >= CATTURA.da ? CATTURA.tempo : null; // secondi che restano; null = qui non c'è
+    st.cattura = !st.panico && n >= CATTURA.da && !eFinale(st) ? CATTURA.tempo : null; // secondi che restano; null = qui non c'è. Nel finale la rete c'è già
     st.avviso = st.cattura !== null && !st.avvisato; if (st.avviso) st.avvisato = true; // la prima volta lo si dice, in mezzo al campo
     st.catturato = st.inCasa = false; // inCasa: ripreso alla fine della prima parte e riportato in cucina
     const l = scenario(st);
@@ -69,6 +71,7 @@
     posaOggetti(st);
     st.gatto = { x: l.gatto || CAMPO.w / 2, vx: 0, scivola: false, dir: 1, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, ricarica: 0, ricaricaPiena: 1, riparo: false, pancia: 0, soffio: 0, soffi: 0 };
     st.attesaSparo = 0;
+    preparaRete(st);               // solo nel finale, che si comincia con lo scatto felino
     st.taglio = null;              // forbici al lavoro: secondi che mancano al prossimo taglio
     if (st.panico) preparaPanico(st);
     fase(st, 'pronti');
@@ -110,7 +113,9 @@
   }
   // Il titolo della parte, prima di «Pronti…»: solo nel livello con cui comincia, e non di nuovo riprovandolo. Lo chiede la pagina: le regole e le prove non ne hanno bisogno.
   function annuncia(st) {
-    const parte = PARTI.findIndex((p) => p.da === st.livello); if (st.panico || st.fase !== 'pronti' || st.parte === parte) return;
+    if (st.panico || st.fase !== 'pronti') return;
+    if (st.rete && !st.avvistata) { st.avvistata = true; fase(st, 'avvista'); return; } // allo stesso modo, nel finale il gatto vede la rete solo la prima volta
+    const parte = PARTI.findIndex((p) => p.da === st.livello); if (st.parte === parte) return;
     st.parte = parte; if (parte >= 0) { fase(st, 'parte'); evento(st, 'parte'); }
   }
 
@@ -152,6 +157,17 @@
     evento(st, 'risveglio', { vite: avanzate, premio }); fase(st, 'risveglio');
   }
 
+  // La rete è a pezzi: il gatto scappa (finale.js), e quando non si vede più c'è la scena in cui è libero. Le vite avanzate diventano punti, come in Panico.
+  function rompeLaRete(st) {
+    const k = st.gatto, bonus = bonusLivello(st); filtraGraffi(st, () => false); posaOggetti(st); st.caselle.difesa = null; st.oggetti = []; st.attesaSparo = 0;
+    Object.assign(k, { vx: 0, scivola: false, moto: 0, passo: 0, sparo: 0, protetto: 0, scatto: 0, riparo: false, pancia: 0, soffio: 0 });
+    evento(st, 'reteRotta', { x: st.rete.x, y: st.rete.y, bonus }); guadagna(st, bonus.veloce + bonus.intatto); fase(st, 'fuga');
+  }
+  function eLibero(st) {
+    const premio = st.vite * PANICO.vita; st.avanzate = st.vite; st.punti += premio; st.vite = 0;
+    evento(st, 'libero', { vite: st.avanzate, premio }); fase(st, 'libero'); segna(st, () => nuovaPartita().tappa);
+  }
+
   // Livello finito: gli effetti si spengono e la stanza si ferma. Resta solo la Difesa, da portare al livello dopo.
   function concludi(st) {
     const k = st.gatto, bonus = bonusLivello(st);
@@ -178,11 +194,15 @@
 
   function passo(st, comandi, dt) {
     st.tFase += dt;
-    const salta = comandi.fuoco && st.tFase > RIPRESA.salta; // titolo e scena si possono saltare graffiando
-    if (st.fase === 'parte') { if (salta || st.tFase >= FASI.parte) fase(st, 'pronti'); return; }
+    const via = comandi.fuoco && st.tFase > RIPRESA.salta; // titolo e scena si possono saltare graffiando
+    if (st.fase === 'avvista') { avvista(st, comandi, dt); return; }
+    if (st.fase === 'fuga') { if (fugge(st, dt)) eLibero(st); return; }
+    if (st.fase === 'libero') { if (salta(st, comandi) || st.tFase >= FASI.libero) fase(st, 'vittoria'); return; }
+    if (st.fase === 'furgone') { if (salta(st, comandi) || st.tFase >= FASI.furgone) fase(st, 'finita'); return; }
+    if (st.fase === 'parte') { if (via || st.tFase >= FASI.parte) fase(st, 'pronti'); return; }
     if (st.fase === 'ripresa') {
-      if (!st.inCasa && (salta || st.tFase >= RIPRESA.buio)) { riportaACasa(st); evento(st, 'aCasa'); }
-      if (salta || st.tFase >= FASI.ripresa) fase(st, 'scelta');
+      if (!st.inCasa && (via || st.tFase >= RIPRESA.buio)) { riportaACasa(st); evento(st, 'aCasa'); }
+      if (via || st.tFase >= FASI.ripresa) fase(st, 'scelta');
       return;
     }
     if (st.fase === 'pronti') {
@@ -193,6 +213,7 @@
       if (inIncubo(st)) { if (st.tFase < INCUBO.durata) valanga(st, dt); else risveglia(st); return; }
       if (st.tFase < (st.catturato ? FASI.cattura : FASI.colpito)) return;
       if (st.vite > 0) caricaLivello(st, st.livello);
+      else if (st.rete) { fase(st, 'furgone'); evento(st, 'furgone'); } // il finale in cui Peng viene portato via
       else fase(st, 'finita');
       return;
     }
@@ -214,6 +235,7 @@
       evento(st, 'tempoFinito');
       return false;
     });
+    if (presa(st)) comandi = daSotto(st, comandi);
     muoviGatto(st, comandi, dt);
 
     // Un tocco dato poco prima che il graffio sia libero vale comunque.
@@ -237,6 +259,11 @@
     }
     if (st.gatto.soffio > 0) respingi(st, dt);
 
+    if (st.rete) {
+      filtraGraffi(st, (a) => { if (!colpita(st.rete, a)) return true; strappa(st, a.x, a.y, 1); return false; });
+      const esito = muoviRete(st, dtg, dt); if (esito === 'rotta') { rompeLaRete(st); return; }
+      if (esito === 'persa') { st.catturato = true; st.intatto = false; perdeVita(st, 'persa'); return; }
+    }
     filtraGraffi(st, (a) => {
       const g = st.gomitoli.find((x) => toccaFilo(x, a));
       if (!g) return true;
@@ -253,7 +280,7 @@
     if (st.robot && dtg > 0) muoviRobot(st, dtg);
 
     if (st.panico) muoviPanico(st, dt);
-    if (!st.panico && finiti(st)) {
+    if (!st.panico && !st.rete && finiti(st)) {
       concludi(st);
       return;
     }

@@ -5,7 +5,7 @@
   const { pannello, icona, reagisci, muoviEffetti, disegnaEffetti, pulisciEffetti } = P;
 
   // La prima pagina non è una scenetta: racconta la storia, con il disegno di js/disegno/storia.js. Le altre sono le lezioni, in ordine.
-  const STORIA = { titolo: 'Questo è Peng', dura: 9, testo: 'È un gatto in cerca di libertà. Per arrivare fino in strada deve superare una stanza dopo l’altra, tutte piene di gomitoli: aiutalo tu!' };
+  const STORIA = { titolo: 'Questo è Peng', dura: 9, testo: 'È un gatto in cerca di libertà. Per trovarla deve superare una stanza dopo l’altra, tutte piene di gomitoli: aiutalo tu!' };
   const PAGINE = [STORIA, ...LEZIONI];
   const DA = 258;              // si vede il campo da questa altezza in giù
   let pagina = 0, scena = null, letto = 0, resto = 0, orologio = 0; // scena = la lezione in corso, letto = da quanti secondi si vede la storia

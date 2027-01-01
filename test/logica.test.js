@@ -567,8 +567,8 @@ test('vetrina: nel menu il computer gioca senza fine, con due gomitoli grandi al
 
 // Un livello con un gomitolo solo, fermo e lontano: conta soltanto il tempo.
 function aTempo(n) { const st = inGioco(n); st.piattaforme = []; st.oggetti = []; st.gatto.x = 60; st.gomitoli = [L.gomitolo('XS', 451, 300, 1)]; st.gomitoli[0].vx = 0; return st; }
-test('cattura: dal livello 23 in poi, mai prima e mai in Gattastrofe', () => {
-  L.LIVELLI.forEach((_, n) => assert.equal(inGioco(n).cattura === null ? null : Math.ceil(inGioco(n).cattura), n < 22 ? null : 60, `livello ${n + 1}`));
+test('cattura: dal livello 23 in poi, mai prima, mai nel finale e mai in Gattastrofe', () => {
+  L.LIVELLI.forEach((_, n) => assert.equal(inGioco(n).cattura === null ? null : Math.ceil(inGioco(n).cattura), n < 22 || L.LIVELLI[n].finale ? null : 60, `livello ${n + 1}`));
   const st = L.nuovoPanico(1); L.caricaLivello(st, 40); assert.equal(st.cattura, null);
   const presto = aTempo(21); presto.invulnerabile = true; avanza(presto, 70); assert.equal(presto.morti, 0);
 });
@@ -1311,7 +1311,7 @@ test('interrotta, la partita riprende dall’inizio del livello con quello che s
   avanza(st, 3); st.gomitoli = []; L.passo(st, FERMO, L.PASSO); assert.equal(st.fase, 'ripulito'); assert.equal(torna(st).fase, 'scelta'); L.guadagna(st, 250); avanza(st, 2.5); const s = torna(st); assert.deepEqual([s.fase, s.punti], ['scelta', st.punti]); assert.ok(L.scegli(s, 'gatto')); assert.equal(s.livello, 7);
   // perse tutte le vite: dall'inizio della stanza, da zero; vinto: dal primo livello
   L.caricaLivello(st, 7); avanza(st, 1.2); st.vite = 1; st.gomitoli = [L.gomitolo('S', st.gatto.x, P - 30, 1)]; L.passo(st, FERMO, L.PASSO); assert.deepEqual(di(torna(st)).slice(0, 6), [6, 'pronti', 0, 3, 0, null]);
-  const ultimo = inGioco(L.LIVELLI.length - 1); ultimo.gomitoli = []; avanza(ultimo, 1); assert.equal(torna(ultimo).fase, 'pronti'); avanza(ultimo, 2); assert.equal(ultimo.fase, 'vittoria'); assert.equal(torna(ultimo).livello, 0);
+  const ultimo = inGioco(L.LIVELLI.length - 1); assert.equal(torna(ultimo).fase, 'pronti'); Object.assign(ultimo.rete, { seconda: true, vita: 0 }); avanza(ultimo, 3); assert.equal(ultimo.fase, 'libero'); assert.equal(torna(ultimo).livello, 0);
   for (const male of [null, undefined, {}, 7, 'x', { livello: 99, vite: 3 }, { livello: 2, vite: 0 }, { livello: 2, vite: 'tre' }, { livello: -1, vite: 3 }, { livello: 'length', vite: 3 }]) assert.equal(L.riprendi(male), null);
   assert.deepEqual(di(L.riprendi({ livello: 2, vite: 2, gradi: { graffio: 99 }, caselle: { difesa: 'inesistente' }, conti: { punti: 'tanti' } })).slice(0, 6), [2, 'pronti', 0, 2, 10, null]);
 });
@@ -1337,6 +1337,7 @@ test('due oggetti nella stessa piattaforma cadono ben separati', () => {
 test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () => {
   const st = inGioco();
   for (let l = 0; l < L.LIVELLI.length; l++) {
+    if (st.rete) { Object.assign(st.rete, { seconda: true, vita: 0 }); avanza(st, 3 + L.FASI.libero); break; }
     st.gomitoli = [L.gomitolo('XS', st.gatto.x, P - 72, 1)]; // sotto le piattaforme
     st.gomitoli[0].vx = 0; L.passo(st, FUOCO, L.PASSO); avanza(st, 2.5); if (st.fase === 'ripresa') avanza(st, L.FASI.ripresa);
     if (l < L.LIVELLI.length - 1) {

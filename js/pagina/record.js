@@ -16,7 +16,7 @@
   function salvaRecord() {
     const st = P.stato, q = quale();
     if (st.prova || st.punti <= ilRecord(q).punti) return;
-    record[q] = { punti: st.punti, livello: st.livello + 1, finito: st.fase === 'vittoria' || L.inIncubo(st) }; // in Panico arrivare all'incubo è già la fine
+    record[q] = { punti: st.punti, livello: st.livello + 1, finito: ['libero', 'vittoria'].includes(st.fase) || L.inIncubo(st) }; // in Panico arrivare all'incubo è già la fine
     Memoria.scrivi(CHIAVI[q], JSON.stringify(record[q]));
   }
   function nuovaSfida() { const q = quale(); daBattere[q] = ilRecord(q).punti; }
@@ -39,7 +39,7 @@
   let piuAvanti = 0;
   function arrivo() { const r = ilRecord('storia'); piuAvanti = Math.max(piuAvanti, Math.floor(+Memoria.leggi('arrivo')) || 0, r.livello - (r.finito ? 0 : 1)); return piuAvanti; }
   function segnaArrivo() {
-    const st = P.stato, n = st.fase === 'vittoria' ? L.LIVELLI.length : st.livello + (st.fase === 'scelta' ? 1 : 0); if (st.prova || st.panico || n <= arrivo()) return;
+    const st = P.stato, n = ['libero', 'vittoria'].includes(st.fase) ? L.LIVELLI.length : st.livello + (st.fase === 'scelta' ? 1 : 0); if (st.prova || st.panico || n <= arrivo()) return;
     piuAvanti = n; Memoria.scrivi('arrivo', n);
   }
 

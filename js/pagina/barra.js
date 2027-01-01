@@ -1,7 +1,7 @@
 /* Peng: livello, vite e oggetti attivi, attorno al campo. */
 (function (L, D, S, P) {
   'use strict';
-  const { scenario, STANZE, OGGETTI, PANICO, CATTURA } = L;
+  const { scenario, STANZE, OGGETTI, PANICO, CATTURA, aspettaPancia } = L;
   const { $, app, cifra } = P;
 
   const MUSO = '<svg viewBox="0 0 24 21" aria-hidden="true"><path d="M3 1l5 4h8l5-4 1 11a10 8.5 0 0 1-20 0z" fill="#f3e4c8" stroke="#2a1a1c" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.6 2.4l3 2.8-2.7 3zM20.4 2.4l-3 2.8 2.7 3z" fill="#46302b"/><ellipse cx="12" cy="13.4" rx="6.6" ry="5.6" fill="#46302b"/><circle cx="8.8" cy="12" r="1.8" fill="#58b7ea"/><circle cx="15.2" cy="12" r="1.8" fill="#58b7ea"/></svg>';
@@ -26,6 +26,7 @@
         if (!o) { const g = t.getContext('2d'); g.strokeStyle = 'rgba(255,244,220,.5)'; g.lineWidth = 4; g.setLineDash([9, 8]); g.beginPath(); g.roundRect(6, 6, 84, 84, 22); g.stroke(); g.setLineDash([]); }
       });
       if (k === 'difesa') seCambia('scarica', !!o && o !== 'scatto' && P.stato.gatto.ricarica > 0, (v) => { el.classList.toggle('scarica', v); $('bDifesa').classList.toggle('scarica', v); });
+      if (k === 'difesa') seCambia('chiama', aspettaPancia(P.stato), (v) => { el.classList.toggle('chiama', v); $('bDifesa').classList.toggle('chiama', v); });
       const barra = el.querySelector('i');
       if (!barra) continue;
       const quanto = !o ? 0 : k === 'tempo' ? primo.resto / primo.pieno : 1 - P.stato.gatto.ricarica / P.stato.gatto.ricaricaPiena;

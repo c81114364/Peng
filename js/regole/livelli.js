@@ -29,6 +29,7 @@
     { nome: 'Strada', materiale: 'piastrelle', finale: 'Strada libera!' },
     { nome: 'Metropolitana', materiale: 'piastrelle', finale: 'Fine corsa!' },
     { nome: 'Parco', materiale: 'legno', finale: 'Aria di libertà!' },
+    { nome: 'Oltre il cancello', materiale: 'legno', finale: 'Rete a pezzi!' }, // il livello finale: non è sulla mappa
   ];
   const COPPIA = { sx: 'topolino', dx: 'lisca' }; // i due S di ogni M grande, nel livello 24
   const LAMPIONI = [[30, 150], [372, 150], [120, 80], [282, 80, 'doppio']]; // dove stanno nel livello 26, e che cosa ha dentro il loro S
@@ -252,6 +253,9 @@
       sparsi: [[50, 125, 'topolino'], [200, 160, 'topolino']], // chiusi nella cella a sinistra in mezzo e in quella sotto l'L
       piattaforme: cancello([[75, 145, 215], [105, 180], [75, 145, 215]], 28),
     },
+    // ---- 31. Oltre il cancello
+    // Il finale: solo il gatto e la rete (finale.js). Ci si arriva finendo il 30, mai dalla mappa.
+    { stanza: 15, quale: 0, finale: true, gomitoli: [], piattaforme: [] },
   ];
 
   // La storia, in tre parti: il titolo compare solo nel livello con cui comincia. da = il primo livello, contando da 0.
