@@ -85,7 +85,7 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await premi(); await (tocco ? p.tap('#bPausa') : p.keyboard.press('p')); assert.equal(await vista(p), 'pausa'); await pannelloPronto(p); await (tocco ? p.tap('[data-f="chiudi"]') : p.click('[data-f="chiudi"]')); assert.equal(await vista(p), 'gioco');
   }));
 
-  test('fine livello: si sceglie un miglioramento e con tutto al massimo si va avanti', () => conPagina({}, async (p) => {
+  test('fine livello: si sceglie un miglioramento, e con tutto al massimo comincia subito il livello dopo', () => conPagina({}, async (p) => {
     await inGioco(p);
     await p.evaluate(() => { for (const o of ['soffio', 'doppio', 'scatola']) Logica.raccogli(Peng.stato, o); });
     await svuota(p); await quando(p, () => Peng.vista === 'scelta');
@@ -94,9 +94,8 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     await pannelloPronto(p); await p.click('[data-v="graffio"]');
     assert.deepEqual(await p.evaluate(() => [Peng.stato.caselle, Peng.stato.scatola]), [{ graffio: null, difesa: 'soffio' }, false]);
     await p.evaluate(() => { for (const g in Peng.stato.gradi) Peng.stato.gradi[g] = Logica.STATISTICHE[g].massimo; });
-    await quando(p, () => Peng.stato.fase === 'gioco'); await svuota(p); await quando(p, () => Peng.vista === 'scelta'); await pannelloPronto(p);
-    await p.click('#pannello .forte');
-    assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello]), ['gioco', 2]);
+    await quando(p, () => Peng.stato.fase === 'gioco'); await svuota(p); await quando(p, () => Peng.stato.livello === 2 || Peng.vista !== 'gioco');
+    assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello, Peng.stato.tappa.livello]), ['gioco', 2, 2], 'senza finestra');
   }));
 
   test('livello finito: il gatto risponde ancora ai comandi e raccoglie una vita rimasta a terra', () => conPagina({}, async (p) => {

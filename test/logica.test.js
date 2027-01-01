@@ -928,10 +928,17 @@ test('miglioramenti al massimo: gatto 280, graffio 1008, focus 6 s, erba gatta 1
   assert.deepEqual(st.gradi, { gatto: 3, graffio: 5, durata: 10 });
   assert.equal(Math.round(L.velocitaGatto(st)), 280); assert.equal(Math.round(L.velocitaGraffio(st)), 1008);
   for (const [o, s] of [['focus', 6], ['erba', 12]]) { L.raccogli(st, o); assert.ok(Math.abs(L.effetto(st, o).resto - s) < 1e-6, o); }
-  st.gomitoli = []; avanza(st, L.FASI.ripulito + 0.1); assert.equal(st.fase, 'scelta');
-  // una al massimo non si può scegliere; con tutte al massimo si va avanti lo stesso
-  st.gradi.durata = 9; assert.equal(L.scegli(st, 'gatto'), false); assert.equal(st.livello, 0);
-  st.gradi.durata = 10; assert.equal(L.scegli(st), true); assert.equal(st.livello, 1); assert.deepEqual(st.gradi, { gatto: 3, graffio: 5, durata: 10 });
+  // con tutto al massimo niente scelta: finita la festa comincia il livello dopo
+  L.raccogli(st, 'soffio'); st.gomitoli = []; avanza(st, L.FASI.ripulito - 0.1); assert.equal(st.fase, 'ripulito'); avanza(st, 0.2); assert.deepEqual([st.fase, st.livello, st.caselle.difesa], ['pronti', 1, 'soffio']);
+  const torna = (s) => { const n = L.riprendi(JSON.parse(JSON.stringify(s.tappa))); return [n.fase, n.livello, n.tappa.scelta, n.gomitoli.length > 0]; }; assert.deepEqual(torna(st), ['pronti', 1, false, true]);
+  st.fase = 'gioco'; st.gomitoli = []; L.passo(st, FERMO, L.PASSO); assert.deepEqual(torna(st), ['pronti', 2, false, true], 'anche chiudendo il gioco durante la festa');
+  // una al massimo non si può scegliere
+  const altro = inGioco(); Object.assign(altro.gradi, { gatto: 3, durata: 9 }); altro.gomitoli = []; avanza(altro, L.FASI.ripulito + 0.1); assert.equal(altro.fase, 'scelta');
+  assert.equal(L.scegli(altro, 'gatto'), false); assert.equal(altro.livello, 0); assert.equal(L.scegli(altro), false); assert.equal(L.scegli(altro, 'durata'), true); assert.equal(altro.livello, 1); assert.deepEqual(altro.gradi, { gatto: 3, graffio: 0, durata: 10 });
+  // dopo la scena in cui si torna a casa, e dove comincia una parte nuova
+  const pieni = (l) => { const s = inGioco(l); for (const g in s.gradi) s.gradi[g] = L.STATISTICHE[g].massimo; s.gomitoli = []; return s; };
+  const casa = pieni(9); avanza(casa, L.FASI.ripulito + 0.1); assert.equal(casa.fase, 'ripresa'); assert.deepEqual(torna(casa).slice(0, 2), ['pronti', 10]); avanza(casa, L.FASI.ripresa); assert.deepEqual([casa.fase, casa.livello, casa.inCasa], ['pronti', 10, false]);
+  const parte = pieni(19); avanza(parte, L.FASI.ripulito + 0.1); L.annuncia(parte); assert.deepEqual([parte.fase, parte.livello], ['parte', 20]);
 });
 
 test('morte: si perdono gli oggetti, non le statistiche; dopo tre è finita', () => {
@@ -1347,9 +1354,10 @@ test('fine livello: scelta di una statistica, poi vittoria dopo l’ultimo', () 
     st.gomitoli = [L.gomitolo('XS', st.gatto.x, P - 72, 1)]; // sotto le piattaforme
     st.gomitoli[0].vx = 0; L.passo(st, FUOCO, L.PASSO); avanza(st, 2.5); if (st.fase === 'ripresa') avanza(st, L.FASI.ripresa);
     if (l < L.LIVELLI.length - 1) {
+      if (l >= 18) { assert.deepEqual([st.fase, st.livello], ['pronti', l + 1]); avanza(st, 1.2); continue; } // 3, 5 e 10 gradi: finiti quelli non si sceglie più
       assert.equal(st.fase, 'scelta'); const v = L.velocitaGatto(st);
-      const k = l < 3 ? 'gatto' : l < 8 ? 'graffio' : l < 18 ? 'durata' : null; // 3, 5 e 10 gradi: dopo il livello 18 non c'è più niente da scegliere e si passa avanti
-      if (k) { for (const g in st.gradi) if (L.pieno(st.gradi, g)) assert.equal(L.scegli(st, g), false, g); assert.ok(L.scegli(st, k)); if (k === 'gatto') assert.ok(L.velocitaGatto(st) > v * 1.09); } else assert.ok(L.scegli(st)); assert.equal(st.livello, l + 1); avanza(st, 1.2);
+      const k = l < 3 ? 'gatto' : l < 8 ? 'graffio' : 'durata';
+      for (const g in st.gradi) if (L.pieno(st.gradi, g)) assert.equal(L.scegli(st, g), false, g); assert.ok(L.scegli(st, k)); if (k === 'gatto') assert.ok(L.velocitaGatto(st) > v * 1.09); assert.equal(st.livello, l + 1); avanza(st, 1.2);
     }
   }
   assert.equal(st.fase, 'vittoria');

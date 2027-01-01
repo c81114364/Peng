@@ -99,8 +99,8 @@
     const difesa = caselle && caselle.difesa, finito = !!scelta && livello < LIVELLI.length - 1;
     if (OGGETTI[difesa] && OGGETTI[difesa].casella === 'difesa') st.caselle.difesa = difesa;
     st.vite = vite;
-    if (finito) { st.gomitoli = []; st.oggetti = []; if (ripreso(st)) riportaACasa(st); fase(st, 'scelta'); }
-    st.tappa = fotografa(st, finito);
+    if (finito) { st.gomitoli = []; st.oggetti = []; if (ripreso(st)) riportaACasa(st); aScelta(st); }
+    st.tappa = fotografa(st, st.fase === 'scelta');
     return st;
   }
 
@@ -203,7 +203,7 @@
     if (st.fase === 'parte') { if (via || st.tFase >= FASI.parte) fase(st, 'pronti'); return; }
     if (st.fase === 'ripresa') {
       if (!st.inCasa && (via || st.tFase >= RIPRESA.buio)) { riportaACasa(st); evento(st, 'aCasa'); }
-      if (via || st.tFase >= FASI.ripresa) fase(st, 'scelta');
+      if (via || st.tFase >= FASI.ripresa) aScelta(st);
       return;
     }
     if (st.fase === 'pronti') {
@@ -222,8 +222,8 @@
     if (st.fase === 'ripulito') {
       festeggia(st, comandi, dt);
       if (st.tFase >= FASI.ripulito) {
-        const ultimo = st.livello === LIVELLI.length - 1; fase(st, ultimo ? 'vittoria' : ripreso(st) ? 'ripresa' : 'scelta'); if (st.fase === 'ripresa') evento(st, 'ripreso');
-        segna(st, () => (ultimo ? nuovaPartita().tappa : fotografa(st, true))); // con quello che si è raccolto festeggiando
+        const ultimo = st.livello === LIVELLI.length - 1; segna(st, () => (ultimo ? nuovaPartita().tappa : fotografa(st, true))); // con quello che si è raccolto festeggiando
+        if (ultimo) fase(st, 'vittoria'); else if (ripreso(st)) { fase(st, 'ripresa'); evento(st, 'ripreso'); } else aScelta(st);
       }
       return;
     }
@@ -298,13 +298,10 @@
   }
 
   // Quando non c'è più niente da migliorare si passa al livello dopo senza scegliere.
+  function aScelta(st) { if (alMassimo(st)) caricaLivello(st, st.livello + 1); else fase(st, 'scelta'); }
   function scegli(st, stat) {
-    if (st.fase !== 'scelta') return false;
-    if (!alMassimo(st)) {
-      if (!(stat in st.gradi) || pieno(st.gradi, stat)) return false;
-      st.gradi[stat]++;
-    }
-    caricaLivello(st, st.livello + 1);
+    if (st.fase !== 'scelta' || !(stat in st.gradi) || pieno(st.gradi, stat)) return false;
+    st.gradi[stat]++; caricaLivello(st, st.livello + 1);
     return true;
   }
 
