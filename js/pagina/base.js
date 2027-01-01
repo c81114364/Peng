@@ -14,7 +14,7 @@
   const PIXEL_MASSIMI = 2.6e6; // quanti ne può avere una tela: di più il telefono rallenta
 
   P.stato = L.nuovaPartita();
-  P.vista = 'titolo';          // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni | conferma | panico (la presentazione) | guida | ferma (tutto fermo, senza pannello)
+  P.vista = 'titolo';          // titolo | gioco | pausa | scelta | finita | vittoria | prova | impostazioni | conferma | panico (la presentazione) | mappa | guida | ferma (tutto fermo, senza pannello)
   P.touch = matchMedia('(pointer: coarse)').matches;
   P.attesa = 0;                // secondi che mancano a ripartire, uscendo dalla pausa
   P.scala = 1;                 // pixel della tela per ogni unità del campo

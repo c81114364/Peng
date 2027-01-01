@@ -423,6 +423,46 @@ describe('pagina', { skip: chromium ? false : 'Playwright non installato', concu
     }
   }));
 
+  // Ricomincia da una pagina che trova già questi dati nella memoria.
+  async function conMemoria(p, dati) { await p.evaluate((d) => { Peng.vista = 'prova'; localStorage.clear(); for (const [k, v] of Object.entries(d)) localStorage.setItem('peng.' + k, JSON.stringify(v)); }, dati); await p.reload(); }
+  const mappa = (p) => p.evaluate(() => { const q = (s) => document.querySelector(s); return { aperte: [...document.querySelectorAll('.luogo:not(.chiusa)')].map((b) => +b.dataset.v), scelta: +q('.luogo[aria-pressed="true"]').dataset.v, nome: q('.zona h3').textContent, testo: q('.zona p').textContent, avviso: q('.avviso').textContent, parti: !q('[data-f="parti"]').disabled }; });
+  async function apriMappa(p) { await p.click('#bMappa'); assert.equal(await vista(p), 'mappa'); await pannelloPronto(p); }
+
+  const PUBBLICO = () => { const vera = String.prototype.endsWith; String.prototype.endsWith = function (x) { return x === '.github.io' || vera.call(this, x); }; }; // la pagina crede di essere sul sito
+
+  test('mappa: la prima volta si apre solo il soggiorno; ogni zona si tocca nel suo posto', () => conPagina({ viewport: { width: 412, height: 870 }, hasTouch: true, isMobile: true }, async (p) => {
+    await apriMappa(p); assert.deepEqual(await mappa(p), { aperte: [0], scelta: 0, nome: 'Soggiorno', testo: 'Livelli 1 e 2. Partita nuova, da zero punti.', avviso: '', parti: true });
+    const sbagliate = await p.evaluate(() => { const l = [...document.querySelectorAll('.luogo')]; return l.length === Logica.STANZE.length && l.filter((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height) < 44 || !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }).map((b) => b.getAttribute('aria-label')); }); assert.deepEqual(sbagliate, []);
+    await p.tap('.luogo[data-v="14"]'); const m = await mappa(p); assert.deepEqual([m.scelta, m.nome, m.testo, m.parti], [14, 'Parco', 'Si apre arrivando al livello 29.', false]);
+    assert.ok(await p.evaluate(() => { const t = document.getElementById('carta'), d = t.getContext('2d').getImageData(0, 0, t.width, t.height).data; return t.width > 300 && new Set(d).size > 200; }), 'è disegnata');
+    await p.tap('.luogo[data-v="0"]'); await p.tap('[data-f="parti"]'); assert.deepEqual(await p.evaluate(() => [Peng.vista, Peng.stato.livello, Peng.stato.prova]), ['gioco', 0, false]);
+  }));
+
+  test('mappa: si riparte da una zona raggiunta, avvisando se si perde la partita in corso', () => conPagina({}, async (p) => {
+    await conMemoria(p, { record: { punti: 31450, livello: 12, finito: false }, partita: { livello: 7, vite: 2, gradi: { gatto: 3 }, caselle: {}, scelta: true, conti: { punti: 14350 } } }); await apriMappa(p); let m = await mappa(p); assert.deepEqual([m.aperte, m.scelta, m.avviso], [[0, 1, 2, 3, 4, 5], 4, 'Perdi la partita in corso: livello 9, 14.350 punti.'], 'il record dice fin dove si era arrivati');
+    await p.keyboard.press('Escape'); assert.deepEqual([await vista(p), await p.evaluate(() => [Peng.stato.punti, document.activeElement.id])], ['titolo', [14350, 'bMappa']], 'uscendo non cambia niente');
+    await apriMappa(p); await p.keyboard.press('Enter'); assert.equal(await vista(p), 'mappa', 'Invio sceglie la zona, non fa partire'); await p.click('.luogo[data-v="2"]'); m = await mappa(p); assert.deepEqual([m.nome, m.testo], ['Solaio', 'Livelli 5 e 6. Partita nuova, da zero punti.']);
+    await p.click('[data-f="parti"]'); const ora = () => p.evaluate(() => [Peng.vista, Peng.stato.livello, Peng.stato.vite, Peng.stato.punti, Peng.stato.gradi.gatto, Peng.stato.prova]); assert.deepEqual(await ora(), ['gioco', 4, 3, 0, 0, false]); await quando(p, () => JSON.parse(localStorage.getItem('peng.partita')).livello === 4);
+    await p.reload(); assert.equal(await p.textContent('#bGioca'), 'Continua dal livello 5'); await apriMappa(p); m = await mappa(p); assert.deepEqual([m.aperte.length, m.scelta, m.avviso], [6, 2, ''], 'le zone restano aperte');
+  }));
+
+  test('mappa: si ricorda il livello più avanti, ma non con il menu di prova; finito tutto, vale anche per i livelli che verranno', () => conPagina({}, async (p) => {
+    const arrivo = () => p.evaluate(() => [Peng.arrivo(), localStorage.getItem('peng.arrivo')]), vai = (n, prova) => p.evaluate(([l, si]) => { const s = Peng.stato; s.prova = si; Logica.caricaLivello(s, l); s.fase = 'gioco'; s.gomitoli = []; }, [n, prova]), finito = async (v) => { await quando(p, (q) => Peng.vista === q, v); return arrivo(); };
+    await p.click('#bGioca'); assert.deepEqual(await arrivo(), [0, null]); await vai(20, true); assert.deepEqual(await finito('scelta'), [0, null]);
+    await p.evaluate(() => { Peng.stato.prova = false; }); await pannelloPronto(p); await p.click('[data-v="gatto"]'); await quando(p, () => Peng.stato.livello === 21 && Peng.arrivo() === 21); await vai(21, false); assert.deepEqual(await finito('scelta'), [22, '22']);
+    await pannelloPronto(p); await p.click('[data-v="gatto"]'); await vai(await p.evaluate(() => Logica.LIVELLI.length - 1), false); const ultimo = await p.evaluate(() => Logica.LIVELLI.length); assert.deepEqual(await finito('vittoria'), [ultimo, String(ultimo)]);
+    await conMemoria(p, { record: { punti: 99, livello: 26, finito: true } }); assert.equal(await p.evaluate(() => Peng.arrivo()), 26, 'chi ha finito il gioco quando i livelli erano 26 parte dal 27');
+    await apriMappa(p); assert.ok((await mappa(p)).aperte.includes(13));
+  }));
+
+  test('mappa: il pulsante di prova apre tutto, e da lì la partita non vale; sul sito pubblico non c’è', async () => {
+    await conPagina({}, async (p) => {
+      await apriMappa(p); await p.click('.tutte'); assert.equal((await mappa(p)).aperte.length, 15); await p.click('.luogo[data-v="10"]'); await p.click('[data-f="parti"]'); await quando(p, () => Peng.stato.fase === 'parte');
+      assert.deepEqual(await p.evaluate(() => [Peng.stato.livello, Peng.stato.prova, Peng.arrivo()]), [20, true, 0]); await p.reload(); assert.equal(await p.evaluate(() => Peng.arrivo()), 0, 'nemmeno riaprendo');
+    });
+    await conPagina({ prima: PUBBLICO }, async (p) => { await apriMappa(p); assert.equal(await p.locator('.tutte').count(), 0); });
+  });
+
   test('storia: titolo della parte, ripresa dopo il livello 10 e seconda parte', () => conPagina({}, async (p) => {
     const fase = () => p.evaluate(() => Peng.stato.fase); await p.click('#bGioca'); await quando(p, () => Peng.stato.fase === 'parte'); await p.waitForTimeout(900); await p.keyboard.press('Space'); await quando(p, () => Peng.stato.fase !== 'parte'); assert.equal(await p.evaluate(() => Peng.stato.lanci), 0);
     await p.evaluate(() => { const s = Peng.stato; Logica.caricaLivello(s, 9); s.fase = 'gioco'; s.gomitoli = []; }); await quando(p, () => Peng.stato.fase === 'ripresa');

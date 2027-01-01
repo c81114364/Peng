@@ -1499,12 +1499,13 @@ test('panico: colpito mentre entra dal soffitto, si divide dentro il campo', () 
 
 test('panico: le vite extra arrivano alle stesse soglie', () => { const st = inPanico(); L.guadagna(st, 50000); assert.equal(st.vite, 5); });
 
-test('le parti della storia: il titolo compare quando ne comincia una, poi si gioca', () => {
-  assert.deepEqual([0, 9, 10, 19, 20, L.LIVELLI.length - 1].map(L.parteDi), [0, 0, 1, 1, 2, 2]);
+test('le parti della storia: il titolo compare solo nei livelli 1, 11 e 21, poi si gioca', () => {
   const st = L.nuovaPartita(); L.annuncia(st); assert.deepEqual([st.fase, st.parte], ['parte', 0]);
   const y = st.gomitoli[0].y; avanza(st, L.FASI.parte + 0.05); assert.equal(st.fase, 'pronti'); assert.equal(st.gomitoli[0].y, y); L.annuncia(st); assert.equal(st.fase, 'pronti', 'una volta sola');
-  const vede = (n) => { L.caricaLivello(st, n); L.annuncia(st); return st.fase === 'parte'; }; assert.deepEqual([0, 5, 9, 10, 10, 19, 20, 25].map(vede), [false, false, false, true, false, false, true, false]);
-  const torna = L.riprendi(L.nuovaPartita(14).tappa); L.annuncia(torna); assert.deepEqual([torna.fase, torna.parte], ['parte', 1], 'anche riprendendo a metà');
+  const vede = (s, n) => { L.caricaLivello(s, n); L.annuncia(s); return s.fase === 'parte'; }; assert.deepEqual([0, 5, 9, 10, 10, 19, 20, 25].map((n) => vede(st, n)), [false, false, false, true, false, false, true, false], 'riprovando un livello non torna');
+  assert.deepEqual(L.LIVELLI.map((_, n) => n).filter((n) => vede(L.nuovaPartita(), n)), [0, 10, 20], 'cominciando da un livello qualsiasi'); assert.ok(vede(st, 10), 'tornando indietro dal menu di prova');
+  const meta = L.riprendi(L.nuovaPartita(14).tappa); L.annuncia(meta); assert.equal(meta.fase, 'pronti', 'riprendendo a metà no');
+  const torna = L.riprendi(L.nuovaPartita(10).tappa); L.annuncia(torna); assert.deepEqual([torna.fase, torna.parte], ['parte', 1]);
   L.passo(torna, FUOCO, L.PASSO); assert.equal(torna.fase, 'parte', 'un graffio dato per sbaglio non lo salta'); avanza(torna, L.RIPRESA.salta); L.passo(torna, FUOCO, L.PASSO); assert.deepEqual([torna.fase, torna.lanci], ['pronti', 0]);
   const panico = L.nuovoPanico(1); L.annuncia(panico); assert.equal(panico.fase, 'pronti');
 });

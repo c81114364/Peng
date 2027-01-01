@@ -254,10 +254,9 @@
     },
   ];
 
-  // La storia, in tre parti: il titolo compare quando ne comincia una, e riprendendo una partita. da = il primo livello, contando da 0.
+  // La storia, in tre parti: il titolo compare solo nel livello con cui comincia. da = il primo livello, contando da 0.
   // Alla fine della prima Peng viene ripreso in cortile e riportato in casa.
   const PARTI = [{ da: 0, nome: 'Verso la libertà' }, { da: 10, nome: 'Di nuovo in casa' }, { da: 20, nome: 'La grande fuga' }];
-  const parteDi = (n) => PARTI.filter((p) => n >= p.da).length - 1;
   const CASA = { stanza: LIVELLI[PARTI[1].da].stanza, quale: 0, gomitoli: [], piattaforme: [] };
 
   // Panico (panico.js) si gioca in stanze vuote, una ogni dieci livelli: qui l'ordine, con i numeri di STANZE.
@@ -266,5 +265,5 @@
   // Dove si sta giocando: chi vuole sapere com'è fatto il livello passa di qui, mai da LIVELLI[st.livello].
   const scenario = (st) => (!st.panico ? (st.inCasa ? CASA : LIVELLI[st.livello]) : st.panico.sveglio ? RISVEGLIO : VUOTE[Math.floor(st.livello / 10)]);
 
-  Object.assign(L, { STANZE, LIVELLI, PARTI, parteDi, scenario });
+  Object.assign(L, { STANZE, LIVELLI, PARTI, scenario });
 })(globalThis.Logica = globalThis.Logica || {});

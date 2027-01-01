@@ -31,8 +31,17 @@
   // La partita si salva quando cambia il punto da cui riprenderla: a ogni livello cominciato o finito e a ogni vita persa.
   let tappaSalvata = P.stato.tappa; // quella di una pagina appena aperta non è ancora una partita
   const tappa = () => (P.stato.panico ? tappaSalvata : P.stato.tappa);
-  function salvaPartita() { if (tappa() === tappaSalvata) return; tappaSalvata = P.stato.tappa; Memoria.scrivi('partita', JSON.stringify(tappaSalvata)); }
+  function salvaPartita() { if (tappa() === tappaSalvata) return; tappaSalvata = P.stato.tappa; Memoria.scrivi('partita', JSON.stringify(tappaSalvata)); segnaArrivo(); }
   function partitaSalvata() { try { return JSON.parse(Memoria.leggi('partita')); } catch (e) { return null; } }
 
-  Object.assign(P, { tappa, salvaPartita, partitaSalvata, salvaRecord, nuovaSfida, eRecord, cifra, quanteVite, testoRecord });
+  // Per la mappa: il livello più avanti a cui si è arrivati, contando da zero. Finito l'ultimo è quello dopo: quando se ne aggiungono altri si parte da lì.
+  // Chi giocava prima della mappa non ha questo numero: gli vale il livello del record.
+  let piuAvanti = 0;
+  function arrivo() { const r = ilRecord('storia'); piuAvanti = Math.max(piuAvanti, Math.floor(+Memoria.leggi('arrivo')) || 0, r.livello - (r.finito ? 0 : 1)); return piuAvanti; }
+  function segnaArrivo() {
+    const st = P.stato, n = st.fase === 'vittoria' ? L.LIVELLI.length : st.livello + (st.fase === 'scelta' ? 1 : 0); if (st.prova || st.panico || n <= arrivo()) return;
+    piuAvanti = n; Memoria.scrivi('arrivo', n);
+  }
+
+  Object.assign(P, { arrivo, tappa, salvaPartita, partitaSalvata, salvaRecord, nuovaSfida, eRecord, cifra, quanteVite, testoRecord });
 })(Logica, Disegno, Suoni, globalThis.Peng = globalThis.Peng || {});

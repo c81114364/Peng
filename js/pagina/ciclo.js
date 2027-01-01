@@ -1,7 +1,7 @@
 /* Peng: il giro di ogni fotogramma e la partenza. */
 (function (L, D, S, P) {
   'use strict';
-  const { app, campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, primoAvvio, salvaPartita, tappa, partitaSalvata, muoviGuida, muoviVetrina, contaFotogrammi, comandaIlComputer } = P;
+  const { app, campo, comandi, leggiDirezione, misura, reagisci, muoviEffetti, disegnaEffetti, aggiornaStato, apri, preparaPannelli, primoAvvio, salvaPartita, tappa, partitaSalvata, muoviGuida, muoviMappa, muoviVetrina, contaFotogrammi, comandaIlComputer } = P;
 
   const c = campo.getContext('2d');
   let prima = 0, resto = 0, orologio = 0;
@@ -25,6 +25,7 @@
     }
     contaFotogrammi(ora, dt);
     if (P.vista === 'guida') muoviGuida(dt);
+    else if (P.vista === 'mappa') muoviMappa(dt);
     else if (P.vista === 'titolo') muoviVetrina(dt);
     else if (app.dataset.vista !== 'titolo') { D.scena(c, P.stato, P.scala, orologio, disegnaEffetti, P.quadro); aggiornaStato(); }
   }

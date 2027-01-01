@@ -1,7 +1,7 @@
 /* Peng: lo svolgimento della partita: vite, livelli, che cosa succede a ogni passo. */
 (function (L) {
   'use strict';
-  const { LIVELLI, PARTI, parteDi, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
+  const { LIVELLI, PARTI, scenario, OGGETTI, CAMPO, GATTO, ANTA, FASI, PANCIA, GRADO_MAX, gomitolo, posaOggetti, lasciaScelti, fase, rompiScatola, evento, filtraGraffi, velocitaGatto,
     limita, muoviOggetti, muoviGatto, bloccato, spara, accorcia, taglia, ritmo, muoviAnte, muoviCeste, muoviCartelli, muoviTreno, muoviTappeti, muoviGraffio, muoviVento, muoviGomitolo, muoviCuscini,
     muoviBucato, aspirato, respingi, toccaFilo, scoppia, toccaZampe, muoviRobot, finiti, toccaGatto, effetto, alMassimo, guadagna,
     preparaParco, muoviParco, bonusLivello, velocitaPanico, preparaPanico, muoviPanico, apriSpeciale, inIncubo, valanga, INCUBO, PANICO } = L;
@@ -108,10 +108,10 @@
     st.robot = st.vento = st.treno = null; st.inCasa = true;
     Object.assign(st.gatto, { x: CAMPO.w / 2, vx: 0, dir: 1, moto: 0, passo: 0, sparo: 0 });
   }
-  // Il titolo della parte, prima di «Pronti…». Lo chiede la pagina: le regole e le prove non ne hanno bisogno.
+  // Il titolo della parte, prima di «Pronti…»: solo nel livello con cui comincia, e non di nuovo riprovandolo. Lo chiede la pagina: le regole e le prove non ne hanno bisogno.
   function annuncia(st) {
-    if (st.panico || st.fase !== 'pronti' || st.parte === parteDi(st.livello)) return;
-    st.parte = parteDi(st.livello); fase(st, 'parte'); evento(st, 'parte');
+    const parte = PARTI.findIndex((p) => p.da === st.livello); if (st.panico || st.fase !== 'pronti' || st.parte === parte) return;
+    st.parte = parte; if (parte >= 0) { fase(st, 'parte'); evento(st, 'parte'); }
   }
 
   function colpisciGatto(st) {

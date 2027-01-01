@@ -28,6 +28,7 @@ Le forbici tagliano tutti i gomitoli una taglia alla volta fino agli XS: ogni ta
 Topolino, croccantini e lisca di pesce danno 250 punti l'uno e basta. Il topolino appena tocca terra scappa dalla parte opposta al gatto, più veloce di lui: si prende al volo, oppure con l'erba gatta o il focus. Chiuso fra due pareti corre avanti e indietro senza scadere, finché non gli si rompe il pavimento (`TOPO` e `scappa`, dentro `js/regole/oggetti.js`).
 Focus ed erba gatta possono essere attivi insieme, ognuno con il suo tempo: finché dura il focus i gomitoli stanno fermi, e nella barra si vede il primo preso.
 I miglioramenti scelti a fine livello restano fino a fine partita. Finite le vite si può ripartire dal primo livello della stanza in cui si è arrivati, come in una partita nuova: 0 punti, 3 vite, nessun miglioramento.
+Dalla Mappa, nel menu principale, si riparte allo stesso modo da qualsiasi stanza già raggiunta: una partita nuova, che prende il posto di quella in corso. Fin dove si è arrivati si salva a parte (`arrivo`, dentro `js/pagina/record.js`) e non conta quello che si è visto con il menu di prova. Le zone stanno in `ZONE`, dentro `js/disegno/mappa/mappa.js`: una per stanza.
 La partita si salva sul dispositivo a ogni livello cominciato o finito e a ogni vita persa. Uscendo al menu o chiudendo il gioco, il livello ricomincia dall'inizio con i punti e gli oggetti che si avevano allora; le vite perse restano perse. La pausa invece riprende da dove si era (`fotografa` e `riprendi`, dentro `js/regole/partita.js`).
 
 ## Punti, vite e record
@@ -57,7 +58,7 @@ Nel codice si chiama Panico. Una partita a parte, dal menu principale: campo vuo
 
 ## Livelli
 
-La storia è in tre parti (`PARTI`, dentro `js/regole/livelli.js`): "Verso la libertà" (1-10), "Di nuovo in casa" (11-20), "La grande fuga" (dal 21). Il titolo compare quando ne comincia una e riprendendo una partita. Finito il livello 10 Peng viene ripreso con la rete e riportato in casa (`RIPRESA`, dentro `js/regole/partita.js`): non costa vite. Titoli e scena si saltano graffiando.
+La storia è in tre parti (`PARTI`, dentro `js/regole/livelli.js`): "Verso la libertà" (1-10), "Di nuovo in casa" (11-20), "La grande fuga" (dal 21). Il titolo compare solo nel livello con cui ne comincia una: 1, 11 e 21. Finito il livello 10 Peng viene ripreso con la rete e riportato in casa (`RIPRESA`, dentro `js/regole/partita.js`): non costa vite. Titoli e scena si saltano graffiando.
 
 Due per ambiente: soggiorno, soggiorno con libreria, solaio, giardino, cortile, cucina, lavanderia, bagno, camera da letto, corridoio, tetto, vicolo buio, strada, metropolitana, parco. Il secondo è a un'altra ora del giorno (nel bagno prima la sera, poi il giorno: `quale`).
 Dal quinto in poi quasi tutti tengono chiusi o guidano i gomitoli:
@@ -142,9 +143,9 @@ Script semplici, senza compilazione: `index.html` li carica in ordine e ognuno u
 | `vetrina.js` | la partita che il computer gioca nel menu principale |
 | `base.js` | misure del campo, durata delle fasi, attrezzi comuni |
 
-**Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `cattura.js` (la rete), `parco.js` (ruota, cancello), `titolo.js`, `storia.js`; un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
+**Disegno**, `js/disegno/`: `gatto.js`, `gomitoli.js`, `oggetti.js`, `graffi.js`, `piattaforme.js`, `ostacoli.js`, `ombre.js`, `cattura.js` (la rete), `parco.js` (ruota, cancello), `titolo.js`, `storia.js`; la mappa in `mappa/` (`casa.js`, `dintorni.js`, `mappa.js`); un file per ambiente in `stanze/`, con i suoi colori e le sue ore del giorno; `scena.js` mette insieme tutto.
 
-**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `vetrina.js` (il computer che gioca nel menu), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma), `carico.js` (solo dal menu di prova: aggiunge 25 gomitoli per volta e conta i fotogrammi al secondo, per vedere quanti ne regge un dispositivo), `spettatore.js` (solo dal menu di prova: gioca il computer).
+**Pagina**, `js/pagina/`: `comandi.js` (tastiera, levetta, pulsanti), `schermo.js` (misure su ogni schermo), `barra.js` (livello, vite, punti, oggetti attivi), `vetrina.js` (il computer che gioca nel menu), `mappa.js` (la mappa), `pannelli.js` (menu, pausa, fine partita, menu di prova), `record.js`, `effetti.js` (cocci, piume, scritte che volano), `guida.js` ("Come si gioca"), `ciclo.js` (il giro di ogni fotogramma), `carico.js` (solo dal menu di prova: aggiunge 25 gomitoli per volta e conta i fotogrammi al secondo, per vedere quanti ne regge un dispositivo), `spettatore.js` (solo dal menu di prova: gioca il computer).
 
 **Altro**
 

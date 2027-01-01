@@ -238,6 +238,26 @@ kbd { display: inline-block; font: 700 13px/1 "Nunito Sans", sans-serif; backgro
 .passi span { display: flex; gap: 5px; flex: 0 1 200px; }
 .passi i { flex: 1; height: 7px; border-radius: 4px; background: #dcc79c; overflow: hidden; }
 .passi b { display: block; height: 100%; background: #c4571a; transform: scaleX(0); transform-origin: 0 50%; }
+/* La mappa: il disegno, con sopra un pulsante per zona, e sotto (o accanto) che cosa si è scelto. */
+#pannello:has(.mappa) { padding: 12px 14px; }
+.mappa { --resto: 212px; display: grid; gap: 8px; justify-items: center; }
+.mappa:has(.tutte) { --resto: 256px; }
+.carta { position: relative; width: min(100%, calc((100vh - var(--resto)) * .605)); width: min(100%, calc((100dvh - var(--resto)) * .605)); min-width: 190px; aspect-ratio: 460 / 760; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 3px var(--nero); background: #4c8350; container-type: inline-size; }
+#carta { width: 100%; height: 100%; }
+#pannello button.luogo.luogo { position: absolute; padding: 0; min-width: 0; min-height: 0; background: none; border-radius: 10px; }
+.luogo b { position: absolute; left: 0; bottom: 0; padding: .22em .5em; border-radius: 9px; background: var(--crema); color: var(--nero); box-shadow: 0 0 0 2px var(--nero); font: 400 13px/1 "Lilita One", sans-serif; font-size: clamp(9px, 3.7cqw, 15px); white-space: nowrap; }
+.luogo b:empty { display: none; }
+#pannello button.luogo.luogo[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--nero), 0 0 0 4.5px #ffd45c, 0 0 0 6px var(--nero); outline: none; z-index: 1; }
+.luogo[aria-pressed="true"] b { background: #ffd45c; }
+.zona { width: 100%; }
+.zona .spiega { min-height: 72px; }
+.zona .spiega h3 { margin-bottom: 2px; }
+.zona .spiega p { font-size: clamp(13px, 3.7vw, 15px); }
+.zona .avviso { color: #a3222b; font-weight: 700; }
+#pannello button.tutte.tutte { margin-top: 8px; min-height: 36px; padding: 4px 12px; font: 700 13px/1.1 "Nunito Sans", sans-serif; }
+#pannello button.tutte.tutte[aria-pressed="true"] { background: var(--lana); }
+@media (orientation: landscape) { .mappa, .mappa:has(.tutte) { --resto: 54px; grid-template: "carta titolo" auto "carta zona" 1fr / auto minmax(0, 1fr); gap: 6px 20px; } .mappa h2 { align-self: end; margin-top: 12px; } .carta { grid-area: carta; width: min(54vw, calc((100vh - var(--resto)) * .605)); width: min(54vw, calc((100dvh - var(--resto)) * .605)); } .zona { align-self: center; padding-bottom: 40px; } .zona .spiega { min-height: 118px; } }
+@media (max-height: 560px) and (orientation: landscape) { .zona { padding: 0; } .zona .spiega { min-height: 76px; } }
 @media (max-height: 560px) and (orientation: landscape) { .guida { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; margin: 6px 0 8px; } #schermo { width: min(100%, calc((100dvh - 150px) * 1.21)); } .spiega p { font-size: 14px; } }
 @media (max-width: 480px) { #app .scelte b { font-size: 16px; } #app .scelte span { font-size: 13px; } .gradi { flex-wrap: wrap; width: 76px; } }
 /* Nome della stanza o della modalità accanto al livello: sui telefoni stretti deve starci intero. */
