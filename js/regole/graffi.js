@@ -48,7 +48,10 @@
       const sotto = p.y + p.h;
       // A una cesta che scende incontro al graffio si lascia un pixel: fra un passo e l'altro si sono già incrociati.
       if (p.chiusa || a.x < p.x || a.x > p.x + p.w || prima < sotto - (p.corsa || p.angolo !== undefined ? 1 : 0) || a.y > sotto) continue;
-      if (p.angolo !== undefined) { rovescia(st, p, a.x < p.x + p.w / 2 ? 1 : -1); return false; } // colpita a sinistra versa a destra, e viceversa
+      if (p.angolo !== undefined) { // una cabina della ruota: colpita a sinistra versa a destra, e viceversa. Quello che c'era nascosto cade fino a terra
+        rovescia(st, p, a.x < p.x + p.w / 2 ? 1 : -1); const gia = st.oggetti.length; lasciaScelti(st, p.nascosto || [], p.x + p.w / 2, p.y);
+        for (const o of st.oggetti.slice(gia)) o.versato = true; p.nascosto = null; return false;
+      }
       if (!p.colpi) return aggancia(sotto);
       evento(st, p.colpi > 1 ? 'crepa' : 'rottura', { x: p.x, y: p.y, w: p.w, h: p.h, aspetto: p.aspetto, rovinata: !!p.rovinata });
       if (--p.colpi) Object.assign(p, { rovinata: true }, p.resto);

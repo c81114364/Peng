@@ -35,7 +35,7 @@
 
   function lasciaOggetto(st, tipo, x, y) {
     if (tipo === 'vita') st.vitaCaduta = true;
-    st.oggetti.push({ id: nuovoId(), tipo, x: limita(x, 18, CAMPO.w - 18), y, resta: CADUTA.aTerra, terra: false, su: false, verso: 0, sosta: 0 }); // verso e sosta: solo il topolino
+    st.oggetti.push({ id: nuovoId(), tipo, x: limita(x, 18, CAMPO.w - 18), y, resta: CADUTA.aTerra, terra: false, su: false, verso: 0, sosta: 0, cabina: null, versato: false }); // verso e sosta: solo il topolino. cabina = in quale cabina della ruota è, versato = è uscito da una rovesciata, e cade fino a terra senza entrare nelle altre
   }
 
   // Niente cade a caso, tranne i topolini del treno (ostacoli.js): gli oggetti stanno dentro gomitoli e piattaforme (come si scrivono: in cima a livelli.js).
@@ -72,7 +72,7 @@
   // La piattaforma su cui si ferma l'oggetto che cade, se c'è. Conta dove ha il centro: rotto quel pezzo, cade.
   // Può nascere un po' dentro, se il gomitolo colpito era appoggiato lì: basta che il centro sia sopra.
   function appoggio(st, o, dt) {
-    const vicine = st.piattaforme.filter((p) => !p.chiusa && o.y < p.y && o.y + OGGETTO.r + CADUTA.v * dt >= p.y);
+    const vicine = st.piattaforme.filter((p) => !p.chiusa && o.y < p.y && (!o.versato || p.angolo === undefined) && o.y + OGGETTO.r + CADUTA.v * dt >= p.y);
     const regge = (x) => vicine.find((p) => x >= p.x && x <= p.x + p.w);
     return regge(o.x) || (regge(o.x + OGGETTO.giuntura) && regge(o.x - OGGETTO.giuntura));
   }
@@ -81,7 +81,7 @@
   function scansa(st, o, dt) {
     const r = OGGETTO.r; let da = r, a = CAMPO.w - r;
     for (const p of st.piattaforme) {
-      if (p.chiusa || p.y >= (o.su ? o.y : o.y + r) || p.y + p.h <= o.y - r) continue;
+      if (p.chiusa || p.angolo !== undefined || p.y >= (o.su ? o.y : o.y + r) || p.y + p.h <= o.y - r) continue;
       if (p.x + p.w / 2 < o.x) da = Math.max(da, p.x + p.w + r); else a = Math.min(a, p.x - r);
     }
     o.x += limita((da <= a ? limita(o.x, da, a) : (da + a) / 2) - o.x, -OGGETTO.scansa * dt, OGGETTO.scansa * dt);
@@ -107,10 +107,11 @@
   function cade(st, o, dt) {
     const p = appoggio(st, o, dt);
     if (!p && o.su) { o.resta = CADUTA.aTerra; o.verso = 0; o.sosta = 0; } // ricomincia a cadere: torna in gioco
-    o.su = !!p;
+    o.su = !!p; o.cabina = p && p.angolo !== undefined ? p.angolo : null;
     if (p && o.tipo === 'topolino') scappa(st, o, dt); else { spostaOggetto(st, o, p ? VENTO.aTerra : VENTO.inAria, dt); scansa(st, o, dt); }
     if (p && p.v && st.fase === 'gioco') o.x = limita(o.x + p.v * ritmo(st) * dt, 18, CAMPO.w - 18); // un cartello che scorre lo porta con sé fino alla parete
     if (p && p.vx && st.fase === 'gioco') o.x = limita(o.x + p.vx * ritmo(st) * dt, 18, CAMPO.w - 18); // e così il tetto del treno
+    if (o.cabina !== null) o.x += limita(limita(o.x, p.x + 18, p.x + p.w - 18) - o.x, -OGGETTO.scansa * dt, OGGETTO.scansa * dt); // dentro la cesta, non a cavallo del bordo
     if (p) { o.y = Math.max(p.y - OGGETTO.r, o.y - OGGETTO.scansa * dt); return; }
     o.y += CADUTA.v * dt;
     if (o.y >= CAMPO.pavimento - OGGETTO.r) { o.y = CAMPO.pavimento - OGGETTO.r; o.terra = true; }

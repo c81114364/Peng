@@ -689,13 +689,21 @@ test('ruota panoramica: le cabine girano in tondo restando dentro il campo, un g
   st.oggetti = []; const alta = cabine(st).reduce((a, b) => (b.y < a.y ? b : a)); L.lasciaScelti(st, ['lisca'], alta.x + alta.w / 2, alta.y - 30); const o = st.oggetti[0]; avanza(st, 1); assert.ok(o.su); const scarto = o.x - alta.x; avanza(st, 1.5); assert.ok(o.su && Math.abs(o.x - alta.x - scarto) < 1.5, 'porta con sé gli oggetti');
 });
 
-test('ruota panoramica: M, S e XS che cadono in una cabina salgono con lei e in cima vengono versati; L e XL ci rimbalzano sopra', () => {
+test('ruota panoramica: M, S e XS in una cabina salgono con lei e in cima vengono lanciati oltre le altre; L e XL ci rimbalzano sopra', () => {
   for (const t of ['M', 'S', 'XS']) {
     const st = vuoto(28); st.giro = 0; L.passo(st, FERMO, L.PASSO); st.gomitoli = []; const p = cabine(st)[2], g = lascia(st, t, p); st.eventi = []; avanza(st, 0.4); assert.equal(g.cabina, p.angolo, t); assert.ok(st.eventi.some((e) => e.tipo === 'cabina' && e.dentro));
-    let alto = 999, giu = 0; while (g.cabina !== null && giu < 20) { L.passo(st, FERMO, L.PASSO); giu += L.PASSO; alto = Math.min(alto, g.y); assert.ok(Math.abs(g.x - p.x - p.w / 2) < 6 || g.cabina === null); }
-    assert.ok(alto < L.RUOTA.y - L.RUOTA.r + 10 && giu < 6, `${t} ${alto} ${giu}`); assert.ok(p.chiusa && g.versato); let salite = 0; while (g.versato && salite < 15) { L.passo(st, FERMO, L.PASSO); salite += L.PASSO; assert.equal(g.cabina, null, 'prima tocca terra'); } assert.ok(salite < 15, 'prima o poi scende, anche se rimbalza da una cabina all’altra'); avanza(st, 1); assert.ok(!p.chiusa, 'è tornata dritta');
+    let sale = 0; while (g.cabina !== null && sale < 20) { L.passo(st, FERMO, L.PASSO); sale += L.PASSO; assert.ok(Math.abs(g.x - p.x - p.w / 2) < 6 || g.cabina === null); } assert.ok(g.y < L.RUOTA.y - L.RUOTA.r + 10 && sale < 6 && p.chiusa, `${t} ${g.y} ${sale}`);
+    let alto = 999, giu = 0; while (g.y < P - g.r - 2 && giu < 5) { L.passo(st, FERMO, L.PASSO); giu += L.PASSO; alto = Math.min(alto, g.y); assert.equal(g.cabina, null, 'scavalca le altre'); } assert.ok(alto > g.r && alto < 60 && giu < 3.5, `${t} ${alto} ${giu}`); assert.ok(!p.chiusa, 'è tornata dritta');
   }
   for (const t of ['L', 'XL']) { const st = vuoto(28); st.gomitoli = []; const g = lascia(st, t, cabine(st).reduce((a, b) => (b.y < a.y ? b : a))); let su = false; for (let i = 0; i < 1 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); su = su || g.vy < 0; } assert.ok(su && g.cabina === null, t); }
+});
+
+test('ruota panoramica: in una cabina vuota chi ci cade dentro entra sempre, ovunque sia e da dovunque venga', () => {
+  for (const t of ['M', 'S', 'XS']) for (let fase = 0; fase < 6; fase++) for (const dove of [-0.4, 0, 0.4]) for (const verso of [-1, 1]) for (const cab of [0, 1, 2, 3, 4, 5]) {
+    const st = vuoto(28); st.giro = fase * 0.17; L.passo(st, FERMO, L.PASSO); st.gomitoli = [L.gomitolo('XL', 400, 60, 1)]; const p = cabine(st)[cab], g = L.gomitolo(t, p.x + p.w / 2 + dove * p.w, p.y - L.GOMITOLI[t].r - 2, verso, 200); st.gomitoli.push(g); st.eventi = []; avanza(st, 0.05); assert.ok(st.eventi.some((e) => e.tipo === 'cabina' && e.dentro), `${t} ${fase} ${dove} ${verso} ${cab}`);
+  }
+  // anche appena uscito da un'altra
+  const st = vuoto(28); st.giro = 0; L.passo(st, FERMO, L.PASSO); st.gomitoli = []; const [a, b] = cabine(st), g = lascia(st, 'S', a); avanza(st, 0.4); st.gatto.x = a.x + 10; L.rovescia(st, a, 1); g.x = b.x + b.w / 2; g.y = b.y - 20; g.vy = 50; g.vx = 0; avanza(st, 0.2); assert.equal(g.cabina, b.angolo);
 });
 
 test('ruota panoramica: in una cabina ci sta un gomitolo solo, e i loro posti non si confondono', () => {
@@ -708,6 +716,22 @@ test('ruota panoramica: un graffio rovescia la cabina dalla parte opposta a dove
     st.gatto.x = p.x + p.w * dove; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.35); assert.equal(g.cabina, null); assert.equal(Math.sign(g.vx), verso); assert.equal(st.graffi.length, 0); assert.ok(p.chiusa && st.gomitoli.includes(g), 'il graffio si ferma alla cabina'); avanza(st, 1.5); assert.ok(!p.chiusa && p.versa === 0); assert.ok(cabine(st).length === 6);
   }
   const st = vuoto(28); st.gomitoli = [L.gomitolo('XS', 20, 500, 1)]; st.caselle.graffio = 'artiglio'; const p = cabine(st).reduce((a, b) => (b.y > a.y ? b : a)); st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); avanza(st, 0.4); assert.equal(st.graffi.length, 0, 'l’artiglio non ci si appende'); assert.ok(p.chiusa);
+});
+
+test('ruota panoramica, oggetti: quelli nascosti escono solo con un graffio, cadono a terra dritti e una volta sola', () => {
+  const nascosto = (st, ore) => { const p = cabine(st)[{ 9: 3, 7: 2 }[ore]]; return [p, p.nascosto]; }, nuovo = () => { const st = vuoto(28); st.giro = 0; L.passo(st, FERMO, L.PASSO); return st; };
+  assert.deepEqual(nascosto(nuovo(), 9)[1], ['doppio']); assert.deepEqual(nascosto(nuovo(), 7)[1], ['croccantini', 'croccantini']); assert.equal(cabine(nuovo()).filter((p) => p.nascosto).length, 2);
+  for (const [ore, quali] of [[9, ['doppio']], [7, ['croccantini', 'croccantini']]]) {
+    const st = nuovo(), [p] = nascosto(st, ore); st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); st.gatto.x = 440; avanza(st, 0.5); assert.deepEqual(st.oggetti.map((o) => o.tipo), quali); const x = st.oggetti.map((o) => o.x); let s = 0; while (!st.oggetti.every((o) => o.terra) && s < 6) { L.passo(st, FERMO, L.PASSO); s += L.PASSO; assert.ok(st.oggetti.every((o) => !o.su)); } assert.ok(s < 5); assert.deepEqual(st.oggetti.map((o) => o.x), x);
+    st.oggetti = []; st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); avanza(st, 1); assert.equal(st.oggetti.length, 0);
+  }
+  const st = nuovo(), [p] = nascosto(st, 9); st.gomitoli = []; const g = lascia(st, 'S', p); avanza(st, 0.3); assert.equal(g.cabina, p.angolo); while (g.cabina !== null) L.passo(st, FERMO, L.PASSO); avanza(st, 0.5); assert.equal(st.oggetti.length, 0, 'in cima non li regala'); assert.deepEqual(p.nascosto, ['doppio']);
+});
+
+test('ruota panoramica, oggetti: uno che cade in una cabina viaggia dentro con lei, e rovesciandola cade a terra', () => {
+  const st = vuoto(28); st.giro = 0; L.passo(st, FERMO, L.PASSO); const p = cabine(st)[2]; p.nascosto = null; st.gatto.x = 440; L.lasciaScelti(st, ['lisca'], p.x + 4, p.y - 22); const [o] = st.oggetti; avanza(st, 0.6); assert.equal(o.cabina, p.angolo); avanza(st, 0.6); assert.ok(o.x >= p.x + 16 && o.x <= p.x + p.w - 16 && Math.abs(o.y + 15 - p.y) < 4);
+  st.gatto.x = p.x + p.w / 2; L.passo(st, FUOCO, L.PASSO); st.gatto.x = 440; avanza(st, 0.4); assert.ok(o.cabina === null && !o.su && o.y > p.y - 15); let s = 0; while (!o.terra && s < 6) { L.passo(st, FERMO, L.PASSO); s += L.PASSO; } assert.ok(o.terra && s < 5); assert.ok(o.resta > 5.5, 'il conto riparte');
+  const due = vuoto(28); due.giro = 0; L.passo(due, FERMO, L.PASSO); due.gatto.x = 440; const q = cabine(due)[2]; L.lasciaScelti(due, ['lisca'], q.x + 33, q.y - 22); avanza(due, 1); const fermo = due.oggetti[0]; assert.equal(fermo.cabina, q.angolo); avanza(due, 5.5); assert.ok(!due.oggetti.includes(fermo), 'dopo 6 secondi sparisce anche lì');
 });
 
 test('ruota panoramica: i gomitoli restano in gioco anche in alto, invece di finire tutti in basso', () => {
@@ -728,6 +752,11 @@ test('cancello: ogni lucchetto apre solo la sua cella, e quella sopra si raggiun
   st.gomitoli = [m, L.gomitolo('XS', 451, 500, 1)]; st.gomitoli[1].vx = 0; colpo(80); assert.deepEqual([aperta(1), aperta(0)], [true, false]); colpo(80); assert.ok(aperta(0)); let giu = false; for (let i = 0; i < 8 / L.PASSO; i++) { L.passo(st, FERMO, L.PASSO); giu = giu || m.y > 260; } assert.ok(giu, 'aperto tutto, chi stava in cima scende'); assert.equal(lucchetti(), 5);
 });
 
+test('cancello: due topolini chiusi nelle celle corrono avanti e indietro finché non si apre, poi cadono e si possono prendere', () => {
+  const st = vuoto(29); st.cattura = null; const topi = [...st.oggetti]; assert.deepEqual(topi.map((o) => o.tipo), ['topolino', 'topolino']); avanza(st, 12); assert.ok(topi.every((o) => st.oggetti.includes(o) && o.su && o.verso)); assert.ok(topi[0].x > 10 && topi[0].x < 150 && Math.abs(topi[0].y - 128) < 5 && topi[1].x > 160 && topi[1].x < 300 && Math.abs(topi[1].y - 163) < 5);
+  st.gatto.x = 230; L.passo(st, FUOCO, L.PASSO); avanza(st, 1.5); assert.ok(!topi[1].su && topi[0].su); for (let i = 0; i < 6 / L.PASSO && st.oggetti.includes(topi[1]); i++) { st.gatto.x = topi[1].x; L.passo(st, FERMO, L.PASSO); } assert.equal(st.punti, 250); assert.ok(st.oggetti.includes(topi[0]));
+});
+
 test('parco: nessun gomitolo resta fermo, schiacciato o dentro una piattaforma', () => {
   for (const n of [28, 29]) for (const t of ['XL', 'L', 'M', 'S', 'XS']) for (let k = 0; k < 12; k++) {
     const st = inGioco(n), r = L.GOMITOLI[t].r, g = L.gomitolo(t, r + 1 + k * (458 - 2 * r) / 11, k % 2 ? r + 20 : 560 - r, k % 3 ? 1 : -1); st.invulnerabile = true; st.cattura = null; if (k % 4 > 1) st.piattaforme = st.piattaforme.filter((p) => !p.colpi); st.gomitoli = [g]; if (st.piattaforme.some((p) => g.x > p.x - r && g.x < p.x + p.w + r && g.y > p.y - r && g.y < p.y + p.h + r)) continue;
@@ -739,7 +768,7 @@ test('parco: nessun gomitolo resta fermo, schiacciato o dentro una piattaforma',
 });
 
 test('parco: il giocatore automatico che immagina non muove la ruota, le cabine e i gomitoli veri', () => {
-  for (const n of [28, 29]) { const vero = inGioco(n), automa = L.nuovoAutoma('pronto', () => 0.5); vero.invulnerabile = true; for (let i = 0; i < 2 / L.PASSO; i++) { const foto = () => JSON.stringify([vero.giro, vero.piattaforme, vero.gomitoli.map((g) => [g.x, g.y, g.cabina, g.versato])]), prima = foto(), c = automa(vero); assert.equal(foto(), prima); L.passo(vero, c, L.PASSO); } }
+  for (const n of [28, 29]) { const vero = inGioco(n), automa = L.nuovoAutoma('pronto', () => 0.5); vero.invulnerabile = true; for (let i = 0; i < 2 / L.PASSO; i++) { const foto = () => JSON.stringify([vero.giro, vero.piattaforme, vero.gomitoli.map((g) => [g.x, g.y, g.cabina])]), prima = foto(), c = automa(vero); assert.equal(foto(), prima); L.passo(vero, c, L.PASSO); } }
 });
 
 test('una fessura in un muro più stretta del gomitolo non lo incastra: torna indietro', () => {
@@ -1162,6 +1191,8 @@ test('oggetti: dove li ha messi chi ha fatto i livelli', () => {
     26: ['1 sx dx: scatola', '1: forbici', '2: pancia', '6: doppio'], // il sesto è l'S del terzo lampione da sinistra
     27: ['1 dx dx: focus', '1 sx: scatola', '1: lisca', '2 dx sx: soffio', '2 sx: artiglio', '2: croccantini', '3: lisca'],
     28: ['1 dx dx dx: croccantini', '1 dx sx: pancia', '1 sx dx: erba', '1 sx: tiragraffi', '2 sx: scatola'],
+    29: ['1 dx sx: lisca', '1 sx: pancia', '2: erba', '4: scatola'],
+    30: ['1 dx: lisca', '4 sx dx: focus', '6 sx: lisca', '7: doppio', '8: forbici'],
   };
   L.LIVELLI.forEach((_, n) => assert.deepEqual(cadono(n), attesi[n + 1] || [], `livello ${n + 1}`));
 });
@@ -1225,7 +1256,7 @@ test('oggetti: in ogni livello esistono, stanno in gomitoli che possono averli e
     for (const [, , o] of l.sparsi || []) assert.ok(L.OGGETTI[o]);
     for (const o of [l.tutteRotte || []].flat()) assert.ok(L.OGGETTI[o] && l.piattaforme.some((p) => p.colpi), `livello ${n + 1}`);
     for (const o of [l.gruppoRotto || []].flat()) assert.ok(L.OGGETTI[o] && l.piattaforme.some((p) => p.colpi && p.dentro), `livello ${n + 1}`);
-    for (const [x, y, o] of l.nascosti || []) { assert.ok(L.OGGETTI[o]); assert.ok(l.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h).colpi, `livello ${n + 1}: ${x}, ${y}`); }
+    for (const [x, y, o] of l.nascosti || []) { assert.ok(L.OGGETTI[o]); assert.ok(l.piattaforme.find((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h && (p.colpi || p.angolo !== undefined)), `livello ${n + 1}: ${x}, ${y}`); }
   });
 });
 

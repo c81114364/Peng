@@ -2,7 +2,7 @@
    gomitoli: taglia, x, y, verso (1 = destra, -1 = sinistra). x e y partono dall'angolo in alto a sinistra, il campo è 460 x 638
    e il pavimento è a 600. Il quinto valore, se c'è, è quello che il gomitolo ha dentro: un oggetto ('erba') cade quando lo si colpisce;
    { sx, dx } dice che cosa hanno i due gomitoli in cui si divide, a sinistra e a destra, e così via; { qui } è l'oggetto suo se servono tutti e tre.
-   nascosti: [x, y, oggetto] mette un oggetto nella piattaforma che si rompe in quel punto; due volte la stessa, due oggetti.
+   nascosti: [x, y, oggetto] mette un oggetto nella piattaforma che si rompe in quel punto; due volte la stessa, due oggetti. In una cabina della ruota esce rovesciandola.
    sparsi: [x, y, oggetto] è un oggetto già in giro quando il livello comincia; se sta fermo sparisce come gli altri, un topolino chiuso corre finché non esce.
    tutteRotte: 'vita' è il premio per chi rompe tutte quelle che si possono rompere: cade dall'ultima.
    Più premi: ['topolino', 'topolino']. gruppoRotto: lo stesso, ma per ogni gruppo di pezzi (una cesta, un quadro) rotto per intero.
@@ -240,14 +240,16 @@
     // La ruota panoramica: ogni cabina è una cesta che raccoglie i gomitoli in basso e li versa in cima. Un graffio la rovescia prima.
     {
       stanza: 14, quale: 0,
-      gomitoli: [['L', 230, 60, 1], ['M', 60, 120, 1], ['M', 400, 120, -1], ['S', 310, 400, -1]],
-      piattaforme: cabine(6),
+      gomitoli: [['L', 230, 60, 1, { sx: 'pancia', dx: { sx: 'lisca' } }], ['M', 60, 120, 1, 'erba'], ['M', 400, 120, -1], ['S', 310, 400, -1, 'scatola']],
+      piattaforme: cabine(6), nascosti: [[90, 330, 'doppio'], [160, 451, 'croccantini'], [160, 451, 'croccantini']], // le ceste a ore 9 e a ore 7
     },
     // ---- 30. Parco
     // Il cancello: celle una sopra l'altra. Per arrivare ai gomitoli in alto bisogna prima aprire sotto, e chi gioca decide quando.
     {
       stanza: 14, quale: 1,
-      gomitoli: [['M', 80, 30, 1], ['S', 80, 105, 1], ['S', 80, 180, 1], ['L', 230, 55, -1], ['S', 230, 150, 1], ['M', 380, 30, -1], ['S', 380, 105, -1], ['S', 380, 180, -1]],
+      gomitoli: [['M', 80, 30, 1, { dx: 'lisca' }], ['S', 80, 105, 1], ['S', 80, 180, 1], ['L', 230, 55, -1, { sx: { dx: 'focus' } }], ['S', 230, 150, 1],
+        ['M', 380, 30, -1, { sx: 'lisca' }], ['S', 380, 105, -1, 'doppio'], ['S', 380, 180, -1, 'forbici']],
+      sparsi: [[50, 125, 'topolino'], [200, 160, 'topolino']], // chiusi nella cella a sinistra in mezzo e in quella sotto l'L
       piattaforme: cancello([[75, 145, 215], [105, 180], [75, 145, 215]], 28),
     },
   ];

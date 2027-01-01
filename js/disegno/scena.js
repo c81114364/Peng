@@ -103,8 +103,14 @@
     if (erba) { c.fillStyle = 'rgba(170,230,90,.13)'; c.fillRect(0, 0, W, H); }
     if (fermo) { c.fillStyle = 'rgba(150,215,255,.16)'; c.fillRect(0, 0, W, H); }
 
+    const oggetto = (o, giu) => {
+      c.save(); c.translate(o.x, o.y + giu);
+      if (o.tipo === 'topolino') { c.translate(0, 4); if (o.verso < 0) c.scale(-1, 1); if (!o.verso) c.rotate(Math.sin(t * 9 + o.id) * 0.25); topolino(c, o.x, !!o.verso); }
+      else { c.translate(0, o.terra ? Math.sin(t * 5) * 1.5 - 2 : 0); if (!o.terra && !o.su) c.rotate(Math.sin(t * 5 + o.id) * 0.16); gettone(c, o.tipo, 31); }
+      c.restore();
+    };
     const inVista = st.oggetti.filter((o) => o.resta >= 2 || Math.sin(t * 20) <= 0.2);
-    const ombre = [...st.gomitoli.filter((g) => g.cabina === null).map((g) => proietta(st, g.x, g.y, g.r)), ...st.cuscini.map((q) => proietta(st, q.x + q.w / 2, q.y + q.h / 2, q.w / 2)), ...inVista.map((o) => proietta(st, o.x, o.y, 15))].flat();
+    const ombre = [...st.gomitoli.filter((g) => g.cabina === null).map((g) => proietta(st, g.x, g.y, g.r)), ...st.cuscini.map((q) => proietta(st, q.x + q.w / 2, q.y + q.h / 2, q.w / 2)), ...inVista.filter((o) => o.cabina === null).map((o) => proietta(st, o.x, o.y, 15))].flat();
     for (const o of ombre) if (!o.p) ombra(c, o);
     carrucole(c, st); cavi(c, st); rotaia(c, st);
     for (const { dentro, aspetto, corsa } of st.fondi) fondale(c, dentro, aspetto, corsa && corsa * quotaCeste(st));
@@ -114,17 +120,18 @@
     // Fermi e innocui: semitrasparenti, e lampeggiano quando il tempo sta per ripartire.
     const innocui = fermo && !(focus.resto < 1.2 && Math.sin(t * 22) > 0);
     if (innocui) c.globalAlpha = 0.55;
-    for (const p of st.piattaforme) if (p.angolo !== undefined) for (const g of st.gomitoli) if (g.cabina === p.angolo) { gomitolo(c, g, t, fermo); c.save(); c.translate(p.x, p.y); cabina(c, p, true); c.restore(); }
+    // Chi è in una cabina della ruota, gomitolo o oggetti, sta fra il fondo e il davanti della cesta.
+    for (const p of st.piattaforme) {
+      if (p.angolo === undefined) continue; const g = st.gomitoli.find((x) => x.cabina === p.angolo), cose = inVista.filter((o) => o.cabina === p.angolo);
+      for (const o of cose) oggetto(o, 11); if (g) gomitolo(c, g, t, fermo); if (g || cose.length) { c.save(); c.translate(p.x, p.y); cabina(c, p, true); c.restore(); }
+    }
     for (const g of st.gomitoli) if (g.cabina === null) { gomitolo(c, g, t, fermo); if (g.giro) { c.save(); c.translate(g.x, g.y); gettone(c, g.giro[0], 36); c.restore(); } }
     inViaggio(c, st, t, false);
     c.globalAlpha = 1;
     for (const q of st.cuscini) { c.save(); c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(Math.sin(q.vy * 0.016) * 0.13); c.translate(-q.w / 2, -q.h / 2); cuscino(c, q.w, q.h); c.restore(); }
     if (innocui) for (const g of st.gomitoli) { c.strokeStyle = 'rgba(215,242,255,.95)'; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.arc(g.x, g.y, g.r + 5, 0, TAU); c.stroke(); c.setLineDash([]); }
 
-    for (const o of inVista) {
-      if (o.tipo === 'topolino') { c.save(); c.translate(o.x, o.y + 4); if (o.verso < 0) c.scale(-1, 1); if (!o.verso) c.rotate(Math.sin(t * 9 + o.id) * 0.25); topolino(c, o.x, !!o.verso); c.restore(); continue; }
-      c.save(); c.translate(o.x, o.y + (o.terra ? Math.sin(t * 5) * 1.5 - 2 : 0)); if (!o.terra && !o.su) c.rotate(Math.sin(t * 5 + o.id) * 0.16); gettone(c, o.tipo, 31); c.restore();
-    }
+    for (const o of inVista) if (o.cabina === null) oggetto(o, 0);
 
     // gatto
     const perso = st.fase === 'colpito' || st.fase === 'finita', ripresa = st.fase === 'ripresa' && !st.inCasa, preso = (perso && st.catturato) || ripresa, ko = perso && !preso, furia = st.fase === 'gioco' && gk.pancia > 0, soffio = st.fase === 'gioco' && gk.soffio > 0;
