@@ -67,23 +67,31 @@
     return tipo === 'scatola' ? !st.scatola : ora !== tipo && !(PREGIO[ora] > PREGIO[tipo]);
   }
 
+  // Il punto più vicino a x da cui un graffio arriva fino a y, se sopra c'è qualcosa che non si rompe e non si sposta.
+  function scoperto(vista, x, y) {
+    const fissi = vista.piattaforme.filter((p) => !p.colpi && p.y > y && !p.v && !p.turni && p.corsa === undefined && p.angolo === undefined && p.scarto === undefined);
+    const libero = (q) => q >= 18 && q <= CAMPO.w - 18 && !fissi.some((p) => q >= p.x && q <= p.x + p.w);
+    for (let d = 0; d < 80; d += 2) for (const q of [x - d, x + d]) if (libero(q)) return q;
+    return x;
+  }
+
   // Dove conviene stare: vicino a un oggetto utile, altrimenti sotto il gomitolo più vicino.
   function meta(vista, oggetti) {
     const x = vista.gatto.x, utili = oggetti.filter((o) => !o.verso && interessa(vista, o.tipo)); // un topolino in fuga non si riprende
     if (vista.rete && !vista.gomitoli.length) return { x: vista.rete.x, voglia: 0.06 }; // sotto la rete, finché non sta per calare
     if (utili.length) return { x: utili.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).x, voglia: 0.12 };
-    let scelta = null, vicino = Infinity;
+    let scelta = null, vicino = Infinity, diLato = false;
     for (const g of vista.gomitoli) {
       // chi sta sopra un pezzo da rompere è chiuso e non andrà lontano: ci si mette proprio sotto
       const chiuso = vista.piattaforme.some((p) => p.colpi && p.y > g.y && g.x >= p.x && g.x <= p.x + p.w);
-      const fra = chiuso ? g.x : limita(g.x + g.vx * 0.45 * ritmo(vista), g.r, CAMPO.w - g.r), d = Math.abs(fra - x) - g.r;
-      if (d < vicino) { vicino = d; scelta = fra; }
+      const fra = chiuso ? scoperto(vista, g.x, g.y) : limita(g.x + g.vx * 0.45 * ritmo(vista), g.r, CAMPO.w - g.r), d = Math.abs(fra - x) - g.r;
+      if (d < vicino) { vicino = d; scelta = fra; diLato = chiuso && fra !== g.x; }
     }
     if (scelta === null) {   // tutti nel tubo delle lavatrici: aspetta di fianco all'uscita
       const b = vista.bucato[0];
       scelta = b ? vista.oblo[b.a].x + 90 * Math.sign(b.g.vx) : CAMPO.w / 2;
     }
-    return { x: scelta, voglia: 0.03 };
+    return { x: scelta, voglia: 0.03, diLato };
   }
 
   function decidi(vista, oggetti, margine) {
@@ -98,7 +106,7 @@
       return e;
     };
     const libero = vista.graffi.length < (vista.caselle.graffio === 'doppio' ? 2 : 1);
-    const passetto = fermi(vista) ? 16 : 40; // con i gomitoli fermi ci si mette proprio sotto, un passo alla volta
+    const passetto = fermi(vista) || dove.diLato ? 16 : 40; // con i gomitoli fermi, o di fianco a una scatola, ci si mette proprio sotto, un passo alla volta
     let mossa = null, migliore = -Infinity, vivo = 0;
     for (const prima of [0, -1, 1]) for (const poi of [0, -1, 1]) for (const fuoco of libero ? [true, false] : [false]) {
       const e = prudente([[prima, 0.3], [poi, 0.6]], fuoco);

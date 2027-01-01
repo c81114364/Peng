@@ -556,6 +556,14 @@ test('strada, livello 26: le forbici tagliano anche i gomitoli nei lampioni, ma 
   }
 });
 
+test('giocatore automatico: nel 21 non resta piantato al centro, sotto una scatola che ferma i graffi', () => {
+  for (const caso of [0.3, 0.5, 0.7]) { // il tempo di gioco è già avanti, come quando si guarda giocare il computer a partita cominciata
+    const st = inGioco(20), automa = L.nuovoAutoma('lento', () => caso), x = st.gatto.x; st.tempoTotale = 1000; st.invulnerabile = true;
+    let t = 0; while (Math.abs(st.gatto.x - x) <= 10 && t < 5) { L.passo(st, automa(st), L.PASSO); t += L.PASSO; }
+    assert.ok(t < 2, `fermo per ${t.toFixed(1)} s`);
+  }
+});
+
 test('giocatore automatico: con il Focus si mette sotto i gomitoli fermi, invece di sparare dove sarebbero andati', () => {
   let colpiti = 0; for (let k = 0; k < 16; k++) {
     let seme = k * 7919 + 17; const caso = () => (seme = seme * 16807 % 2147483647) / 2147483647, st = inGioco(0), a = L.nuovoAutoma('lento', caso); st.piattaforme = []; st.tempoTotale = 5; st.gatto.x = 230; L.raccogli(st, 'focus');
